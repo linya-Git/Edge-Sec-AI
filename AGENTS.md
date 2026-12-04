@@ -63,7 +63,7 @@
 ## 5. 常用命令
 
 ```bash
-python3 -m unittest discover -s tests -v      # 单测（当前 101 项）
+python3 -m unittest discover -s tests -v      # 单测（当前 118 项）
 python3 -m compileall -q engine               # 字节编译检查
 python3 -m engine.main -                       # 单批研判（stdin/文件）
 python3 -m engine.main - --json                # NDJSON 事件输出
