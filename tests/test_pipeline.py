@@ -116,10 +116,43 @@ class CliTest(unittest.TestCase):
         self.assertTrue(event["plan"]["dry_run"])
         self.assertIn("budgets", event)
 
-    def test_follow_not_implemented(self):
-        code, _, err = self.call_main(["-", "--follow"], stdin="")
+    def test_follow_missing_log(self):
+        code, _, err = self.call_main(["/nonexistent/app.log", "--follow"], stdin="")
         self.assertEqual(code, 2)
-        self.assertIn("M2", err)
+        self.assertIn("不存在", err)
+
+    def test_follow_runs_until_signal(self):
+        import os
+        import tempfile
+        from pathlib import Path
+        from engine.ingest.tailer import LogFollower
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        log = Path(tmp.name) / "app.log"
+        log.write_text("", encoding="utf-8")
+
+        # 用假的 LogFollower：只吐一批，然后触发 Ctrl-C 路径
+        class _FakeTailer:
+            def __init__(self, *a, **k):
+                pass
+
+            def follow(self, handle, **kwargs):
+                handle(["Failed password for root from 1.2.3.4"])
+                raise KeyboardInterrupt
+
+            def close(self):
+                pass
+
+        patcher = mock.patch("engine.main.LogFollower", _FakeTailer)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        code, out, err = self.call_main([str(log), "--follow", "--json"], stdin="")
+        self.assertEqual(code, 1)  # 有攻击 → EXIT_FINDINGS
+        event = json.loads(out.strip().splitlines()[0])
+        self.assertEqual(event["plan"]["action"], "block_ip")
+        self.assertIn("已停止", err)
 
     def test_missing_file(self):
         code, _, err = self.call_main(["/nonexistent/xyz.log"])

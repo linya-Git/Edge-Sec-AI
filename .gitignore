@@ -6,3 +6,7 @@ dist/
 *.log
 models/*.rknn
 models/*.gguf
+
+# 运行时产物：审计日志、临时扫描目录
+data/audit/
+data/tmp/
