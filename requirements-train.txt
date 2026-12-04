@@ -1,0 +1,8 @@
+# 微调环境（仅开发机，不进边缘离线包）
+# Blackwell（RTX 50 系）需要 CUDA 12.8 轮子：
+#   pip install torch --index-url https://download.pytorch.org/whl/cu128
+# 其它显卡按官方索引选对应 CUDA 版本。
+transformers>=4.46
+peft>=0.13
+datasets>=3.0
+accelerate>=1.0

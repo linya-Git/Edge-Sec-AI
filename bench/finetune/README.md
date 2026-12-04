@@ -1,0 +1,58 @@
+# 微调（bench/finetune）
+
+> 状态：**工具已实现，训练待跑通**。当前只有 17 对真实 CVE 样本（34 条），
+> 只够验证「能训、能出 True/False」，不能据此宣称模型能力。
+
+## 为什么是成对样本
+
+真实数据来自旧 demo 的 CVE 评测集：每个案例有 `vulnerable.py` 和 `fixed.py`。
+漏洞版标 True、修复版标 False——同一处代码的正负对照，比模板合成的数据可靠。
+只用 `label=true` 且 `status=confirmed`（CVE 背书 + 人工复核）的案例。
+
+## 流程
+
+```
+CVE 语料 ──build_pairs.py──→ SFT JSONL ──train_lora.py──→ adapter
+                                              │
+                                              └──eval_lora.py──→ 格式服从率/准确率/延迟
+```
+
+```bash
+# 1. 生成成对数据（语料在旧仓库，不进本仓库）
+python3 bench/finetune/build_pairs.py \
+  --annotations /path/to/bench/real/annotations.jsonl \
+  --corpus /path/to/bench/real/corpus \
+  --train-out data/finetune/sft_train.jsonl \
+  --holdout-out data/finetune/sft_holdout.jsonl
+
+# 2. 装训练依赖（开发机；Blackwell 用 cu128）
+python3 -m venv .venv && . .venv/bin/activate
+pip install torch --index-url https://download.pytorch.org/whl/cu128
+pip install -r requirements-train.txt
+
+# 3. 训练（0.5B，8G 显存够）
+python3 bench/finetune/train_lora.py \
+  --data data/finetune/sft_train.jsonl \
+  --base-model Qwen/Qwen2.5-Coder-0.5B-Instruct \
+  --out data/finetune/adapter-0.5b
+
+# 4. 评测：基线 vs 微调
+python3 bench/finetune/eval_lora.py --eval data/finetune/sft_holdout.jsonl \
+  --out data/finetune/eval_base.json
+python3 bench/finetune/eval_lora.py --eval data/finetune/sft_holdout.jsonl \
+  --adapter data/finetune/adapter-0.5b --out data/finetune/eval_tuned.json
+```
+
+## 指标怎么看
+
+- **format_rate**：模型是否稳定只回 True/False。这是 1-token 判定的前提，
+  旧 demo 里 Klyrune 就卡在这里。
+- **accuracy**：留出集只有 3 个 case（6 条），**没有统计意义**，只看趋势。
+- **latency_ms**：开发机 GPU 数字，不是 RK3588 数字。
+
+## 数据边界
+
+- 公开集里 PrimeVul 是 C/C++，与 Python 目标不匹配，未采用。
+- 院内告警样本未到位；告警研判任务（triage）没有训练数据。
+- 要把模型练到可用，需要 ≥1,000 条真实标注（见旧项目 `docs/微调数据管道.md` 阶段 C）。
+- 语料、SFT 数据、adapter 都不入库（`.gitignore` 已排除 `data/finetune/`）。
