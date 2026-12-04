@@ -1,0 +1,131 @@
+"""管线与 CLI 集成测试：四阶段串联、预算标记、事件结构、退出码。"""
+import io
+import json
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from unittest import mock
+
+from engine.adjudicate.adjudicator import Adjudication
+from engine.ingest.ingest import Deduper
+from engine.main import main
+from engine.pipeline import Pipeline
+
+
+class _Backend:
+    name = "fake"
+
+    def __init__(self, verdict="attack", latency_ms=100):
+        self.verdict = verdict
+        self.latency_ms = latency_ms
+
+    def adjudicate(self, alert):
+        return Adjudication(
+            self.verdict, "medium", "", "模型研判", self.name, self.latency_ms
+        )
+
+
+def _pipeline(verdict="attack", latency_ms=100):
+    from engine.adjudicate.adjudicator import RuleFirstAdjudicator
+    from engine.detect.detector import Detector
+    from engine.config import load
+
+    detector = Detector()
+    backend = _Backend(verdict, latency_ms)
+    adjudicator = RuleFirstAdjudicator(detector, backend)
+    return Pipeline(detector=detector, adjudicator=adjudicator, config=load({}))
+
+
+class PipelineTest(unittest.TestCase):
+    def test_rule_hit_uses_rule_verdict(self):
+        event = _pipeline().process(_make_alert("Failed password for root from 1.2.3.4"))
+        self.assertEqual(event.adjudication["verdict"], "attack")
+        self.assertEqual(event.adjudication["backend"], "rule")
+        self.assertEqual(event.detection["category"], "暴力破解")
+        self.assertEqual(event.plan["action"], "block_ip")
+
+    def test_normal_line_no_plan(self):
+        event = _pipeline(verdict="benign").process(_make_alert("cron job started normally"))
+        self.assertEqual(event.detection, None)
+        self.assertEqual(event.plan["action"], "none")
+
+    def test_budgets_present(self):
+        event = _pipeline().process(_make_alert("nmap -sS target"))
+        self.assertIn("detect", event.budgets)
+        self.assertIn("adjudicate", event.budgets)
+        for stage in ("detect", "adjudicate"):
+            self.assertIn("elapsed_ms", event.budgets[stage])
+            self.assertIn("in_budget", event.budgets[stage])
+
+    def test_process_payload_batch(self):
+        payload = "Failed password for root from 1.2.3.4\ncron started\nnmap -sS 5.6.7.8"
+        events = _pipeline().process_payload(payload)
+        self.assertEqual(len(events), 3)
+
+    def test_deduped(self):
+        pipeline = _pipeline()
+        deduper = Deduper(60)
+        payload = "Failed password for root from 1.2.3.4\nFailed password for root from 1.2.3.4"
+        events, suppressed = pipeline.process_deduped(payload, deduper)
+        self.assertEqual(len(events), 1)
+        self.assertGreaterEqual(suppressed, 1)
+
+    def test_to_dict_is_plain(self):
+        event = _pipeline().process(_make_alert("Failed password for root from 1.2.3.4"))
+        data = event.to_dict()
+        self.assertIn("disclaimer", data)
+        self.assertTrue(data["plan"]["dry_run"])
+
+
+def _make_alert(msg):
+    from engine.ingest.ingest import Alert
+
+    return Alert(1, "sshd", "high", "2026-12-04T10:00:00Z", msg, msg)
+
+
+class CliTest(unittest.TestCase):
+    def call_main(self, argv, stdin="", backend=None):
+        out, err = io.StringIO(), io.StringIO()
+        patcher = mock.patch(
+            "engine.main.build_backend",
+            return_value=backend or _Backend("attack"),
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        stdin_patcher = mock.patch("sys.stdin", io.StringIO(stdin))
+        stdin_patcher.start()
+        self.addCleanup(stdin_patcher.stop)
+        with redirect_stdout(out), redirect_stderr(err):
+            code = main(argv)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_findings_exit_code(self):
+        code, out, _ = self.call_main(["-"], stdin="Failed password for root from 1.2.3.4")
+        self.assertEqual(code, 1)
+        self.assertIn("限时封禁源 IP", out)
+        self.assertIn("iptables -I INPUT", out)
+
+    def test_clean_exit_code(self):
+        code, _, _ = self.call_main(["-"], stdin="cron job started normally", backend=_Backend("benign"))
+        self.assertEqual(code, 0)
+
+    def test_json_output(self):
+        code, out, _ = self.call_main(["-", "--json"], stdin="Failed password for root from 1.2.3.4")
+        self.assertEqual(code, 1)
+        event = json.loads(out.strip())
+        self.assertEqual(event["plan"]["action"], "block_ip")
+        self.assertTrue(event["plan"]["dry_run"])
+        self.assertIn("budgets", event)
+
+    def test_follow_not_implemented(self):
+        code, _, err = self.call_main(["-", "--follow"], stdin="")
+        self.assertEqual(code, 2)
+        self.assertIn("M2", err)
+
+    def test_missing_file(self):
+        code, _, err = self.call_main(["/nonexistent/xyz.log"])
+        self.assertEqual(code, 2)
+        self.assertIn("不存在", err)
+
+
+if __name__ == "__main__":
+    unittest.main()

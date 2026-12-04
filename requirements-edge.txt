@@ -1,0 +1,6 @@
+# Edge-SecAI 边缘板依赖（RK3588 / aarch64）
+# 研判后端走 RKNN NPU 本地推理；M1 到板后接入 rknn-toolkit2。
+# 注：rknn-toolkit2 需在目标板或交叉环境安装，版本以瑞芯微官方 wheel 为准。
+
+# 开发/测试
+pytest>=7.0

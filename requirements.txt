@@ -1,0 +1,6 @@
+# Edge-SecAI 开发机依赖（x86 + GPU + Ollama）
+# 边缘板依赖见 requirements-edge.txt
+
+# 研判后端走 Ollama HTTP，运行时无 Python 依赖；
+# 以下只列开发/测试/打包需要的库。
+pytest>=7.0
