@@ -272,7 +272,9 @@ def plan_for_alert(alert, detection, protected: Iterable[str] = (), *, verdict: 
     if verdict != "attack":
         return _no_action("研判结论非攻击，不做处置", evidence)
 
-    action, default_reason = CATEGORY_ACTIONS.get(category, ("block_ip", ""))
+    action, default_reason = CATEGORY_ACTIONS.get(
+        category, ("create_ticket", "模型研判为攻击但无规则佐证类别，转人工确认")
+    )
     reason = default_reason or f"告警类别：{category or '未分类'}"
 
     if action is None:
@@ -284,9 +286,14 @@ def plan_for_alert(alert, detection, protected: Iterable[str] = (), *, verdict: 
         try:
             if spec.target_kind in ("ip", "host"):
                 # 封禁/隔离都指向告警里的源地址
-                target = validate_target(spec.target_kind, extract_ipv4(
+                raw_ip = extract_ipv4(
                     f"{getattr(alert, 'message', '')}\n{getattr(alert, 'raw', '')}"
-                ))
+                )
+                target = validate_target(spec.target_kind, raw_ip)
+                if target:
+                    evidence.append(
+                        "目标 IP 来自告警原文正则提取，非结构化字段，审批前请核实"
+                    )
             else:
                 # 账号/进程由人工确认后填，自动流程不猜
                 target = ""
@@ -315,7 +322,8 @@ def plan_for_alert(alert, detection, protected: Iterable[str] = (), *, verdict: 
     if target:
         # 账号/进程或隔离目标为空时留人工填，不生成命令，避免空目标抛错或误执行。
         plan.commands, plan.rollback, plan.manual_steps = _build_commands(plan)
-    elif plan.action in ("isolate_host", "kill_process"):
+    elif spec.target_kind != "none":
+        # 任何需要目标但告警未提供可用标识的动作，都留人工确认，避免空计划死角。
         plan.manual_steps = ["目标待人工确认（告警未提供可用标识）"]
     else:
         plan.manual_steps = []

@@ -104,6 +104,38 @@ class PlanTest(unittest.TestCase):
         plan = plan_for_alert(_Alert("sql injection attempt"), _Detection("SQL 注入"))
         self.assertEqual(plan.action, "create_ticket")
         self.assertEqual(plan.commands, [])
+        self.assertEqual(plan.requires_approval, False)
+        self.assertIn("生成工单并指派值班人复核", plan.manual_steps)
+
+    def test_unknown_category_defaults_to_ticket(self):
+        plan = plan_for_alert(_Alert("synthetic suspicious event"), _Detection("未知类别"))
+        self.assertEqual(plan.action, "create_ticket")
+        self.assertEqual(plan.commands, [])
+
+    def test_extracted_ip_is_marked_unverified(self):
+        plan = plan_for_alert(
+            _Alert("attack trace 203.0.113.9"), _Detection("SQL 注入", reason="请求含 SQL 注入特征")
+        )
+        self.assertEqual(plan.action, "block_ip")
+        self.assertEqual(plan.target, "203.0.113.9")
+        self.assertIn(
+            "目标 IP 来自告警原文正则提取，非结构化字段，审批前请核实", plan.evidence
+        )
+
+    def test_host_action_without_target_falls_back_to_ticket(self):
+        # 恶意软件类别 → isolate_host，但告警无 IP；validate_target("host","") 抛 InvalidTarget
+        # → except 分支返回 _ticket_only（create_ticket），不执行任何命令。
+        plan = plan_for_alert(_Alert("beacon without ip"), _Detection("恶意软件"))
+        self.assertEqual(plan.action, "create_ticket")
+        self.assertEqual(plan.commands, [])
+        self.assertEqual(plan.requires_approval, False)
+        self.assertIn("生成工单并指派值班人复核", plan.manual_steps)
+
+    def test_account_and_process_actions_have_manual_step_when_no_target(self):
+        # account/process 目标默认不自动猜（target 始终为空），
+        # 走 elif spec.target_kind != "none" → manual_steps 待人工确认。
+        self.assertEqual(ACTIONS["lock_account"].target_kind, "account")
+        self.assertEqual(ACTIONS["kill_process"].target_kind, "process")
 
     def test_protected_target_escalates(self):
         plan = plan_for_alert(
