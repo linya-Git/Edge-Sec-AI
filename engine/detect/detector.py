@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 import json
+import logging
+import multiprocessing
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,6 +14,64 @@ from typing import Optional
 from urllib.parse import unquote
 
 from engine.ingest.ingest import Alert
+
+log = logging.getLogger("edge-secai.detect")
+
+_MAX_PATTERN_CHARS = 1024
+_MAX_RULES_PER_FILE = 512
+_PROBE_TEXT_CHARS = 2048
+_PROBE_TIMEOUT_S = 1.0
+
+
+def _regex_probe_worker(connection, specs: list[dict]) -> None:
+    """子进程入口：只用有界对抗样本探测规则，不在服务进程中试跑。"""
+    try:
+        for spec in specs:
+            pattern = re.compile(spec["pattern"], re.I)
+            candidates = []
+            for char in spec["pattern"]:
+                if char.isalnum() and char not in candidates:
+                    candidates.append(char)
+            for char in ("a", "0", "x", " "):
+                if char not in candidates:
+                    candidates.append(char)
+            for char in candidates[:6]:
+                pattern.search(char * _PROBE_TEXT_CHARS + "!")
+        connection.send((True, ""))
+    except Exception as exc:
+        connection.send((False, type(exc).__name__))
+    finally:
+        connection.close()
+
+
+def _probe_rules_isolated(specs: list[dict]) -> tuple[bool, str]:
+    """隔离进程限时探测一组规则；通过只代表样本未触发超时，不是安全证明。"""
+    context = multiprocessing.get_context("spawn")
+    parent, child = context.Pipe(duplex=False)
+    process = context.Process(target=_regex_probe_worker, args=(child, specs))
+    try:
+        process.start()
+        child.close()
+        process.join(_PROBE_TIMEOUT_S)
+        if process.is_alive():
+            process.terminate()
+            process.join()
+            return False, "probe_timeout"
+        if process.exitcode != 0:
+            return False, f"probe_exit_{process.exitcode}"
+        if parent.poll():
+            return parent.recv()
+        return False, "probe_no_result"
+    except Exception as exc:
+        if process.is_alive():
+            process.terminate()
+            process.join()
+        return False, f"probe_error_{type(exc).__name__}"
+    finally:
+        parent.close()
+        child.close()
+        if process.pid is not None:
+            process.close()
 
 
 @dataclass(frozen=True)
@@ -87,16 +147,30 @@ _DEFAULT_RULES: list[dict] = [
 
 
 def _compile(spec: dict) -> Optional[Rule]:
-    try:
-        return Rule(
-            name=spec["name"],
-            category=spec["category"],
-            pattern=re.compile(spec["pattern"], re.I),
-            reason=spec.get("reason", spec["category"]),
-            severity=spec.get("severity", "high"),
-        )
-    except (KeyError, re.error):
+    if not isinstance(spec, dict):
+        log.warning("规则格式非法：每条规则必须是 JSON 对象")
         return None
+    name = spec.get("name", "<unnamed>")
+    raw_pattern = spec.get("pattern")
+    category = spec.get("category")
+    if not isinstance(raw_pattern, str) or not isinstance(category, str) or not category:
+        log.warning("规则 %s 缺少有效 pattern/category，拒绝加载", name)
+        return None
+    if len(raw_pattern) > _MAX_PATTERN_CHARS:
+        log.warning("规则 %s 正则超过 %s 字符，拒绝加载", name, _MAX_PATTERN_CHARS)
+        return None
+    try:
+        compiled = re.compile(raw_pattern, re.I)
+    except re.error as exc:
+        log.warning("规则 %s 正则编译失败（%s），拒绝加载", name, exc)
+        return None
+    return Rule(
+        name=str(name),
+        category=category,
+        pattern=compiled,
+        reason=str(spec.get("reason", category)),
+        severity=str(spec.get("severity", "high")),
+    )
 
 
 DEFAULT_RULES: tuple[Rule, ...] = tuple(
@@ -128,33 +202,70 @@ class Detector:
 
     @classmethod
     def from_dir(cls, path: Path) -> "Detector":
-        """从目录加载 *.json 规则文件（每文件一个数组）；非法文件忽略。"""
+        """从目录加载 *.json 规则文件；隔离进程的探测通过后才在主进程编译。"""
         rules: list[Rule] = []
         if not path.is_dir():
+            log.warning("规则目录不存在，使用内置规则：%s", path)
             return cls()
         for file in sorted(path.glob("*.json")):
             try:
                 specs = json.loads(file.read_text(encoding="utf-8"))
-                if not isinstance(specs, list):
-                    continue
-                for spec in specs:
-                    compiled = _compile(spec)
-                    if compiled:
-                        rules.append(compiled)
-            except (ValueError, OSError):
+            except (ValueError, OSError) as exc:
+                log.warning("规则文件读取/解析失败，跳过 %s（%s）", file.name, type(exc).__name__)
                 continue
-        return cls(rules or DEFAULT_RULES)
+            if not isinstance(specs, list):
+                log.warning("规则文件顶层不是数组，跳过：%s", file.name)
+                continue
+            if not specs:
+                log.warning("规则文件没有规则，跳过：%s", file.name)
+                continue
+            if len(specs) > _MAX_RULES_PER_FILE:
+                log.error("规则文件含 %s 条规则，超过上限 %s，拒绝加载：%s",
+                          len(specs), _MAX_RULES_PER_FILE, file.name)
+                continue
+            valid: list[tuple[dict, Rule]] = []
+            for spec in specs:
+                compiled = _compile(spec)
+                if compiled:
+                    valid.append((spec, compiled))
+            if not valid:
+                log.error("规则文件没有有效规则：%s", file.name)
+                continue
+            # 该探测只覆盖有限样本。它可筛除触发了超时的规则组，不能证明其余
+            # Python re 模式对任意输入都安全；生产环境仍应信任规则目录来源。
+            passed, reason = _probe_rules_isolated([spec for spec, _ in valid])
+            if not passed:
+                names = [rule.name for _, rule in valid]
+                log.error("规则文件隔离探测失败（%s），整组拒绝加载：%s；rules=%s",
+                          reason, file.name, ",".join(names))
+                continue
+            rules.extend(rule for _, rule in valid)
+        if not rules:
+            log.warning("没有加载到有效外部规则，使用内置规则")
+            return cls()
+        return cls(rules)
 
     @property
     def count(self) -> int:
         return len(self._rules)
 
-    def detect(self, alert: Alert) -> Optional[Detection]:
-        """按规则顺序匹配；命中即返回首个 Detection，未命中返回 None。"""
+    @property
+    def rules_snapshot(self) -> tuple[Rule, ...]:
+        """返回不可变规则快照，供一个批次内的并发检测保持规则版本一致。"""
+        return self._rules
+
+    def detect(self, alert: Alert, *, rules: tuple[Rule, ...] | None = None) -> Optional[Detection]:
+        """按规则顺序匹配；命中即返回首个 Detection，未命中返回 None。
+
+        检测保持串行；标准库 re 在运行期没有可靠的 C 层超时抢占。
+        自定义规则只在加载期做隔离子进程有限样本筛查，不构成安全证明。
+        """
         text = f"{alert.message}\n{alert.raw}"
         decoded = unquote(text)
-        for rule in self._rules:
-            if rule.pattern.search(text) or rule.pattern.search(decoded):
+        rules = self._rules if rules is None else rules
+        for rule in rules:
+            hit = rule.pattern.search(text) or rule.pattern.search(decoded)
+            if hit:
                 return Detection(
                     rule=rule.name,
                     category=rule.category,
