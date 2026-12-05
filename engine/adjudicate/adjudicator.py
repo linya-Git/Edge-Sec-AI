@@ -194,7 +194,10 @@ class RuleFirstAdjudicator:
         self.timeout_ms = timeout_ms
 
     def adjudicate(self, alert: Alert) -> Adjudication:
-        hit = self.detector.detect(alert)
+        return self.adjudicate_detected(alert, self.detector.detect(alert))
+
+    def adjudicate_detected(self, alert: Alert, hit) -> Adjudication:
+        """复用管线已完成的检测结果，避免重复跑规则并保持批次规则快照。"""
         if hit is not None:
             verdict = "benign" if hit.category == "正常公钥登录" else "attack"
             return Adjudication(
@@ -245,10 +248,10 @@ def build_backend(*, backend: str, model_path: str = "models", **kwargs) -> Back
             base_url=kwargs.get("base_url", "http://127.0.0.1:11434"),
             model=kwargs.get("model", "qwen2.5-coder:1.5b"),
             num_ctx=kwargs.get("num_ctx", 1024),
-            timeout_s=kwargs.get("timeout_s", 3.0),
+            timeout_s=kwargs.get("timeout_s", 3.0),  # 已支持，之前没人传
         )
     if backend == "rknn":
-        return RknnBackend(model_path)
+        return RknnBackend(model_path, timeout_s=kwargs.get("timeout_s", 1.0))
     if backend == "cpu":
         return CpuBackend()
     raise ValueError(f"未知后端：{backend}")
