@@ -38,6 +38,7 @@ engine/         常驻服务：采集 → 检测 → 研判 → 处置（干跑�
 codescan/       代码漏洞发现（D 线）：粗筛结果判定、静态安全证明、报告导出。CLI 已接进 engine/main scan
   rules/        Semgrep 规则库
 bench/          评测台：合成/探针评测 + 真实 CVE 评测（real/）+ 微调管道（finetune/）
+examples/       可扫示例代码：漏洞版 + 修复版成对，给快速开始一个真实目标
 scripts/        离线包、探针、目录扫描、告警研判四个 CLI
 tests/          单测。engine 主干测试在根目录；codescan_*.py 是 D 线测试，已接入默认 discover
 docs/           新蓝图、里程碑、技术调研。legacy/ 是旧项目历史参考，不代表本项目现状
@@ -53,7 +54,7 @@ pip install -r requirements.txt
 
 python3 -m engine.main alerts.jsonl                 # A线：单批研判
 python3 -m engine.main /var/log/app.log --follow    # A线：常驻盯日志
-python3 -m engine.main scan ./target-dir --no-llm   # D线：目录扫描（--no-llm跳过模型）
+python3 -m engine.main scan examples/vulnerable --no-llm  # D线：扫描示例（漏洞版命中、_fixed 排除）
 
 python3 -m unittest discover -s tests -v            # 单测
 ```
