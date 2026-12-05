@@ -6,6 +6,7 @@ __pycache__/
 dist/
 *.log
 models/*.rknn
+models/*.rkllm
 models/*.gguf
 
 # 运行时产物：审计日志、临时扫描目录
