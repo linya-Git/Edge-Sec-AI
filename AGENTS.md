@@ -13,7 +13,7 @@ engine/         常驻服务：采集 → 检测 → 研判 → 处置（干跑�
   audit.py      只记元数据的审计日志，不落告警原文
   pipeline.py   四阶段管线串起来
   main.py       CLI 入口
-codescan/       代码漏洞发现（D 线）：import 路径已改对（engine.*/codescan.*），单测全绿，但 CLI 入口还没接进 engine/main.py
+codescan/       代码漏洞发现（D 线）：import 路径已改对（engine.*/codescan.*），单测全绿，CLI 已接进 engine/main scan
   rules/        Semgrep 规则库（D 线粗筛用）
 bench/          评测台：合成/探针评测 + 真实 CVE 评测（real/）+ 微调管道（finetune/）
 scripts/        离线包（bundle.py）、探针、目录扫描、告警研判四个 CLI
@@ -48,8 +48,9 @@ python3 -m unittest discover -s tests -v            # 单测，A 线 + D 线全�
 ## 干活前注意
 
 - 改动前先 `ls`/`grep`/`read` 实际看一遍目标文件和相关测试。别凭文件名猜内容。
-- `codescan/` 是从旧项目搬来的 D 线模块：import 路径已经改成 `engine.*/codescan.*`，单测全绿；
-  但它的 CLI 入口还没接进 `engine/main.py`，目前靠 `scripts/` 驱动。接主干前别假设它能直接 `python -m engine.main` 跑通。
+- `codescan/` 是从旧项目搬来的 D 线模块：import 路径已经改成 `engine.*/codescan.*`，单测全绿，
+  CLI 已接进 `engine/main.py`（`python -m engine.main scan <目录>`）。参数在 engine/main.py 的
+  `_add_scan_args()` 里，与 `scripts/scan_dir.py` 同步，加新参数时两处都要改。
 - 别往仓库加历史过程记录文件（迭代批次说明、开工流水账、`项目记忆.md` 那类）。确实要存档就放 `docs/`，标清楚是参考资料，别和当前状态混在一起。
 - 改 `docs/里程碑.md` 前记住：它只登记实际已经开发的版本，按开发顺序连续编号（v0.1、v0.2、v0.3……）。不预先占位没开工的版本号，不留编号空隙。
 - 版本号：v1.0 的前置条件是目标系统书面授权确认，不是排期。没确认别往 v1.0 靠。开发阶段统一按 v0.x 连续走。

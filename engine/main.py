@@ -1,7 +1,11 @@
-"""CLI 入口：单批研判（stdin/文件）或常驻尾随（--follow）。
+"""CLI 入口：D 线代码扫描（`scan` 子命令）或 A 线告警研判（默认）。
 
-只读分析 + 干跑处置计划；不执行任何处置命令。
-退出码：0 成功；1 有疑似攻击；2 参数/IO 错误。
+A 线：采集→检测→研判→处置（干跑），只读分析，不执行任何处置命令。
+      用法不变：python -m engine.main alerts.jsonl [--follow]
+D 线：粗筛→判定→修复模板，输出报告（首个参数为 scan），只读扫描，不执行被扫代码。
+      用法：python -m engine.main scan <目录> [--out ...]
+
+退出码：0 成功；1 有疑似攻击/确认告警；2 参数/IO 错误。
 """
 from __future__ import annotations
 
@@ -23,11 +27,21 @@ EXIT_OK = 0
 EXIT_FINDINGS = 1
 EXIT_USAGE = 2
 
+# D 线子命令字面量：argv 首个参数是它时转给 codescan 目录扫描。
+# 用首参分派而不是 argparse subparsers，是为不破坏 A 线既有用法
+# （input 是可选位置参数，subparser 会把 A 线的文件名当成子命令）。
+SCAN_SUBCOMMAND = "scan"
+
+
+def _is_scan(argv: list[str]) -> bool:
+    return bool(argv) and argv[0] == SCAN_SUBCOMMAND
+
 
 def build_parser() -> argparse.ArgumentParser:
+    """A 线告警研判的解析器（无子命令时走这里，保持既有用法）。"""
     parser = argparse.ArgumentParser(
         prog="edge-secai",
-        description="边缘威胁研判引擎：采集→检测→研判→处置（干跑），不执行。",
+        description="边缘威胁研判引擎：A 线告警研判（默认）/ D 线代码扫描（scan）。",
     )
     parser.add_argument("input", nargs="?", help="告警文件（JSON/JSONL/文本），- 表示 stdin")
     parser.add_argument("--follow", action="store_true", help="常驻尾随日志，持续研判新增行（Ctrl-C 退出）")
@@ -39,6 +53,43 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--json", action="store_true", help="输出 NDJSON 事件")
     parser.add_argument("--dedupe-seconds", type=float, default=None, help="窗口内重复告警抑制")
     parser.add_argument("--rules-dir", help="规则目录（*.json）")
+    return parser
+
+
+def build_scan_parser() -> argparse.ArgumentParser:
+    """D 线 `scan` 子命令的解析器；参数与 scripts/scan_dir.py 同步。"""
+    parser = argparse.ArgumentParser(
+        prog="edge-secai scan",
+        description="代码漏洞扫描：粗筛→模型判定→修复模板（D 线）。",
+    )
+    from scripts.scan_dir import (
+        DEFAULT_MAX_FILES,
+        DEFAULT_MAX_FILE_BYTES,
+        DEFAULT_MAX_TOTAL_BYTES,
+    )
+    parser.add_argument(SCAN_SUBCOMMAND, help="字面量 scan")
+    parser.add_argument("target", help="要扫描的目录")
+    parser.add_argument("--out", help="报告路径（默认写到当前目录）")
+    parser.add_argument(
+        "--format", choices=("md", "json", "html", "sarif"),
+        help="报告格式（默认按 --out 后缀，未知后缀用 md）",
+    )
+    parser.add_argument("--collect-only", action="store_true", help="只列出将扫描的文件，不分析")
+    parser.add_argument("--no-llm", action="store_true", help="不调用模型，候选标为降级")
+    parser.add_argument("--explain", action="store_true", help="为确认项生成模型建议（较慢）")
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="有确认告警时退出码为 1；给了 --baseline 时只对新增确认项失败",
+    )
+    parser.add_argument("--baseline", metavar="PATH", help="基线文件：已确认条目视为已知")
+    parser.add_argument("--write-baseline", metavar="PATH", help="把本次确认项写成基线")
+    parser.add_argument("--force", action="store_true", help="覆盖已存在的报告")
+    parser.add_argument("--quiet", action="store_true", help="不打印逐文件进度")
+    parser.add_argument("--max-files", type=int, default=DEFAULT_MAX_FILES, help="最多扫描文件数（默认 200）")
+    parser.add_argument("--max-file-bytes", type=int, default=DEFAULT_MAX_FILE_BYTES, help="单文件字节上限（默认 200000）")
+    parser.add_argument("--max-total-bytes", type=int, default=DEFAULT_MAX_TOTAL_BYTES, help="全部文件字节上限（默认 20000000）")
+    parser.add_argument("--max-findings", type=int, default=3, help="单文件最多研判条数")
     return parser
 
 
@@ -148,6 +199,23 @@ def _run_follow(args, config, pipeline, audit) -> int:
 
 
 def run(argv: list[str] | None = None) -> int:
+    # argv=None 时 argparse 自己读 sys.argv[1:]；分派只在 argv 显式传入时做，
+    # 否则把 sys.argv[1:] 传进来统一处理。
+    argv = argv if argv is not None else sys.argv[1:]
+    if _is_scan(argv):
+        return _run_scan(argv)
+    return _run_alert(argv)
+
+
+def _run_scan(argv: list[str]) -> int:
+    """D 线：把 scan 子命令参数转给 codescan 的目录扫描。"""
+    args = build_scan_parser().parse_args(argv)
+    from scripts.scan_dir import run as scan_run
+    return scan_run(args)
+
+
+def _run_alert(argv: list[str]) -> int:
+    """A 线：告警研判（原有 run() 逻辑，保持既有用法不变）。"""
     args = build_parser().parse_args(argv)
 
     overrides: dict[str, str] = {}

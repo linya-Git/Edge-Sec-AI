@@ -35,7 +35,7 @@ engine/         常驻服务：采集 → 检测 → 研判 → 处置（干跑�
   detect/       规则引擎（攻击特征，可热载）
   adjudicate/   小模型研判（Ollama / RKNN 后端）
   respond/      处置计划：目标校验、干跑命令、审批状态机
-codescan/       代码漏洞发现（D 线）：粗筛结果判定、静态安全证明、报告导出。模块单测全绿，CLI 经 scripts/ 驱动，还没接进 engine/main.py
+codescan/       代码漏洞发现（D 线）：粗筛结果判定、静态安全证明、报告导出。CLI 已接进 engine/main scan
   rules/        Semgrep 规则库
 bench/          评测台：合成/探针评测 + 真实 CVE 评测（real/）+ 微调管道（finetune/）
 scripts/        离线包、探针、目录扫描、告警研判四个 CLI
@@ -51,8 +51,9 @@ docs/           新蓝图、里程碑、技术调研。legacy/ 是旧项目历�
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 
-python3 -m engine.main alerts.jsonl                 # 单批研判
-python3 -m engine.main /var/log/app.log --follow    # 常驻盯日志
+python3 -m engine.main alerts.jsonl                 # A线：单批研判
+python3 -m engine.main /var/log/app.log --follow    # A线：常驻盯日志
+python3 -m engine.main scan ./target-dir --no-llm   # D线：目录扫描（--no-llm跳过模型）
 
 python3 -m unittest discover -s tests -v            # 单测
 ```
@@ -69,8 +70,8 @@ EDGE_PROFILE=edge python3 -m engine.main /var/log/app.log --follow
 A 线跑通了，详细现状和已知问题看 [docs/新蓝图.md](docs/新蓝图.md) 和 `engine/` 里的模块。
 
 D 线的模块放进了 `codescan/`，依赖已理清（只多一个 `requests`）、semgrep/bandit 调用层有了，
-单测全绿，通过 `scripts/scan_dir.py` / `scripts/triage_logs.py` 驱动。下一步是把它接进 `engine/`
-统一 CLI，跟 A 线共用一套研判后端。
+单测全绿。已接进统一 CLI：`python3 -m engine.main scan <目录>`，跟 A 线共用一套研判后端；
+旧的 `scripts/scan_dir.py` 入口保留，两者走同一份实现。
 
 只在开发机（Linux）上验证过，没上过 RK3588/Jetson 实板。所以文档里所有延迟数字都是设计预算，
 不是实测。实板跑过之前，别拿这些数字对外承诺。
