@@ -366,20 +366,40 @@ def rules_digest(paths) -> str:
     return digest.hexdigest()[:16]
 
 
+def default_rules_dir() -> str:
+    """返回包内置 Semgrep 规则目录的绝对路径。
+
+    锚在 codescan/rules/（相对本文件的父目录），不依赖当前工作目录，
+    确保从任何位置 `python -m engine.main scan` 都能找到内置规则。
+    可通过 `RULES_DIR` 环境变量或 Scanner(rules_dir=...) 显式覆盖。
+    """
+    return str(Path(__file__).resolve().parent / "rules")
+
+
+def default_scan_dir() -> str:
+    """返回扫描临时目录的根路径（系统 temp，避免默认 /scan 的 PermissionError）。
+
+    与旧默认 /scan 行为一致：prepare() 会按需在这里建子目录。可经
+    SCAN_TMP_DIR 环境变量或 Scanner(scan_dir=...) 覆盖。
+    """
+    return tempfile.gettempdir()
+
+
 class Scanner:
     """本地双引擎扫描器：Semgrep（规则召回）+ Bandit（广度补漏）。"""
 
+    # 规则目录解析顺序：显式参数 > RULES_DIR 环境变量 > 包内置 codescan/rules
     def __init__(
         self,
-        rules_dir: str = "data/rules",
-        scan_dir: str = "/scan",
+        rules_dir: str | None = None,
+        scan_dir: str | None = None,
         semgrep_timeout: float = 3.0,
         bandit_timeout: float = 2.0,
         semgrep_bin: str = "semgrep",
         bandit_bin: str = "bandit",
     ) -> None:
-        self.rules_dir = Path(rules_dir)
-        self.scan_dir = Path(scan_dir)
+        self.rules_dir = Path(rules_dir or os.environ.get("RULES_DIR") or default_rules_dir())
+        self.scan_dir = Path(scan_dir or os.environ.get("SCAN_TMP_DIR") or default_scan_dir())
         self.semgrep_timeout = float(semgrep_timeout)
         self.bandit_timeout = float(bandit_timeout)
         self.semgrep_bin = semgrep_bin

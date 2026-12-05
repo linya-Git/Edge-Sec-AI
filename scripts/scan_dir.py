@@ -194,7 +194,7 @@ def _build_scanner(root: Path):
     scan_dir = _scan_dir_for(root)
     scan_dir.mkdir(parents=True, exist_ok=True)
     return Scanner(
-        rules_dir=os.getenv("RULES_DIR", str(BASE_DIR / "data" / "rules")),
+        rules_dir=os.getenv("RULES_DIR"),  # None → Scanner 用包内置 codescan/rules
         scan_dir=str(scan_dir),
         semgrep_timeout=float(os.getenv("SEMGREP_TIMEOUT", "3")),
         bandit_timeout=float(os.getenv("BANDIT_TIMEOUT", "2")),
