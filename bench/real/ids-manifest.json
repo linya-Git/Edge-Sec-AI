@@ -30,11 +30,26 @@
           "labels": {"Benign": 238037, "Infilteration": 93063, "header_dup": 25},
           "sha256_prefix": "b0534c5d7d8b41e03df71c6966c995d1",
           "local": "bench/real/.cache/cic-ids2018/Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv"
+        },
+        {
+          "name": "Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv",
+          "key": "Processed Traffic Data for ML Algorithms/Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv",
+          "bytes": 358223333,
+          "etag": "46c0f45f8e6fe1edf1f08487448c102f-22",
+          "rows": 1048575,
+          "labels": {"Benign": 667626, "FTP-BruteForce": 193360, "SSH-Bruteforce": 187589, "header_dup": 0},
+          "sha256_prefix": "acff8bc61376ee031d80878ee6099e0b",
+          "local": "bench/real/.cache/cic-ids2018/Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv",
+          "quality_notes": [
+            "该文件无内嵌重复表头（header_dup=0），与 Thursday-01-03 不同",
+            "5 行时间戳落在 1970 年（脏数据，均 benign，排序后进入 train 侧）",
+            "nan_cells=7648（3824 行）"
+          ]
         }
       ],
       "not_downloaded_yet": [
-        "其余 9 个日文件（合计 ~6.0 GB）：Friday-02-03 / Friday-16-02 / Friday-23-02 / Thuesday-20-02(3.9GB) / Thursday-15-02 / Thursday-22-02 / Wednesday-14-02 / Wednesday-21-02 / Wednesday-28-02",
-        "先拿 1 个日文件跑通清洗+评测管线，验证 A4 协议后再决定是否扩全量"
+        "其余 8 个日文件（合计 ~5.7 GB）：Friday-02-03 / Friday-16-02 / Friday-23-02 / Thuesday-20-02(4.05GB) / Thursday-15-02 / Thursday-22-02 / Wednesday-21-02 / Wednesday-28-02",
+        "已扩到第二个日文件（Wednesday-14-02，暴力破解类）；是否合并多类做统一 temporal 评测待定"
       ]
     },
     "csic-2010": {
@@ -81,6 +96,16 @@
         "bench/real/ids_report_balanced.md"
       ],
       "first_result": "Thursday-01-03（单日单类）：默认点 recall 0.478 / FPR 0.034；balanced 点 recall 0.645 / FPR 0.228。不能外推，见报告结论边界",
+      "second_day": {
+        "file": "Wednesday-14-02-2018",
+        "classes": "FTP-BruteForce 193360 / SSH-Bruteforce 187589 / Benign 667626",
+        "reports": [
+          "bench/real/ids_report_wed14.md",
+          "bench/real/ids_report_wed14_balanced.md"
+        ],
+        "result": "默认与 balanced 均为 accuracy/precision/recall=1.000、FPR=0.000（测试集 209715 行，attack 78270）",
+        "caveat": "满分属可疑结果：暴力破解流量高度脚本化、同一 campaign 跨时间切分可能近重复，判为可分性上界/疑似泄漏，不能当生产证据；与首日 Infilteration（recall 0.478）并列说明单文件单类结果方差极大"
+      },
       "llm_leg": {
         "script": "bench/real/cic_llm_eval.py",
         "protocol": "同一 temporal 80/20 的同一 test_idx；测试集分层抽样 400 条（attack 200 / benign 200）",
