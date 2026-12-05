@@ -1,104 +1,58 @@
-# AGENTS.md · 开工说明
+# AGENTS.md
 
-> 事实来源顺序：代码 > 本文件 > `docs/新蓝图.md`。
-> 本文件只写「不知道就会做错」的硬约束；设计推导见 [docs/新蓝图.md](docs/新蓝图.md)。
-> 接手先读第 1、3 节，再动手。
+给在本仓库动手的编码代理看的。先读这份，再看 [README.md](README.md) 和 [docs/新蓝图.md](docs/新蓝图.md)。
 
-## 1. 项目是什么
+## 项目结构
 
-**边缘威胁研判引擎**：在 RK3588 等边缘硬件上**离线运行**、**秒级响应**的网络安全
-防御小模型。对网络/主机/应用告警做检测与研判，输出「是否攻击 + 处置建议（干跑）」，
-人确认后可执行防御动作。
-
-**这是从零开始的新项目**，方向来自客户原话（见 `docs/新蓝图.md` 开头）。
-旧仓库 `sec-ai-demo` 封存，只迁移有复用价值的资产，不复用其文档结构与产品叙事。
-
-三条能力线：
-- **A 防御研判**（M1）：规则检测 → 小模型判真伪/定级 → 干跑处置建议 → 人确认执行。
-- **B 渗透辅助**（M2/M3，**等授权确认**）：授权环境内辅助人工验证，不做自动化利用。
-- **C 边缘模型底座**（M1/M2）：1–2B 安全微调模型 + NPU int8 + 离线包 + 评测台。
-
-## 2. 接手顺序
-
-1. 读 [README.md](README.md)：问题、范围、启动方式。
-2. 读 [docs/新蓝图.md](docs/新蓝图.md)：方向、硬约束推导、能力线、M1 范围。
-3. 跑单测：`python3 -m unittest discover -s tests -v`。
-4. 改动前看第 3 节硬约束；动手前写变更卡（见第 4 节）。
-
-## 3. 硬约束（任何改动不得违反）
-
-1. **小模型是推理引擎，不是检测器**：检测靠确定性规则（CPU 毫秒级）；
-   模型只做 1-token 判定（True/False 或类别 id）。不要让模型承担召回。
-2. **秒级预算**：端到端 ≤1s，按阶段拆（见 `engine/config.py::BUDGET_MS`）。
-   超预算要在事件里标 `degraded`，不静默吞掉。
-3. **处置只干跑**：处置层只生成命令文本，**不执行**。
-   `engine/respond/` 不导入 `subprocess`/`os`，单测用 AST 断言守住这一点。
-   真执行需院内系统适配 + 客户书面授权（资产/环境/时间窗/责任人）。
-4. **只做防御动作**：封禁 IP / 锁账号 / 隔离主机 / 杀进程 / 开单 / 通知。
-   不构建攻击能力（利用链、payload、爆破、反弹 shell）——这是硬边界。
-5. **默认 L1（人工确认）**：只有低风险内部动作可 L2；**L3 全自动不做**。
-   受保护网段（`SECAI_PROTECTED_NETS`）命中后升为高风险，禁自动处置。
-6. **目标先校验**：IP/账号/PID 过校验，防注入、防误封回环/组播（见 `validate_target`）。
-7. **不编造数据**：不夸大效果。硬件未实测标「需 spike」，分数只引用可复现来源。
-   合成集满分不外推到真实分布。
-8. **审计只记元数据**：人/时间/来源/动作/目标标识/决定/结果；不记告警原文、令牌明文。
-
-## 4. 工作流
-
-- **先计划**：动手前写变更卡。
-  ```
-  目标：
-  涉及文件：
-  验证命令：
-  回滚方式：
-  风险级别：核心 / 普通 / 文档
-  ```
-- **最小切片**：先做能端到端跑通的最小垂直切片，再加宽度。最小 diff，不顺手重构。
-- **测试优先**：行为变更先补失败测试；修 bug 先写复现用例。
-- **自证**：跑 `python3 -m unittest discover -s tests -v` + `python3 -m compileall -q engine`。
-  改规则/模型后跑 `bench/`（M1 建立后），记录同题同参数的前后分数与延迟。
-- **证据分级**：单测通过（E1）不等于功能可用；RK3588 实测前所有延迟都是设计预算（E0）。
-- **独立评审**：处置层、研判后端、预算熔断的改动需独立复查；作者不自评通过。
-
-## 5. 常用命令
-
-```bash
-python3 -m unittest discover -s tests -v      # 单测（当前 118 项）
-python3 -m compileall -q engine               # 字节编译检查
-python3 -m engine.main -                       # 单批研判（stdin/文件）
-python3 -m engine.main - --json                # NDJSON 事件输出
-python3 -m engine.main - --profile edge        # 边缘 profile（RKNN 后端，未到板则降级）
+```
+engine/         常驻服务：采集 → 检测 → 研判 → 处置（干跑）。A 线主干，已经跑通。
+  ingest/       流式采集、去重、脱敏（redact.py）、日志尾随（tailer.py）
+  detect/       规则引擎（攻击特征，可热载）
+  adjudicate/   小模型研判（Ollama / RKNN 后端）
+  respond/      处置计划：目标校验、干跑命令、审批状态机（cli.py）
+  audit.py      只记元数据的审计日志，不落告警原文
+  pipeline.py   四阶段管线串起来
+  main.py       CLI 入口
+codescan/       代码漏洞发现（D 线）：从旧项目搬过来的，import 路径还没改，暂时跑不了
+  rules/        Semgrep 规则库
+rules/          攻击特征规则库（A 线用）
+models/         模型清单、量化与 NPU 转换（C 线）
+bench/          评测台：规则/研判评测 + 历史 CVE 评测参考（real_cve_legacy/）
+deploy/         systemd 单元、离线包
+tests/          单测。test_*.py 是 engine 主干（A 线）测试；test_codescan_*.py 是 D 线（codescan）测试，已接入默认 discover
+docs/           新蓝图、里程碑、技术调研。旧项目-*.md 是历史参考，不代表本项目现状
+archive/        旧项目（edge-secai、sec-ai-demo）的完整归档包，已从工作区移出，只供回查
 ```
 
-## 6. 版本控制
+## 怎么跑、怎么测
 
-- `main` 为稳定分支；功能用 `feat/<topic>`，验证通过后合并。
-- 一个提交一件事；提交信息 `type(scope): 摘要`，正文写：改了什么、为什么、
-  验证了什么、没验证什么。
-- 不提交运行产物：`__pycache__/`、`*.pyc`、`dist/`、日志、模型权重（`models/*.rknn`）。
-- 不 force-push 共享分支，除非明确协调过。
-- **新功能先登记版本**：在 `docs/里程碑.md` 写版本号、交付物、完成判据；未登记不做。
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
 
-## 7. 关键环境变量
+python3 -m engine.main alerts.jsonl                 # 单批研判
+python3 -m engine.main /var/log/app.log --follow    # 常驻盯日志
 
-| 变量 | 默认 | 说明 |
-| --- | --- | --- |
-| `EDGE_PROFILE` | `dev` | `dev`（Ollama）/ `edge`（RKNN）/ `prod` |
-| `MODEL_BACKEND` | 跟随 profile | `cpu` / `ollama` / `rknn` |
-| `MODEL_PATH` | `models` | 模型权重目录 |
-| `SECAI_PROTECTED_NETS` | 未设置 | 禁止自动处置的资产网段（逗号分隔 CIDR） |
-| `SECAI_DRY_RUN` | `1` | `0` 关闭干跑标记（真执行仍需适配器 + 授权） |
-| `ADJUDICATE_TIMEOUT_MS` | `600` | 研判超预算阈值，超时标降级 |
-| `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | `127.0.0.1:11434` / `qwen2.5-coder:1.5b` | dev 研判后端 |
+python3 -m unittest discover -s tests -v            # 单测，A 线 + D 线全跑（当前 500 项；3 项因 bandit 未装 skip）
+```
 
-完整列表见 `engine/config.py`。
+边缘板额外装：`pip install -r requirements-edge.txt`，设 `EDGE_PROFILE=edge`。
 
-## 8. 已知边界
+## 硬约束（动手前必读）
 
-- **RK3588 未实机运行**：所有延迟/内存数字是设计预算，需到板 spike 后才能立承诺。
-- **RKNN 后端是占位**：`RknnBackend` 当前显式返回降级（unknown），等 M1 到板接入
-  rknn-toolkit2。
-- **渗透辅助（B 线）未开工**：目标系统授权未确认前不做。
-- **常驻尾随（`--follow`）未实现**：CLI 只支持单批研判，M2 补。
-- **无院内真实告警样本**：检测/研判未在真实分布校准，需院内脱敏样本后复测。
-- **无 Web 工作台**：M1 只做引擎与 CLI，呈现层走 CLI/NDJSON。
+和 README 那五条一致，这里再说一遍，因为容易踩：
+
+- **检测不交给模型。** 规则和粗筛工具跑 CPU，毫秒级。模型只做轻量判定，不拿它做检测。
+- **处置不执行。** `respond/` 只出命令文本（干跑）。真正执行要另写适配器，还要书面授权。相关测试会用 AST 断言检查不引入 `subprocess` 这类执行手段，别绕过它。
+- **不做全自动。** 默认人工确认（L1）。没有明确任务要求，别把审批链改成自动执行。
+- **离线优先。** 新增依赖或模型要考虑能不能打进离线包。别默认联网可用。
+- **审计日志不记原文。** `audit.py` 只落元数据。改审计逻辑时别把告警/日志原文写进去。
+
+## 干活前注意
+
+- 改动前先 `ls`/`grep`/`read` 实际看一遍目标文件和相关测试。别凭文件名猜内容。
+- `codescan/` 下的文件是从旧项目直接复制的，import 路径还指着旧包名。整合时改成当前包结构，别假设它们已经能跑。
+- 别往仓库加历史过程记录文件（迭代批次说明、开工流水账、`项目记忆.md` 那类）。确实要存档就放 `docs/`，标清楚是参考资料，别和当前状态混在一起。
+- 改 `docs/里程碑.md` 前记住：它只登记实际已经开发的版本，按开发顺序连续编号（v0.1、v0.2、v0.3……）。不预先占位没开工的版本号，不留编号空隙。
+- 版本号：v1.0 的前置条件是目标系统书面授权确认，不是排期。没确认别往 v1.0 靠。开发阶段统一按 v0.x 连续走。
+- 修 bug 或加功能后，跑一遍 `python3 -m unittest discover -s tests -v`，确认没引入新的失败。

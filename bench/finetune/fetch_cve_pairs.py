@@ -258,10 +258,18 @@ def build_candidates(
     cache_dir: Path,
     out: Path,
     max_advisories: int | None = None,
+    only_types: list[str] | None = None,
 ) -> tuple[list[dict], dict]:
-    """从公告里挑选真实修复对，返回已抓取语料的清单（不含源码）。"""
+    """从公告里挑选真实修复对，返回已抓取语料的清单（不含源码）。
+
+    only_types 为空时抓全部 TYPE_ORDER；给定时只抓指定类型（补齐偏少类型用）。
+    """
     cache_dir.mkdir(parents=True, exist_ok=True)
     corpus_dir = out.parent / "corpus"
+    target_types = [t for t in TYPE_ORDER if not only_types or t in only_types]
+    unknown = [t for t in (only_types or []) if t not in TYPE_ORDER]
+    if unknown:
+        raise ValueError(f"未知类型：{unknown}；可选：{TYPE_ORDER}")
     by_type: dict[str, list[dict]] = {name: [] for name in TYPE_ORDER}
     seen_files: set[tuple[str, str, str]] = set()
     seen_repos: dict[str, set[str]] = {name: set() for name in TYPE_ORDER}
@@ -276,7 +284,7 @@ def build_candidates(
     }
     pool = _pool(zip_path, stats)
 
-    for vuln_type in TYPE_ORDER:
+    for vuln_type in target_types:
         for published, record, urls in pool[vuln_type]:
             if len(by_type[vuln_type]) >= per_type:
                 break
@@ -416,6 +424,9 @@ def main(argv=None) -> int:
     parser.add_argument("--per-type", type=int, default=5, help="每类最多案例数")
     parser.add_argument("--max-bytes", type=int, default=200_000, help="单文件上限")
     parser.add_argument("--max-advisories", type=int, help="最多扫描多少条公告")
+    parser.add_argument("--only-type", action="append", dest="only_types", default=[],
+                        metavar="TYPE",
+                        help="只抓指定类型（可多次），如 SQL注入、硬编码凭证；缺省抓全部")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--cache", type=Path, default=DEFAULT_CACHE)
     args = parser.parse_args(argv)
@@ -437,7 +448,42 @@ def main(argv=None) -> int:
         cache_dir=args.cache,
         out=args.out,
         max_advisories=args.max_advisories,
+        only_types=args.only_types or None,
     )
+    # 增量模式：与已有 manifest 按 (repo, commit, parent, path) 去重合并。
+    # used_ids 每次运行从空开始，子集重跑会重生成 id 并覆盖同名 corpus 目录，
+    # 因此不能用 id 判重，要用真实来源。
+    if args.only_types:
+        existing = []
+        if args.out.is_file():
+            old = json.loads(args.out.read_text(encoding="utf-8"))
+            existing = old.get("cases") or []
+        old_cases = existing
+        new_cases = cases
+        old_keys = {
+            (c.get("repo"), c.get("commit"), c.get("parent"), c.get("path"))
+            for c in existing
+        }
+        merged = list(existing)
+        added = 0
+        for case in new_cases:
+            key = (case.get("repo"), case.get("commit"), case.get("parent"), case.get("path"))
+            if key in old_keys:
+                continue
+            old_keys.add(key)
+            merged.append(case)
+            added += 1
+        stats["merged_existing"] = len(existing)
+        stats["merged_added"] = added
+        stats["selected"] = len(merged)
+        cases = merged
+        counts = {}
+        for case in cases:
+            counts[case["vuln_type"]] = counts.get(case["vuln_type"], 0) + 1
+        print(
+            f"增量合并：已有 {len(existing)}，新增 {added}，总计 {len(cases)}"
+            f"（本次只抓 {'、'.join(args.only_types)}）"
+        )
     manifest = {
         "version": 1,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),

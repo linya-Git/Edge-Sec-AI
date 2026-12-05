@@ -1,0 +1,47 @@
+[
+  {
+    "id": "sql-injection",
+    "vuln_type": "SQL注入",
+    "aliases": ["SQL Injection", "SQLi", "CWE-89", "py-sql-injection", "sql injection"],
+    "cwe": "CWE-89",
+    "language": "python",
+    "description": "把外部输入拼接进 SQL 语句，攻击者可改变查询语义，读取、篡改或删除数据库数据。",
+    "template": "# 使用参数化查询，占位符由数据库驱动转义（sqlite 用 ?，MySQL/PostgreSQL 用 %s）\ncursor.execute(\n    \"SELECT id, username FROM users WHERE username = ?\",\n    (username,),\n)"
+  },
+  {
+    "id": "command-injection",
+    "vuln_type": "命令注入",
+    "aliases": ["Command Injection", "OS Command Injection", "CWE-78", "py-command-injection", "shell injection"],
+    "cwe": "CWE-78",
+    "language": "python",
+    "description": "把外部输入拼进 shell 命令，攻击者可追加命令，以应用进程权限执行任意系统命令。",
+    "template": "# 不经过 shell，参数以列表传入；shell=False 是默认值\nimport subprocess\n\nsubprocess.run([\"ping\", \"-c\", \"1\", host], check=True, shell=False)\n\n# 若业务必须使用 shell，先做白名单校验，并对参数使用 shlex.quote(host)"
+  },
+  {
+    "id": "code-execution",
+    "vuln_type": "代码执行",
+    "aliases": ["Code Injection", "eval", "exec", "CWE-95", "py-eval-exec", "任意代码执行"],
+    "cwe": "CWE-95",
+    "language": "python",
+    "description": "对不可信输入调用 eval/exec，攻击者可构造表达式执行任意 Python 代码。",
+    "template": "# 只解析字面量，不执行代码\nimport ast\n\nvalue = ast.literal_eval(user_input)\n\n# 或者用显式白名单映射代替 eval\nALLOWED = {\"add\": lambda a, b: a + b, \"sub\": lambda a, b: a - b}\nresult = ALLOWED[op](a, b)"
+  },
+  {
+    "id": "hardcoded-secret",
+    "vuln_type": "硬编码凭证",
+    "aliases": ["Hardcoded Credentials", "Hardcoded Secret", "CWE-798", "py-hardcoded-secret", "明文密码"],
+    "cwe": "CWE-798",
+    "language": "python",
+    "description": "密码、Token、API Key 等凭证直接写在源码中，会随仓库、镜像和日志泄露。",
+    "template": "# 从环境变量或密钥管理服务读取，不要把凭证写进代码\nimport os\n\nDB_PASSWORD = os.environ[\"DB_PASSWORD\"]\nAPI_TOKEN = os.environ[\"API_TOKEN\"]"
+  },
+  {
+    "id": "unsafe-deserialization",
+    "vuln_type": "不安全反序列化",
+    "aliases": ["Unsafe Deserialization", "Insecure Deserialization", "CWE-502", "py-unsafe-deserialization", "pickle"],
+    "cwe": "CWE-502",
+    "language": "python",
+    "description": "对不可信数据使用 pickle/yaml.load 等反序列化，可能触发任意代码执行。",
+    "template": "# 只接受纯数据格式，并使用安全加载器\nimport json\nimport yaml\n\ndata = json.loads(payload)\n# 需要 YAML 时：\ndata = yaml.safe_load(payload)"
+  }
+]

@@ -1,0 +1,1518 @@
+﻿id,order,case,side,line,end_line,rule_id,vuln_type,expected_type,auto_label,snippet,verdict,note
+4-9706d125-web2py-web2py-gluon-globals-py|fixed|2,1,4-9706d125-web2py-web2py-gluon-globals-py,fixed,938,938,py-unsafe-deserialization,不安全反序列化,硬编码凭证,unknown," 936 |                         # rows[0].update_record(locked=True)
+ 937 |                         # Unpickle the data
+ 938 |                         session_data = pickle.loads(row.session_data)
+ 939 |                         self.update(session_data)
+ 940 |                         response.session_new = False",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|3,2,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,549,553,py-sql-injection,SQL注入,不安全反序列化,unknown," 547 |             # timeout"", try to take out a transactional advisory lock (unlocks automatically on
+ 548 |             # COMMIT/ROLLBACK)
+ 549 |             lock_acquired = session.execute(
+ 550 |                 text(""SELECT pg_try_advisory_xact_lock(:id)"").bindparams(
+ 551 |                     id=DBLocks.SCHEDULER_CRITICAL_SECTION.value
+ 552 |                 )
+ 553 |             ).scalar()
+ 554 |             if lock_acquired is None:
+ 555 |                 lock_acqu...",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|14,3,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,2952,2961,py-sql-injection,SQL注入,不安全反序列化,unknown,"2950 |         # Bulk update dag_version_id for unfinished TIs instead of loading all TIs into memory.
+2951 |         # Use synchronize_session=False since we handle cache coherence via session.expire() below.
+2952 |         session.execute(
+2953 |             update(TI)
+2954 |             .where(
+2955 |                 TI.dag_id == dag_run.dag_id,
+2956 |                 TI.run_id == dag_run.run_id,
+2957 |                 TI.state.in_(State.unfinished),
+2958 |...",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|22,4,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,3779,3784,py-sql-injection,SQL注入,不安全反序列化,unknown,"3777 |         }
+3778 | 
+3779 |         session.execute(
+3780 |             delete(DagWarning).where(
+3781 |                 DagWarning.warning_type == DagWarningType.ASSET_CONFLICT,
+3782 |                 DagWarning.dag_id.not_in(warnings_to_have),
+3783 |             )
+3784 |         )
+3785 |         existing_warned_dag_ids: set[str] = set(
+3786 |             session.scalars(",,
+1-a03bae14-collerek-ormar-ormar-queryset-queryset-py|fixed|1,5,1-a03bae14-collerek-ormar-ormar-queryset-queryset-py,fixed,804,804,py-sql-injection,SQL注入,SQL注入,unknown," 802 |         )
+ 803 |         async with self.model_config.database.get_query_executor() as executor:
+ 804 |             return await executor.execute(expr)
+ 805 | 
+ 806 |     async def delete(self, *args: Any, each: bool = False, **kwargs: Any) -> int:",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|23,6,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,3800,3802,py-sql-injection,SQL注入,不安全反序列化,unknown,"3798 |             (AssetActive.name == AssetModel.name) & (AssetActive.uri == AssetModel.uri),
+3799 |         )
+3800 |         session.execute(
+3801 |             delete(AssetStateStoreModel).where(AssetStateStoreModel.asset_id.not_in(active_asset_ids))
+3802 |         )
+3803 | 
+3804 |     def _enqueue_connection_tests(self, *, session: Session) -> None:",,
+1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb|vulnerable|1,7,1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb,vulnerable,162,162,py-sql-injection,SQL注入,SQL注入,unknown," 160 |             logger.debug(f""Create table: {create_query}"")
+ 161 |             try:
+ 162 |                 self.client.execute(create_query)
+ 163 |             except Exception as e:
+ 164 |                 logger.error(f""Cannot create table {plugin}: {e}"")",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|6,8,1-69065ca8-django-django-django-db-models-sql-compiler-py,fixed,455,455,B611,SQL注入,SQL注入,unknown," 453 |                     yield (
+ 454 |                         OrderBy(
+ 455 |                             Ref(col, RawSQL(*self.query.extra[col])),
+ 456 |                             descending=descending,
+ 457 |                         ),",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|20,9,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,3682,3688,py-sql-injection,SQL注入,不安全反序列化,unknown,"3680 |     @staticmethod
+3681 |     def _orphan_unreferenced_assets(assets_query: CTE, *, session: Session) -> None:
+3682 |         deleted_orphaned_assets = session.execute(
+3683 |             delete(AssetActive).where(
+3684 |                 exists().where(
+3685 |                     and_(AssetActive.name == assets_query.c.name, AssetActive.uri == assets_query.c.uri)
+3686 |                 )
+3687 |             )
+3688 |         )
+3689 | 
+3690 |         stats.gauge(""asset....",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|6,10,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,1038,1038,py-sql-injection,SQL注入,不安全反序列化,unknown,"1036 |                     id_map = {row[0]: row[1] for row in result}
+1037 |                 else:
+1038 |                     session.execute(queued_update)
+1039 |                     id_rows = session.execute(
+1040 |                         select(TI.id, TI.external_executor_id).where(filter_for_tis)",,
+2-790bb316-gitpython-developers-gitpython-git-remote-py|vulnerable|4,11,2-790bb316-gitpython-developers-gitpython-git-remote-py,vulnerable,773,773,py-hardcoded-secret,硬编码凭证,命令注入,unknown," 771 |             # expecting
+ 772 |             # * [would prune] origin/new_branch
+ 773 |             token = ""***""
+ 774 |             if not line.startswith(token):
+ 775 |                 continue",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|5,12,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,1035,1035,py-sql-injection,SQL注入,不安全反序列化,unknown,"1033 |                 # SQLite (RETURNING requires SQLite 3.35+ which isn't guaranteed).
+1034 |                 if get_dialect_name(session) == ""postgresql"":
+1035 |                     result = session.execute(queued_update.returning(TI.id, TI.external_executor_id))
+1036 |                     id_map = {row[0]: row[1] for row in result}
+1037 |                 else:",,
+1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache|vulnerable|3,13,1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache,vulnerable,140,141,py-sql-injection,SQL注入,SQL注入,true," 138 |             conn = sqlite3.connect(self.cache_location)
+ 139 |             curs = conn.cursor()
+ 140 |             curs.execute(""DELETE FROM keycache WHERE issuer = '{}' AND key_id = '{}'"".format(issuer,
+ 141 |                         key_id))
+ 142 |             conn.commit()
+ 143 |             conn.close()",,
+2-790bb316-gitpython-developers-gitpython-git-remote-py|vulnerable|2,14,2-790bb316-gitpython-developers-gitpython-git-remote-py,vulnerable,262,262,py-hardcoded-secret,硬编码凭证,命令注入,unknown," 260 |             split_token = ""***""
+ 261 |             if control_character == ""***"":
+ 262 |                 split_token = ""***""
+ 263 |             old_sha, _new_sha = summary.split(""***"")[0].split(split_token)
+ 264 |             # Have to use constructor here as the sha usually is abbreviated.",,
+1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|vulnerable|5,15,1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py,vulnerable,461,461,B608,SQL注入,SQL注入,unknown," 459 | def _get_spatial_ref_sys_df(con, srid):
+ 460 |     spatial_ref_sys_sql = (
+ 461 |         f""SELECT srid, auth_name FROM spatial_ref_sys WHERE srid = {srid}""
+ 462 |     )
+ 463 |     return pd.read_sql(spatial_ref_sys_sql, con)",,
+4-9706d125-web2py-web2py-gluon-globals-py|vulnerable|2,16,4-9706d125-web2py-web2py-gluon-globals-py,vulnerable,940,940,py-unsafe-deserialization,不安全反序列化,硬编码凭证,unknown," 938 |                         # rows[0].update_record(locked=True)
+ 939 |                         # Unpickle the data
+ 940 |                         session_data = pickle.loads(row.session_data)
+ 941 |                         self.update(session_data)
+ 942 |                         response.session_new = False",,
+1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py|vulnerable|3,17,1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py,vulnerable,522,522,B608,SQL注入,SQL注入,true," 520 |         """"""
+ 521 | 
+ 522 |         update_sql = f""UPDATE {self.fully_qualified_table_name} SET ""
+ 523 |         set_clauses = []
+ 524 |         if not vector_id:",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|7,18,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,1039,1041,py-sql-injection,SQL注入,不安全反序列化,unknown,"1037 |                 else:
+1038 |                     session.execute(queued_update)
+1039 |                     id_rows = session.execute(
+1040 |                         select(TI.id, TI.external_executor_id).where(filter_for_tis)
+1041 |                     ).all()
+1042 |                     id_map = {row[0]: row[1] for row in id_rows}
+1043 |                 for ti in executable_tis:",,
+1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache|vulnerable|4,19,1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache,vulnerable,160,161,py-sql-injection,SQL注入,SQL注入,true," 158 |                                 '{keydata}', '{next_update}')""
+ 159 |             keydata = ''
+ 160 |             curs.execute(insert_key_statement.format(issuer=issuer, expiration=time.time()+cache_retry_interval, key_id=key_id,
+ 161 |                                                     keydata=keydata, next_update=time.time()+cache_retry_interval))
+ 162 |             if curs.rowcount != 1:
+ 163 |                 logger = logging.getLogger(""scitokens"")",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|11,20,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,2243,2262,py-sql-injection,SQL注入,不安全反序列化,unknown,"2241 |         # {apdr_id: {asset_id: (asset_name, asset_uri)}
+2242 |         asset_info_per_apdr: dict[int, dict[int, tuple[str, str]]] = defaultdict(dict)
+2243 |         for apdr_id, asset_id, source_key, name, uri in session.execute(
+2244 |             select(
+2245 |                 PartitionedAssetKeyLog.asset_partition_dag_run_id,
+2246 |                 PartitionedAssetKeyLog.asset_id,
+2247 |                 PartitionedAssetKeyLog.source_partition_key,
+2248 |...",,
+1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|fixed|4,21,1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py,fixed,467,467,py-sql-injection-read-sql,SQL注入,SQL注入,unknown," 465 |         f""SELECT srid, auth_name FROM spatial_ref_sys WHERE srid = {srid}""
+ 466 |     )
+ 467 |     return pd.read_sql(spatial_ref_sys_sql, con)",,
+3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-|fixed|1,22,3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-,fixed,156,156,py-sql-injection,SQL注入,代码执行,unknown," 154 |     hashed_key = hash_api_key(x_api_key)
+ 155 |     statement = select(ApiKey).where(ApiKey.key_hash == hashed_key, ApiKey.is_active)
+ 156 |     api_key = session.execute(statement).scalars().first()
+ 157 | 
+ 158 |     if not api_key:",,
+2-1408290c-geonode-geonode-geonode-upload-handlers-common-v|fixed|1,23,2-1408290c-geonode-geonode-geonode-upload-handlers-common-v,fixed,144,144,py-command-injection,命令注入,命令注入,suppressed," 142 |         Define basic validation steps
+ 143 |         """"""
+ 144 |         result = Popen(""ogr2ogr --version"", stdout=PIPE, stderr=PIPE, shell=True)
+ 145 |         _, stderr = result.communicate()
+ 146 |         if stderr:",,
+1-27f13437-frappe-frappe-frappe-build-py|fixed|1,24,1-27f13437-frappe-frappe-frappe-build-py,fixed,80,83,py-command-injection,命令注入,SQL注入,unknown,"  78 | 	import requests
+  79 | 
+  80 | 	tag = getoutput(
+  81 | 		r""cd ../apps/frappe && git show-ref --tags -d | grep %s | sed -e 's,.*""
+  82 | 		r"" refs/tags/,,' -e 's/\^{}//'"" % frappe_head
+  83 | 	)
+  84 | 
+  85 | 	if tag:",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|6,25,1-69065ca8-django-django-django-db-models-sql-compiler-py,vulnerable,455,455,B611,SQL注入,SQL注入,unknown," 453 |                     yield (
+ 454 |                         OrderBy(
+ 455 |                             Ref(col, RawSQL(*self.query.extra[col])),
+ 456 |                             descending=descending,
+ 457 |                         ),",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|fixed|2,26,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,fixed,151,151,B608,SQL注入,SQL注入,review_fixed," 149 | 
+ 150 |         set_string = "","".join(setList)
+ 151 |         req = f""UPDATE PilotAgents SET {set_string} WHERE PilotJobReference=%s""
+ 152 |         args.append(pilotRef)
+ 153 |         return self._update(req, args=args, conn=conn)",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|12,27,1-69065ca8-django-django-django-db-models-sql-compiler-py,fixed,2257,2257,B608,SQL注入,SQL注入,unknown,"2255 |             elide_empty=self.elide_empty,
+2256 |         ).as_sql(with_col_aliases=True)
+2257 |         sql = ""SELECT %s FROM (%s) subquery"" % (sql, inner_query_sql)
+2258 |         params += inner_query_params
+2259 |         return sql, params",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|4,28,1-69065ca8-django-django-django-db-models-sql-compiler-py,vulnerable,272,272,B611,SQL注入,SQL注入,unknown," 270 |             selected = [
+ 271 |                 *(
+ 272 |                     (alias, RawSQL(*args))
+ 273 |                     for alias, args in self.query.extra_select.items()
+ 274 |                 ),",,
+4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys|fixed|1,29,4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys,fixed,30,30,py-sql-injection,SQL注入,硬编码凭证,review,"  28 | ):
+  29 |     """"""List all API keys (without full key values).""""""
+  30 |     result = await db.execute(select(APIKey).order_by(APIKey.created_at.desc()))
+  31 |     return list(result.scalars().all())
+  32 | ",,
+4-9706d125-web2py-web2py-gluon-globals-py|fixed|1,30,4-9706d125-web2py-web2py-gluon-globals-py,fixed,873,873,py-unsafe-deserialization,不安全反序列化,硬编码凭证,unknown," 871 |                                          portalocker.LOCK_EX)
+ 872 |                         response.session_locked = True
+ 873 |                         self.update(pickle.load(response.session_file))
+ 874 |                         response.session_file.seek(0)
+ 875 |                         oc = response.session_filename.split('/')[-1].split('-')[0]",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|13,31,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,vulnerable,470,470,B608,SQL注入,SQL注入,true," 468 |         """"""Get ID of Pilot Agent that is running a given JobID""""""
+ 469 | 
+ 470 |         result = self._query(f""SELECT PilotID FROM JobToPilotMapping WHERE JobID={jobID}"")
+ 471 | 
+ 472 |         if not result[""OK""]:",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|7,32,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,1039,1041,py-sql-injection,SQL注入,不安全反序列化,unknown,"1037 |                 else:
+1038 |                     session.execute(queued_update)
+1039 |                     id_rows = session.execute(
+1040 |                         select(TI.id, TI.external_executor_id).where(filter_for_tis)
+1041 |                     ).all()
+1042 |                     id_map = {row[0]: row[1] for row in id_rows}
+1043 |                 for ti in executable_tis:",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|9,33,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,2216,2220,py-sql-injection,SQL注入,不安全反序列化,unknown,"2214 |                     cleared_count=cleared_count,
+2215 |                 )
+2216 |             session.execute(
+2217 |                 delete(PartitionedAssetKeyLog).where(
+2218 |                     PartitionedAssetKeyLog.asset_partition_dag_run_id.in_(stale_apdr_ids)
+2219 |                 )
+2220 |             )
+2221 |             session.execute(delete(AssetPartitionDagRun).where(AssetPartitionDagRun.id.in_(stale_apdr_ids)))
+2222 |             stale_apdr_id_set = s...",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|2,34,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,vulnerable,117,117,B608,SQL注入,SQL注入,true," 115 | 
+ 116 |         set_string = "","".join(setList)
+ 117 |         req = f""UPDATE PilotAgents SET {set_string} WHERE PilotJobReference='{pilotRef}'""
+ 118 |         return self._update(req, conn=conn)
+ 119 | ",,
+3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-|vulnerable|3,35,3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-,vulnerable,1262,1262,py-sql-injection,SQL注入,代码执行,unknown,"1260 |     ).order_by(AgentActivity.timestamp.desc()).limit(limit)
+1261 |     
+1262 |     activities = session.execute(statement).scalars().all()
+1263 |     
+1264 |     return {",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|9,36,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,vulnerable,367,367,B608,SQL注入,SQL注入,true," 365 |             return result
+ 366 |         e_error = result[""Value""]
+ 367 |         req = f""INSERT INTO PilotOutput (PilotID,StdOutput,StdError) VALUES ({pilotID}, {e_output}, {e_error})""
+ 368 |         return self._update(req)
+ 369 | ",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|16,37,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,3168,3168,py-sql-injection,SQL注入,不安全反序列化,unknown,"3166 |             .group_by(TaskInstance.state, TaskInstance.dag_id, TaskInstance.task_id, TaskInstance.queue)
+3167 |         )
+3168 |         all_states_metric = session.execute(stmt).all()
+3169 | 
+3170 |         if self._multi_team:",,
+2-e3331b3b-jelmer-dulwich-dulwich-merge-drivers-py|fixed|1,38,2-e3331b3b-jelmer-dulwich-dulwich-merge-drivers-py,fixed,139,144,py-command-injection,命令注入,命令注入,unknown," 137 |             # Execute merge command
+ 138 |             try:
+ 139 |                 result = subprocess.run(
+ 140 |                     cmd,
+ 141 |                     shell=True,
+ 142 |                     capture_output=True,
+ 143 |                     text=False,
+ 144 |                 )
+ 145 | 
+ 146 |                 # Read merged content from ours file",,
+1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py|vulnerable|2,39,1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py,vulnerable,497,497,B608,SQL注入,SQL注入,true," 495 |             logger.info(f""Deleting vector with ID {vector_id} from Delta table {self.fully_qualified_table_name}"")
+ 496 | 
+ 497 |             delete_sql = f""DELETE FROM {self.fully_qualified_table_name} WHERE memory_id = '{vector_id}'""
+ 498 | 
+ 499 |             response = self.client.statement_execution.execute_statement(",,
+2-790bb316-gitpython-developers-gitpython-git-remote-py|vulnerable|1,40,2-790bb316-gitpython-developers-gitpython-git-remote-py,vulnerable,260,260,py-hardcoded-secret,硬编码凭证,命令注入,unknown," 258 |             # Fast-forward or forced update - was encoded in control character,
+ 259 |             # but we parse the old and new commit.
+ 260 |             split_token = ""***""
+ 261 |             if control_character == ""***"":
+ 262 |                 split_token = ""***""",,
+1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|vulnerable|2,41,1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py,vulnerable,198,206,py-sql-injection-read-sql,SQL注入,SQL注入,unknown," 196 |     else:
+ 197 |         # read data in chunks and return a generator
+ 198 |         df_generator = pd.read_sql(
+ 199 |             sql,
+ 200 |             con,
+ 201 |             index_col=index_col,
+ 202 |             coerce_float=coerce_float,
+ 203 |             parse_dates=parse_dates,
+ 204 |             params=params,
+ 205 |             chunksize=chunksize,
+ 206 |         )
+ 207 |         return (
+ 208 |             _df_to_geodf(df, geom_col=geom_col, crs=crs,...",,
+3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-|vulnerable|1,42,3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-,vulnerable,156,156,py-sql-injection,SQL注入,代码执行,unknown," 154 |     hashed_key = hash_api_key(x_api_key)
+ 155 |     statement = select(ApiKey).where(ApiKey.key_hash == hashed_key, ApiKey.is_active)
+ 156 |     api_key = session.execute(statement).scalars().first()
+ 157 | 
+ 158 |     if not api_key:",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|3,43,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,549,553,py-sql-injection,SQL注入,不安全反序列化,unknown," 547 |             # timeout"", try to take out a transactional advisory lock (unlocks automatically on
+ 548 |             # COMMIT/ROLLBACK)
+ 549 |             lock_acquired = session.execute(
+ 550 |                 text(""SELECT pg_try_advisory_xact_lock(:id)"").bindparams(
+ 551 |                     id=DBLocks.SCHEDULER_CRITICAL_SECTION.value
+ 552 |                 )
+ 553 |             ).scalar()
+ 554 |             if lock_acquired is None:
+ 555 |                 lock_acqu...",,
+1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la|fixed|2,44,1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la,fixed,461,475,py-sql-injection-executemany,SQL注入,SQL注入,unknown," 459 |         )
+ 460 |         with self.cursor() as cur:
+ 461 |             cur.executemany(
+ 462 |                 query,
+ 463 |                 [
+ 464 |                     (
+ 465 |                         str(config[""configurable""][""thread_id""]),
+ 466 |                         str(config[""configurable""][""checkpoint_ns""]),
+ 467 |                         str(config[""configurable""][""checkpoint_id""]),
+ 468 |                         task_id,
+ 469 |...",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|18,45,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,3363,3376,py-sql-injection,SQL注入,不安全反序列化,unknown,"3361 |         for attempt in run_with_db_retries(max_retries, logger=self.log):
+3362 |             with attempt:
+3363 |                 result = session.execute(
+3364 |                     update(TI)
+3365 |                     .where(
+3366 |                         TI.state == TaskInstanceState.DEFERRED,
+3367 |                         TI.trigger_timeout < timezone.utcnow(),
+3368 |                     )
+3369 |                     .values(
+3370 |                         sta...",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|11,46,1-69065ca8-django-django-django-db-models-sql-compiler-py,vulnerable,2031,2031,B611,SQL注入,SQL注入,unknown,"2029 |             # to the target table on MySQL.
+2030 |             sql, params = innerq.get_compiler(connection=self.connection).as_sql()
+2031 |             innerq = RawSQL(""SELECT * FROM (%s) subquery"" % sql, params)
+2032 |         outerq.add_filter(""pk__in"", innerq)
+2033 |         return self._as_sql(outerq)",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|5,47,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,1035,1035,py-sql-injection,SQL注入,不安全反序列化,unknown,"1033 |                 # SQLite (RETURNING requires SQLite 3.35+ which isn't guaranteed).
+1034 |                 if get_dialect_name(session) == ""postgresql"":
+1035 |                     result = session.execute(queued_update.returning(TI.id, TI.external_executor_id))
+1036 |                     id_map = {row[0]: row[1] for row in result}
+1037 |                 else:",,
+3-b0417334-sooperset-mcp-atlassian-src-mcp-atlassian-conflu|vulnerable|1,48,3-b0417334-sooperset-mcp-atlassian-src-mcp-atlassian-conflu,vulnerable,723,723,py-hardcoded-secret-dict,硬编码凭证,代码执行,unknown," 721 | 
+ 722 |         # Server/DC requires ""***"" (with hyphen) to bypass XSRF validation.
+ 723 |         headers = {""***"": ""***""}
+ 724 | 
+ 725 |         data: dict[str, str] = {}",,
+4-34e10720-django-django-django-db-backends-oracle-creation|fixed|1,49,4-34e10720-django-django-django-db-backends-oracle-creation,fixed,261,261,py-sql-injection,SQL注入,硬编码凭证,unknown," 259 |                 print(stmt)
+ 260 |             try:
+ 261 |                 cursor.execute(stmt)
+ 262 |             except Exception as err:
+ 263 |                 if (not allow_quiet_fail) or verbosity >= 2:",,
+2-e3331b3b-jelmer-dulwich-dulwich-merge-drivers-py|fixed|2,50,2-e3331b3b-jelmer-dulwich-dulwich-merge-drivers-py,fixed,141,144,B602,命令注入,命令注入,unknown," 139 |                 result = subprocess.run(
+ 140 |                     cmd,
+ 141 |                     shell=True,
+ 142 |                     capture_output=True,
+ 143 |                     text=False,
+ 144 |                 )
+ 145 | 
+ 146 |                 # Read merged content from ours file",,
+1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache|vulnerable|2,51,1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache,vulnerable,103,104,py-sql-injection,SQL注入,SQL注入,true," 101 |         }
+ 102 | 
+ 103 |         curs.execute(insert_key_statement.format(issuer=issuer, expiration=time.time()+cache_timer, key_id=key_id,
+ 104 |                                                  keydata=json.dumps(keydata), next_update=time.time()+next_update))
+ 105 |         if curs.rowcount != 1:
+ 106 |             raise UnableToWriteKeyCache(""Unable to insert into key cache"")",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|6,52,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,1038,1038,py-sql-injection,SQL注入,不安全反序列化,unknown,"1036 |                     id_map = {row[0]: row[1] for row in result}
+1037 |                 else:
+1038 |                     session.execute(queued_update)
+1039 |                     id_rows = session.execute(
+1040 |                         select(TI.id, TI.external_executor_id).where(filter_for_tis)",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|11,53,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,vulnerable,434,434,B608,SQL注入,SQL注入,true," 432 |                 if not result[""OK""]:
+ 433 |                     return result
+ 434 |             req = f""INSERT INTO JobToPilotMapping (PilotID,JobID,StartTime) VALUES ({int(pilotID)}, {int(jobID)}, UTC_TIMESTAMP())""
+ 435 |             return self._update(req)
+ 436 |         return S_ERROR(f""PilotJobReference {pilotRef} not found"")",,
+1-134edcdf-pyload-pyload-src-pyload-core-database-file-data|vulnerable|3,54,1-134edcdf-pyload-pyload-src-pyload-core-database-file-data,vulnerable,387,395,py-sql-injection,SQL注入,SQL注入,unknown," 385 |         returns pyfile ids with suited plugins.
+ 386 |         """"""
+ 387 |         self.c.execute(
+ 388 |             f""""""
+ 389 |             SELECT l.id FROM links as l
+ 390 |             INNER JOIN packages as p ON l.package=p.id
+ 391 |             WHERE l.plugin IN ({"","".join(""?"" * len(plugins))}) AND l.status IN (2,3,14)
+ 392 |             ORDER BY p.packageorder ASC, l.linkorder ASC LIMIT 5
+ 393 |             """""",
+ 394 |             plugins,
+ 395 |         )
+ 39...",,
+5-8ae71541-pytables-pytables-tables-atom-py|fixed|1,55,5-8ae71541-pytables-pytables-tables-atom-py,fixed,1424,1424,py-unsafe-deserialization,不安全反序列化,不安全反序列化,review_fixed,"1422 |         if allow_pickle is None:
+1423 |             allow_pickle = _object_unpickling_allowed.get()
+1424 |         return pickle.loads(array.tobytes(), allow_pickle=allow_pickle)",,
+1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la|fixed|1,56,1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la,fixed,336,336,py-sql-injection,SQL注入,SQL注入,review_fixed," 334 |             param_values = (*param_values, limit)
+ 335 |         with self.cursor(transaction=False) as cur, closing(self.conn.cursor()) as wcur:
+ 336 |             cur.execute(query, param_values)
+ 337 |             for (
+ 338 |                 thread_id,",,
+1-27f13437-frappe-frappe-frappe-build-py|vulnerable|3,57,1-27f13437-frappe-frappe-frappe-build-py,vulnerable,279,279,B605,命令注入,SQL注入,suppressed," 277 | 
+ 278 | def check_node_executable():
+ 279 | 	node_version = Version(subprocess.getoutput(""node -v"")[1:])
+ 280 | 	warn = ""⚠️ ""
+ 281 | 	if node_version.major < 18:",,
+2-1408290c-geonode-geonode-geonode-upload-handlers-common-v|vulnerable|2,58,2-1408290c-geonode-geonode-geonode-upload-handlers-common-v,vulnerable,1018,1018,py-sql-injection,SQL注入,命令注入,unknown,"1016 |                 db_name = os.getenv(""DEFAULT_BACKEND_DATASTORE"", ""datastore"")
+1017 |                 with connections[db_name].cursor() as cursor:
+1018 |                     cursor.execute(f""DROP TABLE {instance_name}"")
+1019 |             except Exception as e:
+1020 |                 logger.warning(e)",,
+2-790bb316-gitpython-developers-gitpython-git-remote-py|fixed|4,59,2-790bb316-gitpython-developers-gitpython-git-remote-py,fixed,773,773,py-hardcoded-secret,硬编码凭证,命令注入,unknown," 771 |             # expecting
+ 772 |             # * [would prune] origin/new_branch
+ 773 |             token = ""***""
+ 774 |             if not line.startswith(token):
+ 775 |                 continue",,
+4-f7819aa3-hkuds-lightrag-lightrag-api-utils-api-py|fixed|1,60,4-f7819aa3-hkuds-lightrag-lightrag-api-utils-api-py,fixed,109,111,py-hardcoded-secret-keyword,硬编码凭证,硬编码凭证,suppressed," 107 | 
+ 108 |     # Create security dependencies with proper descriptions for Swagger UI
+ 109 |     oauth2_scheme = OAuth2PasswordBearer(
+ 110 |         tokenUrl=""***"", auto_error=False, description=""***""
+ 111 |     )
+ 112 | 
+ 113 |     # If API key is configured, create an API key header security",,
+2-1408290c-geonode-geonode-geonode-upload-handlers-common-v|vulnerable|3,61,2-1408290c-geonode-geonode-geonode-upload-handlers-common-v,vulnerable,1595,1595,py-command-injection,命令注入,命令注入,true,"1593 | 
+1594 |         commands = [ogr_exe] + options.split("" "")
+1595 |         process = Popen("" "".join(commands), stdout=PIPE, stderr=PIPE, shell=True)
+1596 |         stdout, stderr = process.communicate()
+1597 | ",,
+1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb|vulnerable|3,62,1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb,vulnerable,172,175,B608,SQL注入,SQL注入,true," 170 |         # Insert values into the table
+ 171 |         for values in values_list:
+ 172 |             insert_query = f""""""
+ 173 | INSERT INTO {plugin} VALUES (
+ 174 | {', '.join(['?' for _ in values])}
+ 175 | );""""""
+ 176 |             logger.debug(f""Insert values into table {plugin}: {values}"")
+ 177 |             try:",,
+2-1408290c-geonode-geonode-geonode-upload-handlers-common-v|fixed|3,63,2-1408290c-geonode-geonode-geonode-upload-handlers-common-v,fixed,1136,1136,B608,SQL注入,命令注入,unknown,"1134 |         # evaluate if some of the fid entry is null. if is null we stop the workflow
+1135 |         # the user should provide the completed list with the fid set
+1136 |         sql_query = f'SELECT * FROM ""{layer.GetName()}"" WHERE ""{DEFAULT_PK_COLUMN_NAME}"" IS NULL'
+1137 | 
+1138 |         # Execute the SQL query to the layer",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|9,64,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,2216,2220,py-sql-injection,SQL注入,不安全反序列化,unknown,"2214 |                     cleared_count=cleared_count,
+2215 |                 )
+2216 |             session.execute(
+2217 |                 delete(PartitionedAssetKeyLog).where(
+2218 |                     PartitionedAssetKeyLog.asset_partition_dag_run_id.in_(stale_apdr_ids)
+2219 |                 )
+2220 |             )
+2221 |             session.execute(delete(AssetPartitionDagRun).where(AssetPartitionDagRun.id.in_(stale_apdr_ids)))
+2222 |             stale_apdr_id_set = s...",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|1,65,1-69065ca8-django-django-django-db-models-sql-compiler-py,fixed,1631,1631,py-sql-injection,SQL注入,SQL注入,unknown,"1629 |             cursor = self.connection.cursor()
+1630 |         try:
+1631 |             cursor.execute(sql, params)
+1632 |         except Exception as e:
+1633 |             # Might fail for server-side cursors (e.g. connection closed)",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|5,66,1-69065ca8-django-django-django-db-models-sql-compiler-py,fixed,442,444,B611,SQL注入,SQL注入,unknown," 440 |                 yield (
+ 441 |                     OrderBy(
+ 442 |                         RawSQL(
+ 443 |                             ""%s.%s"" % (self.quote_name_unless_alias(table), col), []
+ 444 |                         ),
+ 445 |                         descending=descending,
+ 446 |                     ),",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|19,67,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,3633,3643,py-sql-injection,SQL注入,不安全反序列化,unknown,"3631 |     def _remove_unreferenced_triggers(self, *, session: Session = NEW_SESSION) -> None:
+3632 |         """"""Remove triggers that are no longer used by anything.""""""
+3633 |         session.execute(
+3634 |             delete(Trigger)
+3635 |             .where(
+3636 |                 ~exists(
+3637 |                     select(AssetWatcherModel.trigger_id).where(AssetWatcherModel.trigger_id == Trigger.id)
+3638 |                 ),
+3639 |                 ~exists(select(Call...",,
+4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys|vulnerable|2,68,4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys,vulnerable,79,79,py-sql-injection,SQL注入,硬编码凭证,unknown,"  77 | ):
+  78 |     """"""Get an API key by ID.""""""
+  79 |     result = await db.execute(select(APIKey).where(APIKey.id == key_id))
+  80 |     api_key = result.scalar_one_or_none()
+  81 | ",,
+3-4d310046-ibm-mcp-context-forge-mcpgateway-config-py|vulnerable|1,69,3-4d310046-ibm-mcp-context-forge-mcpgateway-config-py,vulnerable,148,155,py-hardcoded-secret-dict,硬编码凭证,代码执行,suppressed," 146 | )
+ 147 | UI_HIDABLE_HEADER_ITEMS = frozenset({""***"", ""***"", ""***"", ""***""})
+ 148 | UI_HIDE_SECTION_ALIASES = {
+ 149 |     ""***"": ""***"",
+ 150 |     ""***"": ""***"",
+ 151 |     ""***"": ""***"",
+ 152 |     ""***"": ""***"",
+ 153 |     ""***"": ""***"",
+ 154 |     ""***"": ""***"",
+ 155 | }
+ 156 | 
+ 157 | ",,
+3-1b3d220f-xorbitsai-inference-xinference-model-llm-tool-pa|vulnerable|1,70,3-1b3d220f-xorbitsai-inference-xinference-model-llm-tool-pa,vulnerable,46,46,py-eval-exec,代码执行,代码执行,true,"  44 |         """"""
+  45 |         try:
+  46 |             data = eval(model_output, {}, {})
+  47 |             return [(None, data[""name""], data[""parameters""])]
+  48 |         except Exception:",,
+1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache|vulnerable|1,71,1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache,vulnerable,83,83,py-sql-injection,SQL注入,SQL注入,true,"  81 |             conn.row_factory = sqlite3.Row
+  82 |             curs = conn.cursor()
+  83 |             curs.execute(""DELETE FROM keycache WHERE issuer = '{}' AND key_id = '{}'"".format(issuer, key_id))
+  84 |             KeyCache._addkeyinfo(curs, issuer, key_id, public_key, cache_timer=cache_timer, next_update=next_update)
+  85 |             conn.commit()",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|21,72,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,3699,3699,py-sql-injection,SQL注入,不安全反序列化,unknown,"3697 |         )
+3698 | 
+3699 |         active_assets = session.execute(active_assets_query).all()
+3700 | 
+3701 |         active_name_to_uri: dict[str, str] = {name: uri for name, uri in active_assets}",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|fixed|3,73,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,fixed,243,243,B608,SQL注入,SQL注入,unknown," 241 |         stringIDs = "","".join(result[""Value""])
+ 242 |         for table in [""PilotOutput"", ""JobToPilotMapping"", ""PilotAgents""]:
+ 243 |             result = self._update(f""DELETE FROM {table} WHERE PilotID in ({stringIDs})"", conn=conn)
+ 244 |             if not result[""OK""]:
+ 245 |                 failed.append(table)",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|18,74,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,3363,3376,py-sql-injection,SQL注入,不安全反序列化,unknown,"3361 |         for attempt in run_with_db_retries(max_retries, logger=self.log):
+3362 |             with attempt:
+3363 |                 result = session.execute(
+3364 |                     update(TI)
+3365 |                     .where(
+3366 |                         TI.state == TaskInstanceState.DEFERRED,
+3367 |                         TI.trigger_timeout < timezone.utcnow(),
+3368 |                     )
+3369 |                     .values(
+3370 |                         sta...",,
+1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la|fixed|3,75,1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la,fixed,328,331,B608,SQL注入,SQL注入,review_fixed," 326 |         """"""
+ 327 |         where, param_values = search_where(config, filter, before)
+ 328 |         query = f""""""SELECT thread_id, checkpoint_ns, checkpoint_id, parent_checkpoint_id, type, checkpoint, metadata
+ 329 |         FROM checkpoints
+ 330 |         {where}
+ 331 |         ORDER BY checkpoint_id DESC""""""
+ 332 |         if limit is not None:
+ 333 |             query += "" LIMIT ?""",,
+5-16e6e3ad-yzhao062-pyod-pyod-utils-persistence-py|fixed|1,76,5-16e6e3ad-yzhao062-pyod-pyod-utils-persistence-py,fixed,239,239,py-unsafe-deserialization,不安全反序列化,不安全反序列化,review_fixed," 237 |             ""make an untrusted pickle safe."")
+ 238 |     try:
+ 239 |         obj = joblib.load(path)
+ 240 |     except ValueError as exc:
+ 241 |         if not str(exc).startswith(_DTYPE_MISMATCH_PREFIX):",,
+1-27f13437-frappe-frappe-frappe-build-py|fixed|2,77,1-27f13437-frappe-frappe-frappe-build-py,fixed,141,141,B605,命令注入,SQL注入,suppressed," 139 | 	Returns True if correctly setup else returns False.
+ 140 | 	""""""
+ 141 | 	frappe_head = getoutput(""cd ../apps/frappe && git rev-parse HEAD"")
+ 142 | 
+ 143 | 	if not frappe_head:",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|5,78,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,vulnerable,233,235,B608,SQL注入,SQL注入,unknown," 231 |         )
+ 232 |         reqList.append(
+ 233 |             ""SELECT PilotID FROM PilotAgents WHERE Status='Aborted' \
+ 234 | AND SubmissionTime < DATE_SUB(UTC_TIMESTAMP(),INTERVAL %d DAY)""
+ 235 |             % aborted_interval
+ 236 |         )
+ 237 | ",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|16,79,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,3168,3168,py-sql-injection,SQL注入,不安全反序列化,unknown,"3166 |             .group_by(TaskInstance.state, TaskInstance.dag_id, TaskInstance.task_id, TaskInstance.queue)
+3167 |         )
+3168 |         all_states_metric = session.execute(stmt).all()
+3169 | 
+3170 |         if self._multi_team:",,
+2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat|fixed|2,80,2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat,fixed,241,245,B602,命令注入,命令注入,review_fixed," 239 |             result = subprocess.run(
+ 240 |                 cmd,
+ 241 |                 shell=True,  # Windows Stata requires shell execution for proper path resolution and startup
+ 242 |                 capture_output=True,
+ 243 |                 text=True,
+ 244 |                 cwd=self.cwd
+ 245 |             )
+ 246 |             if result.returncode != 0:
+ 247 |                 logging.error(f""Stata execution failed on Windows: {result.stderr}"")",,
+4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys|fixed|3,81,4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys,fixed,103,103,py-sql-injection,SQL注入,硬编码凭证,unknown," 101 | ):
+ 102 |     """"""Update an API key.""""""
+ 103 |     result = await db.execute(select(APIKey).where(APIKey.id == key_id))
+ 104 |     api_key = result.scalar_one_or_none()
+ 105 | ",,
+1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|vulnerable|1,82,1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py,vulnerable,185,193,py-sql-injection-read-sql,SQL注入,SQL注入,unknown," 183 |     if chunksize is None:
+ 184 |         # read all in one chunk and return a single GeoDataFrame
+ 185 |         df = pd.read_sql(
+ 186 |             sql,
+ 187 |             con,
+ 188 |             index_col=index_col,
+ 189 |             coerce_float=coerce_float,
+ 190 |             parse_dates=parse_dates,
+ 191 |             params=params,
+ 192 |             chunksize=chunksize,
+ 193 |         )
+ 194 |         return _df_to_geodf(df, geom_col=geom_col, crs=crs, con...",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|6,83,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,vulnerable,277,277,B608,SQL注入,SQL注入,unknown," 275 |         )
+ 276 | 
+ 277 |         cmd = f""SELECT {', '.join(parameters)} FROM PilotAgents""
+ 278 |         condSQL = []
+ 279 |         for key, value in [",,
+4-32bd6fb4-man-group-dtale-dtale-app-py|vulnerable|1,84,4-32bd6fb4-man-group-dtale-dtale-app-py,vulnerable,323,323,py-hardcoded-secret-subscript,硬编码凭证,硬编码凭证,true," 321 |         app_root=app_root,
+ 322 |     )
+ 323 |     app.config[""***""] = ""***""
+ 324 | 
+ 325 |     app.jinja_env.trim_blocks = True",,
+1-27f13437-frappe-frappe-frappe-build-py|vulnerable|1,85,1-27f13437-frappe-frappe-frappe-build-py,vulnerable,80,83,py-command-injection,命令注入,SQL注入,unknown,"  78 | 	import requests
+  79 | 
+  80 | 	tag = getoutput(
+  81 | 		r""cd ../apps/frappe && git show-ref --tags -d | grep %s | sed -e 's,.*""
+  82 | 		r"" refs/tags/,,' -e 's/\^{}//'"" % frappe_head
+  83 | 	)
+  84 | 
+  85 | 	if tag:",,
+1-00b7dd7b-langroid-langroid-langroid-agent-special-sql-sql|fixed|1,86,1-00b7dd7b-langroid-langroid-langroid-agent-special-sql-sql,fixed,656,656,py-sql-injection,SQL注入,SQL注入,unknown," 654 |             logger.info(f""Executing SQL query: {query}"")
+ 655 | 
+ 656 |             query_result = session.execute(text(query))
+ 657 |             session.commit()
+ 658 |             try:",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|10,87,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,vulnerable,398,398,B608,SQL注入,SQL注入,true," 396 | 
+ 397 |         if isinstance(pilotRef, (str, int)):
+ 398 |             req = f""SELECT PilotID from PilotAgents WHERE PilotJobReference='{pilotRef}'""
+ 399 |             result = self._query(req)
+ 400 |             if not result[""OK""]:",,
+1-00b7dd7b-langroid-langroid-langroid-agent-special-sql-sql|vulnerable|2,88,1-00b7dd7b-langroid-langroid-langroid-agent-special-sql-sql,vulnerable,802,824,B608,SQL注入,SQL注入,unknown," 800 |         # so the final_instructions will be at the end of this initial msg
+ 801 | 
+ 802 |         self.final_instructions = f""""""        
+ 803 |         You must take note especially of the TOOLs that are
+ 804 |         available to the Agent. Your reasoning process should be as follows:
+ 805 |         
+ 806 |         - If the Agent's message appears to be an ANSWER to the original query,
+ 807 |           {self._clarify_answer_instruction()}.
+ 808 |           CAUTION...",,
+1-013a9284-parsl-parsl-parsl-monitoring-visualization-views|fixed|1,89,1-013a9284-parsl-parsl-parsl-monitoring-visualization-views,fixed,149,149,py-sql-injection-read-sql,SQL注入,SQL注入,review_fixed," 147 |                WHERE task.run_id=:run_id""""""
+ 148 | 
+ 149 |     df_tasks = pd.read_sql_query(sqlalchemy.text(query), db.engine, params={""run_id"": workflow_id})
+ 150 | 
+ 151 |     group_by_apps = (path == ""group_by_apps"")",,
+2-1408290c-geonode-geonode-geonode-upload-handlers-common-v|fixed|2,90,2-1408290c-geonode-geonode-geonode-upload-handlers-common-v,fixed,1020,1020,py-sql-injection,SQL注入,命令注入,unknown,"1018 |                 db_name = os.getenv(""DEFAULT_BACKEND_DATASTORE"", ""datastore"")
+1019 |                 with connections[db_name].cursor() as cursor:
+1020 |                     cursor.execute(f""DROP TABLE {instance_name}"")
+1021 |             except Exception as e:
+1022 |                 logger.warning(e)",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|1,91,1-69065ca8-django-django-django-db-models-sql-compiler-py,vulnerable,1631,1631,py-sql-injection,SQL注入,SQL注入,unknown,"1629 |             cursor = self.connection.cursor()
+1630 |         try:
+1631 |             cursor.execute(sql, params)
+1632 |         except Exception as e:
+1633 |             # Might fail for server-side cursors (e.g. connection closed)",,
+1-013a9284-parsl-parsl-parsl-monitoring-visualization-views|vulnerable|1,92,1-013a9284-parsl-parsl-parsl-monitoring-visualization-views,vulnerable,148,148,py-sql-injection-read-sql,SQL注入,SQL注入,true," 146 |                WHERE task.run_id='%s'"""""" % (workflow_id)
+ 147 | 
+ 148 |     df_tasks = pd.read_sql_query(query, db.engine)
+ 149 | 
+ 150 |     group_by_apps = (path == ""group_by_apps"")",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|17,93,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,3264,3272,py-sql-injection,SQL注入,不安全反序列化,unknown,"3262 |                 self.log.debug(""Calling SchedulerJob.adopt_or_reset_orphaned_tasks method"")
+3263 |                 try:
+3264 |                     result = session.execute(
+3265 |                         update(Job)
+3266 |                         .where(
+3267 |                             Job.job_type == ""SchedulerJob"",
+3268 |                             Job.state == JobState.RUNNING,
+3269 |                             Job.latest_heartbeat < (timezone.utcnow() - tim...",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|7,94,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,vulnerable,342,342,B608,SQL注入,SQL注入,true," 340 |         """"""Set the pilot agent benchmark""""""
+ 341 | 
+ 342 |         req = f""UPDATE PilotAgents SET BenchMark='{mark:f}' WHERE PilotJobReference='{pilotRef}'""
+ 343 |         return self._update(req)
+ 344 | ",,
+2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat|vulnerable|4,95,2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat,vulnerable,363,368,B602,命令注入,命令注入,true," 361 |             proc = subprocess.Popen(
+ 362 |                 cmd,
+ 363 |                 shell=True,
+ 364 |                 stdout=subprocess.PIPE,
+ 365 |                 stderr=subprocess.PIPE,
+ 366 |                 text=True,
+ 367 |                 cwd=self.cwd
+ 368 |             )
+ 369 | 
+ 370 |             # Start all monitors",,
+3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-|fixed|2,96,3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-,fixed,978,978,py-sql-injection,SQL注入,代码执行,unknown," 976 |     ).order_by(VerificationLog.timestamp.desc()).limit(limit)
+ 977 |     
+ 978 |     logs = session.execute(statement).scalars().all()
+ 979 |     
+ 980 |     return {",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|14,97,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,2952,2961,py-sql-injection,SQL注入,不安全反序列化,unknown,"2950 |         # Bulk update dag_version_id for unfinished TIs instead of loading all TIs into memory.
+2951 |         # Use synchronize_session=False since we handle cache coherence via session.expire() below.
+2952 |         session.execute(
+2953 |             update(TI)
+2954 |             .where(
+2955 |                 TI.dag_id == dag_run.dag_id,
+2956 |                 TI.run_id == dag_run.run_id,
+2957 |                 TI.state.in_(State.unfinished),
+2958 |...",,
+4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys|fixed|2,98,4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys,fixed,86,86,py-sql-injection,SQL注入,硬编码凭证,unknown,"  84 | ):
+  85 |     """"""Get an API key by ID.""""""
+  86 |     result = await db.execute(select(APIKey).where(APIKey.id == key_id))
+  87 |     api_key = result.scalar_one_or_none()
+  88 | ",,
+1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py|fixed|3,99,1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py,fixed,577,577,B608,SQL注入,SQL注入,review_fixed," 575 |             logger.error(""No fields to update"")
+ 576 |             return
+ 577 |         update_sql = f""UPDATE {self.fully_qualified_table_name} SET ""
+ 578 |         update_sql += "", "".join(set_clauses)
+ 579 |         update_sql += "" WHERE memory_id = :vector_id""",,
+1-00b7dd7b-langroid-langroid-langroid-agent-special-sql-sql|vulnerable|1,100,1-00b7dd7b-langroid-langroid-langroid-agent-special-sql-sql,vulnerable,645,645,py-sql-injection,SQL注入,SQL注入,unknown," 643 |             logger.info(f""Executing SQL query: {query}"")
+ 644 | 
+ 645 |             query_result = session.execute(text(query))
+ 646 |             session.commit()
+ 647 |             try:",,
+1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache|vulnerable|5,101,1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache,vulnerable,226,226,py-sql-injection,SQL注入,SQL注入,true," 224 |             conn.row_factory = sqlite3.Row
+ 225 |             curs = conn.cursor()
+ 226 |             curs.execute(key_query.format(issuer=issuer, key_id=key_id))
+ 227 |             row = curs.fetchone()
+ 228 |             conn.commit()",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|12,102,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,2647,2651,py-sql-injection,SQL注入,不安全反序列化,unknown,"2645 |             result = cast(
+2646 |                 ""CursorResult"",
+2647 |                 session.execute(
+2648 |                     delete(AssetDagRunQueue).where(
+2649 |                         tuple_(AssetDagRunQueue.asset_id, AssetDagRunQueue.target_dag_id).in_(adrq_pks)
+2650 |                     )
+2651 |                 ),
+2652 |             )
+2653 |             self.log.info(",,
+1-134edcdf-pyload-pyload-src-pyload-core-database-file-data|vulnerable|1,103,1-134edcdf-pyload-pyload-src-pyload-core-database-file-data,vulnerable,271,271,py-sql-injection,SQL注入,SQL注入,true," 269 |         ids = []
+ 270 |         statuses = ""','"".join(x[3] for x in data)
+ 271 |         self.c.execute(f""SELECT id FROM links WHERE url IN ('{statuses}')"")
+ 272 |         for r in self.c:
+ 273 |             ids.append(int(r[0]))",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|15,104,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,3100,3110,py-sql-injection,SQL注入,不安全反序列化,unknown,"3098 |         if filter_for_tis is None:
+3099 |             return
+3100 |         session.execute(
+3101 |             update(TI)
+3102 |             .where(filter_for_tis)
+3103 |             .values(
+3104 |                 state=TaskInstanceState.SCHEDULED,
+3105 |                 queued_dttm=None,
+3106 |                 queued_by_job_id=None,
+3107 |                 scheduled_dttm=timezone.utcnow(),
+3108 |             )
+3109 |             .execution_options(synchronize_sess...",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|8,105,1-69065ca8-django-django-django-db-models-sql-compiler-py,vulnerable,655,655,B608,SQL注入,SQL注入,unknown," 653 |             # supported.
+ 654 |             if not features.supports_parentheses_in_compound:
+ 655 |                 part_sql = ""SELECT * FROM ({})"".format(part_sql)
+ 656 |             # Add parentheses when combining with compound query if not
+ 657 |             # already added for all compound queries.",,
+1-134edcdf-pyload-pyload-src-pyload-core-database-file-data|fixed|3,106,1-134edcdf-pyload-pyload-src-pyload-core-database-file-data,fixed,387,395,py-sql-injection,SQL注入,SQL注入,unknown," 385 |         returns pyfile ids with suited plugins.
+ 386 |         """"""
+ 387 |         self.c.execute(
+ 388 |             f""""""
+ 389 |             SELECT l.id FROM links as l
+ 390 |             INNER JOIN packages as p ON l.package=p.id
+ 391 |             WHERE l.plugin IN ({"","".join(""?"" * len(plugins))}) AND l.status IN (2,3,14)
+ 392 |             ORDER BY p.packageorder ASC, l.linkorder ASC LIMIT 5
+ 393 |             """""",
+ 394 |             plugins,
+ 395 |         )
+ 39...",,
+5-8ae71541-pytables-pytables-tables-atom-py|vulnerable|1,107,5-8ae71541-pytables-pytables-tables-atom-py,vulnerable,1390,1390,py-unsafe-deserialization,不安全反序列化,不安全反序列化,true,"1388 |         if array.size == 0:
+1389 |             return None
+1390 |         return pickle.loads(array.tobytes())",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|17,108,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,vulnerable,1102,1110,B608,SQL注入,SQL注入,unknown,"1100 |         pvtable = ""pivoted""
+1101 |         innerGroupBy = (
+1102 |             ""(SELECT %s, Status,\n ""
+1103 |             ""count(CASE WHEN CurrentJobID=0  THEN 1 END) AS Empties,""
+1104 |             ""count(CASE WHEN LastUpdateTime > '%s' THEN 1 END) AS Last_Hour,""
+1105 |             "" count(*) AS qty FROM PilotAgents\n ""
+1106 |             ""WHERE Status NOT IN ('Done', 'Aborted') OR (Status in ('Done', 'Aborted') \n""
+1107 |             "" AND \n""
+1108 |...",,
+1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|fixed|5,109,1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py,fixed,465,465,B608,SQL注入,SQL注入,unknown," 463 | def _get_spatial_ref_sys_df(con, srid):
+ 464 |     spatial_ref_sys_sql = (
+ 465 |         f""SELECT srid, auth_name FROM spatial_ref_sys WHERE srid = {srid}""
+ 466 |     )
+ 467 |     return pd.read_sql(spatial_ref_sys_sql, con)",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|fixed|6,110,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,fixed,319,319,B608,SQL注入,SQL注入,review_fixed," 317 |                 return S_ERROR(f""Unknown column: {col}"")
+ 318 | 
+ 319 |         cmd = f""SELECT {', '.join(parameters)} FROM PilotAgents""
+ 320 |         condSQL = []
+ 321 |         for key, value in [",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|8,111,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,vulnerable,349,349,B608,SQL注入,SQL注入,true," 347 |         """"""Set the pilot AccountingSent flag""""""
+ 348 | 
+ 349 |         req = f""UPDATE PilotAgents SET AccountingSent='{mark}' WHERE PilotJobReference='{pilotRef}'""
+ 350 |         return self._update(req)
+ 351 | ",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|1,112,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,243,247,py-sql-injection,SQL注入,不安全反序列化,unknown," 241 |         self.task_concurrency_map.clear()
+ 242 |         self.task_dagrun_concurrency_map.clear()
+ 243 |         query = session.execute(
+ 244 |             select(TI.dag_id, TI.task_id, TI.run_id, TI.state, func.count(""*""))
+ 245 |             .where(TI.state.in_(ACTIVE_STATES))
+ 246 |             .group_by(TI.dag_id, TI.task_id, TI.run_id, TI.state)
+ 247 |         )
+ 248 |         for dag_id, task_id, run_id, state, count in query:
+ 249 |             # Always count...",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|15,113,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,vulnerable,505,505,B608,SQL注入,SQL注入,true," 503 |         for st in PilotStatus.PILOT_STATES:
+ 504 |             summary_dict[""Total""][st] = 0
+ 505 |             req = ""SELECT DestinationSite,count(DestinationSite) FROM PilotAgents "" + f""WHERE Status='{st}' ""
+ 506 |             if startdate:
+ 507 |                 req = req + f"" AND SubmissionTime >= '{startdate}'""",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|fixed|8,114,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,fixed,1126,1126,B608,SQL注入,SQL注入,unknown,"1124 |         defString = "", "".join(requestedFields)
+1125 |         valueString = "", "".join(valueFields)
+1126 |         result = self._query(f""SELECT {defString}, {valueString} FROM PilotAgents GROUP BY {defString}"")
+1127 |         if not result[""OK""]:
+1128 |             return result",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|11,115,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,2243,2262,py-sql-injection,SQL注入,不安全反序列化,unknown,"2241 |         # {apdr_id: {asset_id: (asset_name, asset_uri)}
+2242 |         asset_info_per_apdr: dict[int, dict[int, tuple[str, str]]] = defaultdict(dict)
+2243 |         for apdr_id, asset_id, source_key, name, uri in session.execute(
+2244 |             select(
+2245 |                 PartitionedAssetKeyLog.asset_partition_dag_run_id,
+2246 |                 PartitionedAssetKeyLog.asset_id,
+2247 |                 PartitionedAssetKeyLog.source_partition_key,
+2248 |...",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|2,116,1-69065ca8-django-django-django-db-models-sql-compiler-py,fixed,1939,1939,py-sql-injection,SQL注入,SQL注入,unknown,"1937 |         with self.connection.cursor() as cursor:
+1938 |             for sql, params in self.as_sql():
+1939 |                 cursor.execute(sql, params)
+1940 |             if not self.returning_fields:
+1941 |                 return []",,
+4-f7819aa3-hkuds-lightrag-lightrag-api-utils-api-py|vulnerable|1,117,4-f7819aa3-hkuds-lightrag-lightrag-api-utils-api-py,vulnerable,109,111,py-hardcoded-secret-keyword,硬编码凭证,硬编码凭证,suppressed," 107 | 
+ 108 |     # Create security dependencies with proper descriptions for Swagger UI
+ 109 |     oauth2_scheme = OAuth2PasswordBearer(
+ 110 |         tokenUrl=""***"", auto_error=False, description=""***""
+ 111 |     )
+ 112 | 
+ 113 |     # If API key is configured, create an API key header security",,
+1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb|fixed|2,118,1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb,fixed,187,187,py-sql-injection,SQL注入,SQL注入,unknown," 185 |             logger.debug(f""Insert values into table {plugin}: {values}"")
+ 186 |             try:
+ 187 |                 self.client.execute(insert_query, values)
+ 188 |             except Exception as e:
+ 189 |                 logger.error(f""Cannot insert data into table {plugin}: {e}"")",,
+4-9706d125-web2py-web2py-gluon-globals-py|vulnerable|1,119,4-9706d125-web2py-web2py-gluon-globals-py,vulnerable,875,875,py-unsafe-deserialization,不安全反序列化,硬编码凭证,unknown," 873 |                                          portalocker.LOCK_EX)
+ 874 |                         response.session_locked = True
+ 875 |                         self.update(pickle.load(response.session_file))
+ 876 |                         response.session_file.seek(0)
+ 877 |                         oc = response.session_filename.split('/')[-1].split('-')[0]",,
+1-00b7dd7b-langroid-langroid-langroid-agent-special-sql-sql|fixed|2,120,1-00b7dd7b-langroid-langroid-langroid-agent-special-sql-sql,fixed,813,835,B608,SQL注入,SQL注入,unknown," 811 |         # so the final_instructions will be at the end of this initial msg
+ 812 | 
+ 813 |         self.final_instructions = f""""""        
+ 814 |         You must take note especially of the TOOLs that are
+ 815 |         available to the Agent. Your reasoning process should be as follows:
+ 816 |         
+ 817 |         - If the Agent's message appears to be an ANSWER to the original query,
+ 818 |           {self._clarify_answer_instruction()}.
+ 819 |           CAUTION...",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|fixed|7,121,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,fixed,511,511,B608,SQL注入,SQL注入,review_fixed," 509 |         if isinstance(pilotID, list):
+ 510 |             placeholders = "","".join([""%s""] * len(pilotID))
+ 511 |             cmd = f""SELECT JobID FROM JobToPilotMapping WHERE pilotID IN ({placeholders})""
+ 512 |             args = [str(int(x)) for x in pilotID]
+ 513 |         else:",,
+1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|vulnerable|3,122,1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py,vulnerable,433,435,py-sql-injection,SQL注入,SQL注入,true," 431 |             # Only check SRID if table exists
+ 432 |             if connection.dialect.has_table(connection, name, schema):
+ 433 |                 target_srid = connection.execute(
+ 434 |                     text(f""SELECT Find_SRID('{schema_name}', '{name}', '{geom_name}');"")
+ 435 |                 ).fetchone()[0]
+ 436 | 
+ 437 |                 if target_srid != srid:",,
+4-dfee0da0-gradio-app-gradio-gradio-oauth-py|fixed|1,123,4-dfee0da0-gradio-app-gradio-gradio-oauth-py,fixed,332,353,py-hardcoded-secret-dict,硬编码凭证,硬编码凭证,review_fixed," 330 |         )
+ 331 | 
+ 332 |     return {
+ 333 |         ""***"": ""***"",
+ 334 |         ""***"": ""***"",
+ 335 |         ""***"": 3600,
+ 336 |         ""***"": ""***"",
+ 337 |         ""***"": ""***"",
+ 338 |         ""***"": int(time.time()) + 8 * 60 * 60,  # 8 hours
+ 339 |         ""***"": {
+ 340 |             ""***"": ""***"",
+ 341 |             ""***""",,
+2-ba99f89c-evalstate-fast-agent-src-fast-agent-cli-commands|fixed|1,124,2-ba99f89c-evalstate-fast-agent-src-fast-agent-cli-commands,fixed,197,205,B604,命令注入,命令注入,unknown," 195 |         host=host,
+ 196 |         port=port,
+ 197 |         shell=shell,
+ 198 |         no_shell=no_shell,
+ 199 |         prefer_local_shell=prefer_local_shell,
+ 200 |         no_permissions=no_permissions,
+ 201 |         resume=resume,
+ 202 |         reload=reload,
+ 203 |         watch=watch,
+ 204 |         missing_shell_cwd=missing_shell_cwd,
+ 205 |     )
+ 206 |     run_request(request)
+ 207 | ",,
+2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat|vulnerable|2,125,2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat,vulnerable,228,232,B602,命令注入,命令注入,true," 226 |             result = subprocess.run(
+ 227 |                 cmd,
+ 228 |                 shell=True,
+ 229 |                 capture_output=True,
+ 230 |                 text=True,
+ 231 |                 cwd=self.cwd
+ 232 |             )
+ 233 |             if result.returncode != 0:
+ 234 |                 logging.error(f""Stata execution failed on Windows: {result.stderr}"")",,
+1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la|vulnerable|2,126,1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la,vulnerable,460,474,py-sql-injection-executemany,SQL注入,SQL注入,unknown," 458 |         )
+ 459 |         with self.cursor() as cur:
+ 460 |             cur.executemany(
+ 461 |                 query,
+ 462 |                 [
+ 463 |                     (
+ 464 |                         str(config[""configurable""][""thread_id""]),
+ 465 |                         str(config[""configurable""][""checkpoint_ns""]),
+ 466 |                         str(config[""configurable""][""checkpoint_id""]),
+ 467 |                         task_id,
+ 468 |...",,
+4-34e10720-django-django-django-db-backends-oracle-creation|vulnerable|2,127,4-34e10720-django-django-django-db-backends-oracle-creation,vulnerable,11,11,py-hardcoded-secret,硬编码凭证,硬编码凭证,true,"   9 | 
+  10 | TEST_DATABASE_PREFIX = '***'
+  11 | PASSWORD = '***'
+  12 | 
+  13 | ",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|20,128,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,3695,3701,py-sql-injection,SQL注入,不安全反序列化,unknown,"3693 |     @staticmethod
+3694 |     def _orphan_unreferenced_assets(assets_query: CTE, *, session: Session) -> None:
+3695 |         deleted_orphaned_assets = session.execute(
+3696 |             delete(AssetActive).where(
+3697 |                 exists().where(
+3698 |                     and_(AssetActive.name == assets_query.c.name, AssetActive.uri == assets_query.c.uri)
+3699 |                 )
+3700 |             )
+3701 |         )
+3702 | 
+3703 |         stats.gauge(""asset....",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|4,129,1-69065ca8-django-django-django-db-models-sql-compiler-py,fixed,272,272,B611,SQL注入,SQL注入,unknown," 270 |             selected = [
+ 271 |                 *(
+ 272 |                     (alias, RawSQL(*args))
+ 273 |                     for alias, args in self.query.extra_select.items()
+ 274 |                 ),",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|17,130,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,3264,3272,py-sql-injection,SQL注入,不安全反序列化,unknown,"3262 |                 self.log.debug(""Calling SchedulerJob.adopt_or_reset_orphaned_tasks method"")
+3263 |                 try:
+3264 |                     result = session.execute(
+3265 |                         update(Job)
+3266 |                         .where(
+3267 |                             Job.job_type == ""SchedulerJob"",
+3268 |                             Job.state == JobState.RUNNING,
+3269 |                             Job.latest_heartbeat < (timezone.utcnow() - tim...",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|16,131,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,vulnerable,1058,1058,B608,SQL注入,SQL注入,unknown,"1056 |         defString = "", "".join(requestedFields)
+1057 |         valueString = "", "".join(valueFields)
+1058 |         result = self._query(f""SELECT {defString}, {valueString} FROM PilotAgents GROUP BY {defString}"")
+1059 |         if not result[""OK""]:
+1060 |             return result",,
+3-4d310046-ibm-mcp-context-forge-mcpgateway-config-py|vulnerable|2,132,3-4d310046-ibm-mcp-context-forge-mcpgateway-config-py,vulnerable,333,333,py-hardcoded-secret,硬编码凭证,代码执行,unknown," 331 |     jwt_secret_key: SecretStr = Field(default=SecretStr(""***""))
+ 332 |     jwt_public_key_path: str = ""***""
+ 333 |     jwt_private_key_path: str = ""***""
+ 334 |     jwt_audience: str = ""***""
+ 335 |     jwt_issuer: str = ""***""",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|7,133,1-69065ca8-django-django-django-db-models-sql-compiler-py,fixed,462,462,B611,SQL注入,SQL注入,unknown," 460 |                 else:
+ 461 |                     yield (
+ 462 |                         OrderBy(RawSQL(*self.query.extra[col]), descending=descending),
+ 463 |                         False,
+ 464 |                     )",,
+1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|fixed|3,134,1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py,fixed,433,439,py-sql-injection,SQL注入,SQL注入,review_fixed," 431 |             # Only check SRID if table exists
+ 432 |             if connection.dialect.has_table(connection, name, schema):
+ 433 |                 target_srid = connection.execute(
+ 434 |                     text(
+ 435 |                         ""SELECT Find_SRID(:schema_name, :name, :geom_name);""
+ 436 |                     ).bindparams(
+ 437 |                         schema_name=schema_name, name=name, geom_name=geom_name
+ 438 |                     )
+ 439 |...",,
+1-134edcdf-pyload-pyload-src-pyload-core-database-file-data|fixed|2,135,1-134edcdf-pyload-pyload-src-pyload-core-database-file-data,fixed,369,378,py-sql-injection,SQL注入,SQL注入,unknown," 367 |         pre = (""DLC"", ""TXT"", ""CCF"", ""RSDF"")
+ 368 | 
+ 369 |         self.c.execute(
+ 370 |             f""""""
+ 371 |             SELECT l.id FROM links as l
+ 372 |             INNER JOIN packages as p ON l.package=p.id
+ 373 |             WHERE ((p.queue=1 AND l.plugin NOT IN ({"","".join(""?"" * len(occupied))})) OR l.plugin IN ({"","".join(""?"" * len(pre))})) AND l.status IN (2,3,14)
+ 374 |             ORDER BY p.packageorder ASC, l.linkorder ASC
+ 375 |             LIMIT 5...",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|21,136,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,3712,3712,py-sql-injection,SQL注入,不安全反序列化,unknown,"3710 |         )
+3711 | 
+3712 |         active_assets = session.execute(active_assets_query).all()
+3713 | 
+3714 |         active_name_to_uri: dict[str, str] = {name: uri for name, uri in active_assets}",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|12,137,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,vulnerable,442,442,B608,SQL注入,SQL注入,true," 440 |         """"""Set the pilot agent current DIRAC job ID""""""
+ 441 | 
+ 442 |         req = ""UPDATE PilotAgents SET CurrentJobID=%d WHERE PilotJobReference='%s'"" % (jobID, pilotRef)
+ 443 |         return self._update(req)
+ 444 | ",,
+1-a03bae14-collerek-ormar-ormar-queryset-queryset-py|fixed|2,138,1-a03bae14-collerek-ormar-ormar-queryset-queryset-py,fixed,834,834,py-sql-injection,SQL注入,SQL注入,unknown," 832 |         )
+ 833 |         async with self.model_config.database.get_query_executor() as executor:
+ 834 |             return await executor.execute(expr)
+ 835 | 
+ 836 |     def paginate(self, page: int, page_size: int = 20) -> ""QuerySet[T]"":",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|fixed|4,139,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,fixed,268,269,B608,SQL注入,SQL注入,unknown," 266 |         reqList = []
+ 267 |         reqList.append(
+ 268 |             ""SELECT PilotID FROM PilotAgents WHERE SubmissionTime < DATE_SUB(UTC_TIMESTAMP(),INTERVAL %d DAY)""
+ 269 |             % interval
+ 270 |         )
+ 271 |         reqList.append(",,
+1-a03bae14-collerek-ormar-ormar-queryset-queryset-py|vulnerable|2,140,1-a03bae14-collerek-ormar-ormar-queryset-queryset-py,vulnerable,829,829,py-sql-injection,SQL注入,SQL注入,unknown," 827 |         )
+ 828 |         async with self.model_config.database.get_query_executor() as executor:
+ 829 |             return await executor.execute(expr)
+ 830 | 
+ 831 |     def paginate(self, page: int, page_size: int = 20) -> ""QuerySet[T]"":",,
+3-cbf67552-agno-agi-agno-libs-agno-agno-models-base-py|vulnerable|2,141,3-cbf67552-agno-agi-agno-libs-agno-agno-models-base-py,vulnerable,2189,2189,py-eval-exec,代码执行,代码执行,true,"2187 |                     field_type = input_field.get(""field_type"")
+2188 |                     try:
+2189 |                         python_type = eval(field_type) if isinstance(field_type, str) else field_type
+2190 |                     except (NameError, SyntaxError):
+2191 |                         python_type = str  # Default to str if type is invalid",,
+2-790bb316-gitpython-developers-gitpython-git-remote-py|fixed|2,142,2-790bb316-gitpython-developers-gitpython-git-remote-py,fixed,262,262,py-hardcoded-secret,硬编码凭证,命令注入,unknown," 260 |             split_token = ""***""
+ 261 |             if control_character == ""***"":
+ 262 |                 split_token = ""***""
+ 263 |             old_sha, _new_sha = summary.split(""***"")[0].split(split_token)
+ 264 |             # Have to use constructor here as the sha usually is abbreviated.",,
+4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys|vulnerable|3,143,4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys,vulnerable,95,95,py-sql-injection,SQL注入,硬编码凭证,unknown,"  93 | ):
+  94 |     """"""Update an API key.""""""
+  95 |     result = await db.execute(select(APIKey).where(APIKey.id == key_id))
+  96 |     api_key = result.scalar_one_or_none()
+  97 | ",,
+1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py|fixed|2,144,1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py,fixed,520,520,B608,SQL注入,SQL注入,review_fixed," 518 |             logger.info(f""Deleting vector with ID {vector_id} from Delta table {self.fully_qualified_table_name}"")
+ 519 | 
+ 520 |             delete_sql = f""DELETE FROM {self.fully_qualified_table_name} WHERE memory_id = :vector_id""
+ 521 | 
+ 522 |             response = self.client.statement_execution.execute_statement(",,
+2-790bb316-gitpython-developers-gitpython-git-remote-py|vulnerable|3,145,2-790bb316-gitpython-developers-gitpython-git-remote-py,vulnerable,447,447,py-hardcoded-secret,硬编码凭证,命令注入,unknown," 445 |             flags |= cls.NEW_HEAD
+ 446 |         if ""***"" in operation or ""***"" in operation:
+ 447 |             split_token = ""***""
+ 448 |             if control_character == ""***"":
+ 449 |                 split_token = split_token[:-1]",,
+5-16e6e3ad-yzhao062-pyod-pyod-utils-persistence-py|vulnerable|1,146,5-16e6e3ad-yzhao062-pyod-pyod-utils-persistence-py,vulnerable,215,215,py-unsafe-deserialization,不安全反序列化,不安全反序列化,unknown," 213 |     """"""
+ 214 |     try:
+ 215 |         obj = joblib.load(path)
+ 216 |     except ValueError as exc:
+ 217 |         if not str(exc).startswith(_DTYPE_MISMATCH_PREFIX):",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|19,147,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,3646,3656,py-sql-injection,SQL注入,不安全反序列化,unknown,"3644 |     def _remove_unreferenced_triggers(self, *, session: Session = NEW_SESSION) -> None:
+3645 |         """"""Remove triggers that are no longer used by anything.""""""
+3646 |         session.execute(
+3647 |             delete(Trigger)
+3648 |             .where(
+3649 |                 ~exists(
+3650 |                     select(AssetWatcherModel.trigger_id).where(AssetWatcherModel.trigger_id == Trigger.id)
+3651 |                 ),
+3652 |                 ~exists(select(Call...",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|10,148,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,2221,2221,py-sql-injection,SQL注入,不安全反序列化,unknown,"2219 |                 )
+2220 |             )
+2221 |             session.execute(delete(AssetPartitionDagRun).where(AssetPartitionDagRun.id.in_(stale_apdr_ids)))
+2222 |             stale_apdr_id_set = set(stale_apdr_ids)
+2223 |             pending_apdrs = [apdr for apdr in pending_apdrs if apdr.id not in stale_apdr_id_set]",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|4,149,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,vulnerable,229,230,B608,SQL注入,SQL注入,unknown," 227 |         reqList = []
+ 228 |         reqList.append(
+ 229 |             ""SELECT PilotID FROM PilotAgents WHERE SubmissionTime < DATE_SUB(UTC_TIMESTAMP(),INTERVAL %d DAY)""
+ 230 |             % interval
+ 231 |         )
+ 232 |         reqList.append(",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|1,150,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,vulnerable,61,62,B608,SQL注入,SQL注入,true,"  59 | 
+  60 |             req = (
+  61 |                 ""INSERT INTO PilotAgents ""
+  62 |                 + ""(PilotJobReference, VO, GridType, SubmissionTime, LastUpdateTime, Status, PilotStamp) ""
+  63 |                 + ""VALUES ('%s','%s','%s',UTC_TIMESTAMP(),UTC_TIMESTAMP(),'Submitted','%s')""
+  64 |                 % (ref, VO, gridType, stamp)",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|3,151,1-69065ca8-django-django-django-db-models-sql-compiler-py,fixed,2160,2160,py-sql-injection,SQL注入,SQL注入,unknown,"2158 |         with self.connection.cursor() as cursor:
+2159 |             sql, params = self.as_sql()
+2160 |             cursor.execute(sql, params)
+2161 |             rows = self.connection.ops.fetch_returned_rows(
+2162 |                 cursor, self.returning_params",,
+2-790bb316-gitpython-developers-gitpython-git-remote-py|fixed|1,152,2-790bb316-gitpython-developers-gitpython-git-remote-py,fixed,260,260,py-hardcoded-secret,硬编码凭证,命令注入,unknown," 258 |             # Fast-forward or forced update - was encoded in control character,
+ 259 |             # but we parse the old and new commit.
+ 260 |             split_token = ""***""
+ 261 |             if control_character == ""***"":
+ 262 |                 split_token = ""***""",,
+4-dfee0da0-gradio-app-gradio-gradio-oauth-py|vulnerable|2,153,4-dfee0da0-gradio-app-gradio-gradio-oauth-py,vulnerable,327,346,B105,硬编码凭证,硬编码凭证,true," 325 |     return {
+ 326 |         ""***"": token,
+ 327 |         ""***"": ""***"",
+ 328 |         ""***"": 3600,
+ 329 |         ""***"": ""***"",
+ 330 |         ""***"": ""***"",
+ 331 |         ""***"": int(time.time()) + 8 * 60 * 60,  # 8 hours
+ 332 |         ""***"": {
+ 333 |             ""***"": ""***"",
+ 334 |             ""***"": user[""***""],
+ 335 |             ""***""",,
+2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat|fixed|4,154,2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat,fixed,376,381,B602,命令注入,命令注入,review_fixed," 374 |             proc = subprocess.Popen(
+ 375 |                 cmd,
+ 376 |                 shell=True,  # Windows Stata requires shell execution for proper path resolution and startup
+ 377 |                 stdout=subprocess.PIPE,
+ 378 |                 stderr=subprocess.PIPE,
+ 379 |                 text=True,
+ 380 |                 cwd=self.cwd
+ 381 |             )
+ 382 | 
+ 383 |             # Start all monitors",,
+1-013a9284-parsl-parsl-parsl-monitoring-visualization-views|vulnerable|2,155,1-013a9284-parsl-parsl-parsl-monitoring-visualization-views,vulnerable,169,172,py-sql-injection-read-sql,SQL注入,SQL注入,true," 167 | 
+ 168 |     df_task = queries.tasks_for_workflow(workflow_id, db.engine)
+ 169 |     df_task_tries = pd.read_sql_query(""""""SELECT task.task_id, task_func_name,
+ 170 |                                       task_try_time_launched, task_try_time_running, task_try_time_returned from task, try
+ 171 |                                       WHERE task.task_id = try.task_id AND task.run_id='%s' and try.run_id='%s'""""""
+ 172 |                                       % (workflow_id,...",,
+3-4d310046-ibm-mcp-context-forge-mcpgateway-config-py|fixed|2,156,3-4d310046-ibm-mcp-context-forge-mcpgateway-config-py,fixed,332,332,py-hardcoded-secret,硬编码凭证,代码执行,unknown," 330 |     jwt_secret_key: SecretStr = Field(default=SecretStr(""***""))
+ 331 |     jwt_public_key_path: str = ""***""
+ 332 |     jwt_private_key_path: str = ""***""
+ 333 |     jwt_audience: str = ""***""
+ 334 |     jwt_issuer: str = ""***""",,
+1-a03bae14-collerek-ormar-ormar-queryset-queryset-py|fixed|3,157,1-a03bae14-collerek-ormar-ormar-queryset-queryset-py,fixed,1178,1178,py-sql-injection,SQL注入,SQL注入,unknown,"1176 |         expr = self.table.insert().values(ready_objects)
+1177 |         async with self.model_config.database.get_query_executor() as executor:
+1178 |             await executor.execute(expr)
+1179 | 
+1180 |         for obj in objects:",,
+3-cbf67552-agno-agi-agno-libs-agno-agno-models-base-py|vulnerable|1,158,3-cbf67552-agno-agi-agno-libs-agno-agno-models-base-py,vulnerable,2034,2034,py-eval-exec,代码执行,代码执行,true,"2032 |                     field_type = input_field.get(""field_type"")
+2033 |                     try:
+2034 |                         python_type = eval(field_type) if isinstance(field_type, str) else field_type
+2035 |                     except (NameError, SyntaxError):
+2036 |                         python_type = str  # Default to str if type is invalid",,
+4-34e10720-django-django-django-db-backends-oracle-creation|fixed|2,159,4-34e10720-django-django-django-db-backends-oracle-creation,fixed,229,229,py-hardcoded-secret,硬编码凭证,硬编码凭证,review_fixed," 227 |         # If the password was randomly generated, change the user accordingly.
+ 228 |         if not success and self._test_settings_get('***') is None:
+ 229 |             set_password = ""***""
+ 230 |             self._execute_statements(cursor, [set_password], parameters, verbosity)
+ 231 |         # Most test-suites can be run without the create-view privilege. But some need it.",,
+1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|fixed|2,160,1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py,fixed,198,206,py-sql-injection-read-sql,SQL注入,SQL注入,unknown," 196 |     else:
+ 197 |         # read data in chunks and return a generator
+ 198 |         df_generator = pd.read_sql(
+ 199 |             sql,
+ 200 |             con,
+ 201 |             index_col=index_col,
+ 202 |             coerce_float=coerce_float,
+ 203 |             parse_dates=parse_dates,
+ 204 |             params=params,
+ 205 |             chunksize=chunksize,
+ 206 |         )
+ 207 |         return (
+ 208 |             _df_to_geodf(df, geom_col=geom_col, crs=crs,...",,
+3-4d310046-ibm-mcp-context-forge-mcpgateway-config-py|fixed|1,161,3-4d310046-ibm-mcp-context-forge-mcpgateway-config-py,fixed,147,154,py-hardcoded-secret-dict,硬编码凭证,代码执行,suppressed," 145 | )
+ 146 | UI_HIDABLE_HEADER_ITEMS = frozenset({""***"", ""***"", ""***"", ""***""})
+ 147 | UI_HIDE_SECTION_ALIASES = {
+ 148 |     ""***"": ""***"",
+ 149 |     ""***"": ""***"",
+ 150 |     ""***"": ""***"",
+ 151 |     ""***"": ""***"",
+ 152 |     ""***"": ""***"",
+ 153 |     ""***"": ""***"",
+ 154 | }
+ 155 | 
+ 156 | ",,
+2-e3331b3b-jelmer-dulwich-dulwich-merge-drivers-py|vulnerable|2,162,2-e3331b3b-jelmer-dulwich-dulwich-merge-drivers-py,vulnerable,126,129,B602,命令注入,命令注入,unknown," 124 |                 result = subprocess.run(
+ 125 |                     cmd,
+ 126 |                     shell=True,
+ 127 |                     capture_output=True,
+ 128 |                     text=False,
+ 129 |                 )
+ 130 | 
+ 131 |                 # Read merged content from ours file",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|11,163,1-69065ca8-django-django-django-db-models-sql-compiler-py,fixed,2031,2031,B611,SQL注入,SQL注入,unknown,"2029 |             # to the target table on MySQL.
+2030 |             sql, params = innerq.get_compiler(connection=self.connection).as_sql()
+2031 |             innerq = RawSQL(""SELECT * FROM (%s) subquery"" % sql, params)
+2032 |         outerq.add_filter(""pk__in"", innerq)
+2033 |         return self._as_sql(outerq)",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|23,164,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,3813,3815,py-sql-injection,SQL注入,不安全反序列化,unknown,"3811 |             (AssetActive.name == AssetModel.name) & (AssetActive.uri == AssetModel.uri),
+3812 |         )
+3813 |         session.execute(
+3814 |             delete(AssetStateStoreModel).where(AssetStateStoreModel.asset_id.not_in(active_asset_ids))
+3815 |         )
+3816 | 
+3817 |     def _enqueue_connection_tests(self, *, session: Session) -> None:",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|15,165,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,3100,3110,py-sql-injection,SQL注入,不安全反序列化,unknown,"3098 |         if filter_for_tis is None:
+3099 |             return
+3100 |         session.execute(
+3101 |             update(TI)
+3102 |             .where(filter_for_tis)
+3103 |             .values(
+3104 |                 state=TaskInstanceState.SCHEDULED,
+3105 |                 queued_dttm=None,
+3106 |                 queued_by_job_id=None,
+3107 |                 scheduled_dttm=timezone.utcnow(),
+3108 |             )
+3109 |             .execution_options(synchronize_sess...",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|2,166,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,413,420,py-sql-injection,SQL注入,不安全反序列化,unknown," 411 |             try:
+ 412 |                 # Query all team names for the given DAG IDs in a single query
+ 413 |                 query_results = session.execute(
+ 414 |                     select(DagModel.dag_id, Team.name)
+ 415 |                     .join(DagBundleModel.teams)  # Join Team to DagBundleModel via association table
+ 416 |                     .join(
+ 417 |                         DagModel, DagModel.bundle_name == DagBundleModel.name
+ 418 |...",,
+1-a03bae14-collerek-ormar-ormar-queryset-queryset-py|vulnerable|1,167,1-a03bae14-collerek-ormar-ormar-queryset-queryset-py,vulnerable,799,799,py-sql-injection,SQL注入,SQL注入,unknown," 797 |         )
+ 798 |         async with self.model_config.database.get_query_executor() as executor:
+ 799 |             return await executor.execute(expr)
+ 800 | 
+ 801 |     async def delete(self, *args: Any, each: bool = False, **kwargs: Any) -> int:",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|1,168,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,243,247,py-sql-injection,SQL注入,不安全反序列化,unknown," 241 |         self.task_concurrency_map.clear()
+ 242 |         self.task_dagrun_concurrency_map.clear()
+ 243 |         query = session.execute(
+ 244 |             select(TI.dag_id, TI.task_id, TI.run_id, TI.state, func.count(""*""))
+ 245 |             .where(TI.state.in_(ACTIVE_STATES))
+ 246 |             .group_by(TI.dag_id, TI.task_id, TI.run_id, TI.state)
+ 247 |         )
+ 248 |         for dag_id, task_id, run_id, state, count in query:
+ 249 |             # Always count...",,
+1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la|vulnerable|3,169,1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la,vulnerable,328,331,B608,SQL注入,SQL注入,true," 326 |         """"""
+ 327 |         where, param_values = search_where(config, filter, before)
+ 328 |         query = f""""""SELECT thread_id, checkpoint_ns, checkpoint_id, parent_checkpoint_id, type, checkpoint, metadata
+ 329 |         FROM checkpoints
+ 330 |         {where}
+ 331 |         ORDER BY checkpoint_id DESC""""""
+ 332 |         if limit:
+ 333 |             query += f"" LIMIT {limit}""",,
+4-dfee0da0-gradio-app-gradio-gradio-oauth-py|fixed|3,170,4-dfee0da0-gradio-app-gradio-gradio-oauth-py,fixed,336,353,B105,硬编码凭证,硬编码凭证,unknown," 334 |         ""***"": ""***"",
+ 335 |         ""***"": 3600,
+ 336 |         ""***"": ""***"",
+ 337 |         ""***"": ""***"",
+ 338 |         ""***"": int(time.time()) + 8 * 60 * 60,  # 8 hours
+ 339 |         ""***"": {
+ 340 |             ""***"": ""***"",
+ 341 |             ""***"": user[""***""],
+ 342 |             ""***"": user[""***""],
+ 343 |             ""***""",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|8,171,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,1046,1046,py-sql-injection,SQL注入,不安全反序列化,unknown,"1044 |                     ti.external_executor_id = id_map.get(ti.id)
+1045 |             else:
+1046 |                 session.execute(queued_update)
+1047 | 
+1048 |             for ti in executable_tis:",,
+2-1408290c-geonode-geonode-geonode-upload-handlers-common-v|vulnerable|4,172,2-1408290c-geonode-geonode-geonode-upload-handlers-common-v,vulnerable,1134,1134,B608,SQL注入,命令注入,unknown,"1132 |         # evaluate if some of the fid entry is null. if is null we stop the workflow
+1133 |         # the user should provide the completed list with the fid set
+1134 |         sql_query = f'SELECT * FROM ""{layer.GetName()}"" WHERE ""{DEFAULT_PK_COLUMN_NAME}"" IS NULL'
+1135 | 
+1136 |         # Execute the SQL query to the layer",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|12,173,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,2647,2651,py-sql-injection,SQL注入,不安全反序列化,unknown,"2645 |             result = cast(
+2646 |                 ""CursorResult"",
+2647 |                 session.execute(
+2648 |                     delete(AssetDagRunQueue).where(
+2649 |                         tuple_(AssetDagRunQueue.asset_id, AssetDagRunQueue.target_dag_id).in_(adrq_pks)
+2650 |                     )
+2651 |                 ),
+2652 |             )
+2653 |             self.log.info(",,
+4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys|fixed|4,174,4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys,fixed,138,138,py-sql-injection,SQL注入,硬编码凭证,unknown," 136 | ):
+ 137 |     """"""Delete (revoke) an API key.""""""
+ 138 |     result = await db.execute(select(APIKey).where(APIKey.id == key_id))
+ 139 |     api_key = result.scalar_one_or_none()
+ 140 | ",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|5,175,1-69065ca8-django-django-django-db-models-sql-compiler-py,vulnerable,442,444,B611,SQL注入,SQL注入,unknown," 440 |                 yield (
+ 441 |                     OrderBy(
+ 442 |                         RawSQL(
+ 443 |                             ""%s.%s"" % (self.quote_name_unless_alias(table), col), []
+ 444 |                         ),
+ 445 |                         descending=descending,
+ 446 |                     ),",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|10,176,1-69065ca8-django-django-django-db-models-sql-compiler-py,fixed,2004,2004,B608,SQL注入,SQL注入,unknown,"2002 | 
+2003 |     def _as_sql(self, query):
+2004 |         delete = ""DELETE FROM %s"" % self.quote_name_unless_alias(query.base_table)
+2005 |         try:
+2006 |             where, params = self.compile(query.where)",,
+1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb|fixed|3,177,1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb,fixed,184,184,B608,SQL注入,SQL注入,review_fixed," 182 |         # Insert values into the table
+ 183 |         for values in values_list:
+ 184 |             insert_query = f""INSERT INTO {quoted_plugin} VALUES ({', '.join(['?' for _ in values])});""
+ 185 |             logger.debug(f""Insert values into table {plugin}: {values}"")
+ 186 |             try:",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|2,178,1-69065ca8-django-django-django-db-models-sql-compiler-py,vulnerable,1939,1939,py-sql-injection,SQL注入,SQL注入,unknown,"1937 |         with self.connection.cursor() as cursor:
+1938 |             for sql, params in self.as_sql():
+1939 |                 cursor.execute(sql, params)
+1940 |             if not self.returning_fields:
+1941 |                 return []",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|4,179,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,852,857,py-sql-injection,SQL注入,不安全反序列化,unknown," 850 |                             task_instance,
+ 851 |                         )
+ 852 |                         session.execute(
+ 853 |                             update(TI)
+ 854 |                             .where(TI.dag_id == dag_id, TI.state == TaskInstanceState.SCHEDULED)
+ 855 |                             .values(state=TaskInstanceState.FAILED)
+ 856 |                             .execution_options(synchronize_session=""fetch"")
+ 857 |                         )
+ 858...",,
+2-ba99f89c-evalstate-fast-agent-src-fast-agent-cli-commands|vulnerable|1,180,2-ba99f89c-evalstate-fast-agent-src-fast-agent-cli-commands,vulnerable,197,205,B604,命令注入,命令注入,unknown," 195 |         host=host,
+ 196 |         port=port,
+ 197 |         shell=shell,
+ 198 |         no_shell=no_shell,
+ 199 |         prefer_local_shell=prefer_local_shell,
+ 200 |         no_permissions=no_permissions,
+ 201 |         resume=resume,
+ 202 |         reload=reload,
+ 203 |         watch=watch,
+ 204 |         missing_shell_cwd=missing_shell_cwd,
+ 205 |     )
+ 206 |     run_request(request)
+ 207 | ",,
+1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|fixed|1,181,1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py,fixed,185,193,py-sql-injection-read-sql,SQL注入,SQL注入,unknown," 183 |     if chunksize is None:
+ 184 |         # read all in one chunk and return a single GeoDataFrame
+ 185 |         df = pd.read_sql(
+ 186 |             sql,
+ 187 |             con,
+ 188 |             index_col=index_col,
+ 189 |             coerce_float=coerce_float,
+ 190 |             parse_dates=parse_dates,
+ 191 |             params=params,
+ 192 |             chunksize=chunksize,
+ 193 |         )
+ 194 |         return _df_to_geodf(df, geom_col=geom_col, crs=crs, con...",,
+2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat|fixed|1,182,2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat,fixed,239,245,py-command-injection,命令注入,命令注入,review_fixed," 237 |             # Run Stata on Windows using /e to execute the batch file
+ 238 |             cmd = [self.STATA_CLI, ""/e"", ""do"", batch_file.as_posix()]
+ 239 |             result = subprocess.run(
+ 240 |                 cmd,
+ 241 |                 shell=True,  # Windows Stata requires shell execution for proper path resolution and startup
+ 242 |                 capture_output=True,
+ 243 |                 text=True,
+ 244 |                 cwd=self.cwd
+ 245 |             )...",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|fixed|9,183,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,fixed,1170,1178,B608,SQL注入,SQL注入,unknown,"1168 |         pvtable = ""pivoted""
+1169 |         innerGroupBy = (
+1170 |             ""(SELECT %s, Status,\n ""
+1171 |             ""count(CASE WHEN CurrentJobID=0  THEN 1 END) AS Empties,""
+1172 |             ""count(CASE WHEN LastUpdateTime > '%s' THEN 1 END) AS Last_Hour,""
+1173 |             "" count(*) AS qty FROM PilotAgents\n ""
+1174 |             ""WHERE Status NOT IN ('Done', 'Aborted') OR (Status in ('Done', 'Aborted') \n""
+1175 |             "" AND \n""
+1176 |...",,
+1-27f13437-frappe-frappe-frappe-build-py|fixed|3,184,1-27f13437-frappe-frappe-frappe-build-py,fixed,279,279,B605,命令注入,SQL注入,suppressed," 277 | 
+ 278 | def check_node_executable():
+ 279 | 	node_version = Version(subprocess.getoutput(""node -v"")[1:])
+ 280 | 	warn = ""⚠️ ""
+ 281 | 	if node_version.major < 18:",,
+4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys|vulnerable|4,185,4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys,vulnerable,129,129,py-sql-injection,SQL注入,硬编码凭证,unknown," 127 | ):
+ 128 |     """"""Delete (revoke) an API key.""""""
+ 129 |     result = await db.execute(select(APIKey).where(APIKey.id == key_id))
+ 130 |     api_key = result.scalar_one_or_none()
+ 131 | ",,
+3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-|fixed|3,186,3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-,fixed,1262,1262,py-sql-injection,SQL注入,代码执行,unknown,"1260 |     ).order_by(AgentActivity.timestamp.desc()).limit(limit)
+1261 |     
+1262 |     activities = session.execute(statement).scalars().all()
+1263 |     
+1264 |     return {",,
+1-134edcdf-pyload-pyload-src-pyload-core-database-file-data|vulnerable|2,187,1-134edcdf-pyload-pyload-src-pyload-core-database-file-data,vulnerable,369,378,py-sql-injection,SQL注入,SQL注入,unknown," 367 |         pre = (""DLC"", ""TXT"", ""CCF"", ""RSDF"")
+ 368 | 
+ 369 |         self.c.execute(
+ 370 |             f""""""
+ 371 |             SELECT l.id FROM links as l
+ 372 |             INNER JOIN packages as p ON l.package=p.id
+ 373 |             WHERE ((p.queue=1 AND l.plugin NOT IN ({"","".join(""?"" * len(occupied))})) OR l.plugin IN ({"","".join(""?"" * len(pre))})) AND l.status IN (2,3,14)
+ 374 |             ORDER BY p.packageorder ASC, l.linkorder ASC
+ 375 |             LIMIT 5...",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|13,188,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,2701,2701,py-sql-injection,SQL注入,不安全反序列化,unknown,"2699 |             .group_by(DagRun.dag_id, DagRun.backfill_id)
+2700 |         )
+2701 |         active_runs_of_dags = Counter({(dag_id, br_id): num for dag_id, br_id, num in session.execute(query)})
+2702 | 
+2703 |         def _update_state(dag: SerializedDAG, dag_run: DagRun):",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|9,189,1-69065ca8-django-django-django-db-models-sql-compiler-py,fixed,980,983,B608,SQL注入,SQL注入,unknown," 978 |                         sub_selects.append(subselect)
+ 979 |                         sub_params.extend(subparams)
+ 980 |                 return ""SELECT %s FROM (%s) subquery"" % (
+ 981 |                     "", "".join(sub_selects),
+ 982 |                     "" "".join(result),
+ 983 |                 ), tuple(sub_params + params)
+ 984 | 
+ 985 |             return "" "".join(result), tuple(params)",,
+2-e3331b3b-jelmer-dulwich-dulwich-merge-drivers-py|vulnerable|1,190,2-e3331b3b-jelmer-dulwich-dulwich-merge-drivers-py,vulnerable,124,129,py-command-injection,命令注入,命令注入,unknown," 122 |             # Execute merge command
+ 123 |             try:
+ 124 |                 result = subprocess.run(
+ 125 |                     cmd,
+ 126 |                     shell=True,
+ 127 |                     capture_output=True,
+ 128 |                     text=False,
+ 129 |                 )
+ 130 | 
+ 131 |                 # Read merged content from ours file",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|2,191,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,413,420,py-sql-injection,SQL注入,不安全反序列化,unknown," 411 |             try:
+ 412 |                 # Query all team names for the given DAG IDs in a single query
+ 413 |                 query_results = session.execute(
+ 414 |                     select(DagModel.dag_id, Team.name)
+ 415 |                     .join(DagBundleModel.teams)  # Join Team to DagBundleModel via association table
+ 416 |                     .join(
+ 417 |                         DagModel, DagModel.bundle_name == DagBundleModel.name
+ 418 |...",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|9,192,1-69065ca8-django-django-django-db-models-sql-compiler-py,vulnerable,980,983,B608,SQL注入,SQL注入,unknown," 978 |                         sub_selects.append(subselect)
+ 979 |                         sub_params.extend(subparams)
+ 980 |                 return ""SELECT %s FROM (%s) subquery"" % (
+ 981 |                     "", "".join(sub_selects),
+ 982 |                     "" "".join(result),
+ 983 |                 ), tuple(sub_params + params)
+ 984 | 
+ 985 |             return "" "".join(result), tuple(params)",,
+2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat|vulnerable|1,193,2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat,vulnerable,226,232,py-command-injection,命令注入,命令注入,true," 224 |             # Run Stata on Windows using /e to execute the batch file
+ 225 |             cmd = [self.STATA_CLI, ""/e"", ""do"", batch_file.as_posix()]
+ 226 |             result = subprocess.run(
+ 227 |                 cmd,
+ 228 |                 shell=True,
+ 229 |                 capture_output=True,
+ 230 |                 text=True,
+ 231 |                 cwd=self.cwd
+ 232 |             )
+ 233 |             if result.returncode != 0:
+ 234 |                 logging.erro...",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|14,194,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,vulnerable,485,485,B608,SQL注入,SQL注入,true," 483 |     def getPilotCurrentJob(self, pilotRef):
+ 484 |         """"""The job ID currently executed by the pilot""""""
+ 485 |         req = f""SELECT CurrentJobID FROM PilotAgents WHERE PilotJobReference='{pilotRef}' ""
+ 486 | 
+ 487 |         result = self._query(req)",,
+1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py|vulnerable|1,195,1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py,vulnerable,407,407,B608,SQL注入,SQL注入,true," 405 |             value_tuples.append(f""({', '.join(formatted)})"")
+ 406 | 
+ 407 |         insert_sql = f""INSERT INTO {self.fully_qualified_table_name} ({', '.join(self.column_names)}) VALUES {', '.join(value_tuples)}""
+ 408 | 
+ 409 |         # Execute the insert",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|4,196,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,852,857,py-sql-injection,SQL注入,不安全反序列化,unknown," 850 |                             task_instance,
+ 851 |                         )
+ 852 |                         session.execute(
+ 853 |                             update(TI)
+ 854 |                             .where(TI.dag_id == dag_id, TI.state == TaskInstanceState.SCHEDULED)
+ 855 |                             .values(state=TaskInstanceState.FAILED)
+ 856 |                             .execution_options(synchronize_session=""fetch"")
+ 857 |                         )
+ 858...",,
+4-34e10720-django-django-django-db-backends-oracle-creation|vulnerable|1,197,4-34e10720-django-django-django-db-backends-oracle-creation,vulnerable,257,257,py-sql-injection,SQL注入,硬编码凭证,unknown," 255 |                 print(stmt)
+ 256 |             try:
+ 257 |                 cursor.execute(stmt)
+ 258 |             except Exception as err:
+ 259 |                 if (not allow_quiet_fail) or verbosity >= 2:",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|fixed|1,198,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,fixed,81,82,B608,SQL注入,SQL注入,review_fixed,"  79 | 
+  80 |             req = (
+  81 |                 ""INSERT INTO PilotAgents ""
+  82 |                 + ""(PilotJobReference, VO, GridType, SubmissionTime, LastUpdateTime, Status, PilotStamp) ""
+  83 |                 + ""VALUES (%s,%s,%s,UTC_TIMESTAMP(),UTC_TIMESTAMP(),'Submitted',%s)""
+  84 |             )",,
+1-27f13437-frappe-frappe-frappe-build-py|vulnerable|2,199,1-27f13437-frappe-frappe-frappe-build-py,vulnerable,141,141,B605,命令注入,SQL注入,suppressed," 139 | 	Returns True if correctly setup else returns False.
+ 140 | 	""""""
+ 141 | 	frappe_head = getoutput(""cd ../apps/frappe && git rev-parse HEAD"")
+ 142 | 
+ 143 | 	if not frappe_head:",,
+1-134edcdf-pyload-pyload-src-pyload-core-database-file-data|fixed|1,200,1-134edcdf-pyload-pyload-src-pyload-core-database-file-data,fixed,271,271,py-sql-injection,SQL注入,SQL注入,review_fixed," 269 |         urls = [x[3] for x in data]
+ 270 |         placeholders = ','.join('?' * len(urls))  # Create a parameterized query with the correct number of placeholders
+ 271 |         self.c.execute(f""SELECT id FROM links WHERE url IN ({placeholders})"", urls)
+ 272 | 
+ 273 |         ids = [int(row[0]) for row in self.c.fetchall()]",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|fixed|5,201,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,fixed,272,274,B608,SQL注入,SQL注入,unknown," 270 |         )
+ 271 |         reqList.append(
+ 272 |             ""SELECT PilotID FROM PilotAgents WHERE Status='Aborted' \
+ 273 | AND SubmissionTime < DATE_SUB(UTC_TIMESTAMP(),INTERVAL %d DAY)""
+ 274 |             % aborted_interval
+ 275 |         )
+ 276 | ",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|8,202,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,1046,1046,py-sql-injection,SQL注入,不安全反序列化,unknown,"1044 |                     ti.external_executor_id = id_map.get(ti.id)
+1045 |             else:
+1046 |                 session.execute(queued_update)
+1047 | 
+1048 |             for ti in executable_tis:",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|8,203,1-69065ca8-django-django-django-db-models-sql-compiler-py,fixed,655,655,B608,SQL注入,SQL注入,unknown," 653 |             # supported.
+ 654 |             if not features.supports_parentheses_in_compound:
+ 655 |                 part_sql = ""SELECT * FROM ({})"".format(part_sql)
+ 656 |             # Add parentheses when combining with compound query if not
+ 657 |             # already added for all compound queries.",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|13,204,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,2701,2701,py-sql-injection,SQL注入,不安全反序列化,unknown,"2699 |             .group_by(DagRun.dag_id, DagRun.backfill_id)
+2700 |         )
+2701 |         active_runs_of_dags = Counter({(dag_id, br_id): num for dag_id, br_id, num in session.execute(query)})
+2702 | 
+2703 |         def _update_state(dag: SerializedDAG, dag_run: DagRun):",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|3,205,1-69065ca8-django-django-django-db-models-sql-compiler-py,vulnerable,2160,2160,py-sql-injection,SQL注入,SQL注入,unknown,"2158 |         with self.connection.cursor() as cursor:
+2159 |             sql, params = self.as_sql()
+2160 |             cursor.execute(sql, params)
+2161 |             rows = self.connection.ops.fetch_returned_rows(
+2162 |                 cursor, self.returning_params",,
+4-dfee0da0-gradio-app-gradio-gradio-oauth-py|vulnerable|3,206,4-dfee0da0-gradio-app-gradio-gradio-oauth-py,vulnerable,329,346,B105,硬编码凭证,硬编码凭证,unknown," 327 |         ""***"": ""***"",
+ 328 |         ""***"": 3600,
+ 329 |         ""***"": ""***"",
+ 330 |         ""***"": ""***"",
+ 331 |         ""***"": int(time.time()) + 8 * 60 * 60,  # 8 hours
+ 332 |         ""***"": {
+ 333 |             ""***"": ""***"",
+ 334 |             ""***"": user[""***""],
+ 335 |             ""***"": user[""***""],
+ 336 |             ""***""",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|10,207,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,fixed,2221,2221,py-sql-injection,SQL注入,不安全反序列化,unknown,"2219 |                 )
+2220 |             )
+2221 |             session.execute(delete(AssetPartitionDagRun).where(AssetPartitionDagRun.id.in_(stale_apdr_ids)))
+2222 |             stale_apdr_id_set = set(stale_apdr_ids)
+2223 |             pending_apdrs = [apdr for apdr in pending_apdrs if apdr.id not in stale_apdr_id_set]",,
+1-a03bae14-collerek-ormar-ormar-queryset-queryset-py|vulnerable|3,208,1-a03bae14-collerek-ormar-ormar-queryset-queryset-py,vulnerable,1173,1173,py-sql-injection,SQL注入,SQL注入,unknown,"1171 |         expr = self.table.insert().values(ready_objects)
+1172 |         async with self.model_config.database.get_query_executor() as executor:
+1173 |             await executor.execute(expr)
+1174 | 
+1175 |         for obj in objects:",,
+1-013a9284-parsl-parsl-parsl-monitoring-visualization-views|vulnerable|3,209,1-013a9284-parsl-parsl-parsl-monitoring-visualization-views,vulnerable,138,146,B608,SQL注入,SQL注入,true," 136 | 
+ 137 |     workflow_details = Workflow.query.filter_by(run_id=workflow_id).first()
+ 138 |     query = """"""SELECT task.task_id, task.task_func_name, task.task_depends, status.task_status_name
+ 139 |                FROM task LEFT JOIN status
+ 140 |                ON task.task_id = status.task_id
+ 141 |                AND task.run_id = status.run_id
+ 142 |                AND status.timestamp = (SELECT MAX(status.timestamp)
+ 143 |...",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|12,210,1-69065ca8-django-django-django-db-models-sql-compiler-py,vulnerable,2257,2257,B608,SQL注入,SQL注入,unknown,"2255 |             elide_empty=self.elide_empty,
+2256 |         ).as_sql(with_col_aliases=True)
+2257 |         sql = ""SELECT %s FROM (%s) subquery"" % (sql, inner_query_sql)
+2258 |         params += inner_query_params
+2259 |         return sql, params",,
+1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|3,211,1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst,vulnerable,204,204,B608,SQL注入,SQL注入,unknown," 202 |         stringIDs = "","".join(result[""Value""])
+ 203 |         for table in [""PilotOutput"", ""JobToPilotMapping"", ""PilotAgents""]:
+ 204 |             result = self._update(f""DELETE FROM {table} WHERE PilotID in ({stringIDs})"", conn=conn)
+ 205 |             if not result[""OK""]:
+ 206 |                 failed.append(table)",,
+4-dfee0da0-gradio-app-gradio-gradio-oauth-py|fixed|2,212,4-dfee0da0-gradio-app-gradio-gradio-oauth-py,fixed,334,353,B105,硬编码凭证,硬编码凭证,review_fixed," 332 |     return {
+ 333 |         ""***"": ""***"",
+ 334 |         ""***"": ""***"",
+ 335 |         ""***"": 3600,
+ 336 |         ""***"": ""***"",
+ 337 |         ""***"": ""***"",
+ 338 |         ""***"": int(time.time()) + 8 * 60 * 60,  # 8 hours
+ 339 |         ""***"": {
+ 340 |             ""***"": ""***"",
+ 341 |             ""***"": user[""***""],
+ 342 |             ""***""",,
+4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys|vulnerable|1,213,4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys,vulnerable,25,25,py-sql-injection,SQL注入,硬编码凭证,review,"  23 | async def list_api_keys(db: AsyncSession = Depends(get_db)):
+  24 |     """"""List all API keys (without full key values).""""""
+  25 |     result = await db.execute(select(APIKey).order_by(APIKey.created_at.desc()))
+  26 |     return list(result.scalars().all())
+  27 | ",,
+1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb|vulnerable|2,214,1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb,vulnerable,178,178,py-sql-injection,SQL注入,SQL注入,unknown," 176 |             logger.debug(f""Insert values into table {plugin}: {values}"")
+ 177 |             try:
+ 178 |                 self.client.execute(insert_query, values)
+ 179 |             except Exception as e:
+ 180 |                 logger.error(f""Cannot insert data into table {plugin}: {e}"")",,
+2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat|fixed|3,215,2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat,fixed,374,381,py-command-injection,命令注入,命令注入,review_fixed," 372 |             # Use Popen instead of run to enable monitoring
+ 373 |             cmd = [self.STATA_CLI, ""/e"", ""do"", str(batch_file)]
+ 374 |             proc = subprocess.Popen(
+ 375 |                 cmd,
+ 376 |                 shell=True,  # Windows Stata requires shell execution for proper path resolution and startup
+ 377 |                 stdout=subprocess.PIPE,
+ 378 |                 stderr=subprocess.PIPE,
+ 379 |                 text=True,
+ 380 |...",,
+5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|22,216,5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch,vulnerable,3766,3771,py-sql-injection,SQL注入,不安全反序列化,unknown,"3764 |         }
+3765 | 
+3766 |         session.execute(
+3767 |             delete(DagWarning).where(
+3768 |                 DagWarning.warning_type == DagWarningType.ASSET_CONFLICT,
+3769 |                 DagWarning.dag_id.not_in(warnings_to_have),
+3770 |             )
+3771 |         )
+3772 |         existing_warned_dag_ids: set[str] = set(
+3773 |             session.scalars(",,
+3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-|vulnerable|2,217,3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-,vulnerable,978,978,py-sql-injection,SQL注入,代码执行,unknown," 976 |     ).order_by(VerificationLog.timestamp.desc()).limit(limit)
+ 977 |     
+ 978 |     logs = session.execute(statement).scalars().all()
+ 979 |     
+ 980 |     return {",,
+2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat|vulnerable|3,218,2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat,vulnerable,361,368,py-command-injection,命令注入,命令注入,true," 359 |             # Use Popen instead of run to enable monitoring
+ 360 |             cmd = [self.STATA_CLI, ""/e"", ""do"", str(batch_file)]
+ 361 |             proc = subprocess.Popen(
+ 362 |                 cmd,
+ 363 |                 shell=True,
+ 364 |                 stdout=subprocess.PIPE,
+ 365 |                 stderr=subprocess.PIPE,
+ 366 |                 text=True,
+ 367 |                 cwd=self.cwd
+ 368 |             )
+ 369 | 
+ 370 |             # Start all monitors",,
+1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|vulnerable|4,219,1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py,vulnerable,463,463,py-sql-injection-read-sql,SQL注入,SQL注入,unknown," 461 |         f""SELECT srid, auth_name FROM spatial_ref_sys WHERE srid = {srid}""
+ 462 |     )
+ 463 |     return pd.read_sql(spatial_ref_sys_sql, con)",,
+1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la|vulnerable|1,220,1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la,vulnerable,335,335,py-sql-injection,SQL注入,SQL注入,true," 333 |             query += f"" LIMIT {limit}""
+ 334 |         with self.cursor(transaction=False) as cur, closing(self.conn.cursor()) as wcur:
+ 335 |             cur.execute(query, param_values)
+ 336 |             for (
+ 337 |                 thread_id,",,
+2-1408290c-geonode-geonode-geonode-upload-handlers-common-v|vulnerable|1,221,2-1408290c-geonode-geonode-geonode-upload-handlers-common-v,vulnerable,143,143,py-command-injection,命令注入,命令注入,suppressed," 141 |         Define basic validation steps
+ 142 |         """"""
+ 143 |         result = Popen(""ogr2ogr --version"", stdout=PIPE, stderr=PIPE, shell=True)
+ 144 |         _, stderr = result.communicate()
+ 145 |         if stderr:",,
+3-b0417334-sooperset-mcp-atlassian-src-mcp-atlassian-conflu|fixed|1,222,3-b0417334-sooperset-mcp-atlassian-src-mcp-atlassian-conflu,fixed,724,724,py-hardcoded-secret-dict,硬编码凭证,代码执行,unknown," 722 | 
+ 723 |         # Server/DC requires ""***"" (with hyphen) to bypass XSRF validation.
+ 724 |         headers = {""***"": ""***""}
+ 725 | 
+ 726 |         data: dict[str, str] = {}",,
+4-dfee0da0-gradio-app-gradio-gradio-oauth-py|vulnerable|1,223,4-dfee0da0-gradio-app-gradio-gradio-oauth-py,vulnerable,325,346,py-hardcoded-secret-dict,硬编码凭证,硬编码凭证,true," 323 |         )
+ 324 | 
+ 325 |     return {
+ 326 |         ""***"": token,
+ 327 |         ""***"": ""***"",
+ 328 |         ""***"": 3600,
+ 329 |         ""***"": ""***"",
+ 330 |         ""***"": ""***"",
+ 331 |         ""***"": int(time.time()) + 8 * 60 * 60,  # 8 hours
+ 332 |         ""***"": {
+ 333 |             ""***"": ""***"",
+ 334 |             ""***"": user[""***""],
+ 335 |             ""***""",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|7,224,1-69065ca8-django-django-django-db-models-sql-compiler-py,vulnerable,462,462,B611,SQL注入,SQL注入,unknown," 460 |                 else:
+ 461 |                     yield (
+ 462 |                         OrderBy(RawSQL(*self.query.extra[col]), descending=descending),
+ 463 |                         False,
+ 464 |                     )",,
+2-790bb316-gitpython-developers-gitpython-git-remote-py|fixed|3,225,2-790bb316-gitpython-developers-gitpython-git-remote-py,fixed,447,447,py-hardcoded-secret,硬编码凭证,命令注入,unknown," 445 |             flags |= cls.NEW_HEAD
+ 446 |         if ""***"" in operation or ""***"" in operation:
+ 447 |             split_token = ""***""
+ 448 |             if control_character == ""***"":
+ 449 |                 split_token = split_token[:-1]",,
+1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py|fixed|1,226,1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py,fixed,427,427,B608,SQL注入,SQL注入,review_fixed," 425 |             value_tuples.append(f""({', '.join(placeholders)})"")
+ 426 | 
+ 427 |         insert_sql = f""INSERT INTO {self.fully_qualified_table_name} ({', '.join(self.column_names)}) VALUES {', '.join(value_tuples)}""
+ 428 | 
+ 429 |         # Execute the insert",,
+3-a24d65e9-senaite-senaite-core-src-bika-lims-jsonapi-init-|vulnerable|1,227,3-a24d65e9-senaite-senaite-core-src-bika-lims-jsonapi-init-,vulnerable,240,240,py-eval-exec,代码执行,代码执行,true," 238 |                            'senaite.core.browser.fields.record.RecordField']:
+ 239 |             try:
+ 240 |                 value = eval(value)
+ 241 |             except Exception:
+ 242 |                 logger.warning(",,
+1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb|fixed|1,228,1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb,fixed,174,174,py-sql-injection,SQL注入,SQL注入,unknown," 172 |             logger.debug(f""Create table: {create_query}"")
+ 173 |             try:
+ 174 |                 self.client.execute(create_query)
+ 175 |             except Exception as e:
+ 176 |                 logger.error(f""Cannot create table {plugin}: {e}"")",,
+1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|10,229,1-69065ca8-django-django-django-db-models-sql-compiler-py,vulnerable,2004,2004,B608,SQL注入,SQL注入,unknown,"2002 | 
+2003 |     def _as_sql(self, query):
+2004 |         delete = ""DELETE FROM %s"" % self.quote_name_unless_alias(query.base_table)
+2005 |         try:
+2006 |             where, params = self.compile(query.where)",,

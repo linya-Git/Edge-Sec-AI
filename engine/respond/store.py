@@ -1,0 +1,94 @@
+"""处置计划存储：把处置层产出的 ActionPlan 持久化为待审批/已审批记录。
+
+只做状态持久化与审批流转的编排（复用 response.transition 做状态机），不生成、
+不执行任何命令；本模块与 response.py 同受硬约束 3 约束——不导入 subprocess/os。
+"""
+from __future__ import annotations
+
+import json
+import time
+import uuid
+from pathlib import Path
+from typing import Optional
+
+from .response import ActionPlan, transition
+
+
+def _now() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+class PlanNotFound(KeyError):
+    """给定的计划 id 在存储里不存在。"""
+
+
+class PlanStore:
+    """按计划 id 持久化为单个 JSON 文件；不做执行，只做状态流转记录。
+
+    每个计划一个文件：<directory>/<plan_id>.json，内容为
+    {"id", "status", "plan": ActionPlan.to_dict(), "history": [...]}。
+    没有数据库依赖，适合离线边缘环境；并发量很小（人工审批节奏），
+    不做跨进程加锁。
+    """
+
+    def __init__(self, directory: str | Path = "data/plans") -> None:
+        self.directory = Path(directory)
+
+    def _ensure_dir(self) -> None:
+        self.directory.mkdir(parents=True, exist_ok=True)
+
+    def _path(self, plan_id: str) -> Path:
+        return self.directory / f"{plan_id}.json"
+
+    def submit(self, plan: ActionPlan) -> str:
+        """登记一个新计划，初始状态固定为 pending；返回分配的计划 id。"""
+        plan_id = uuid.uuid4().hex[:12]
+        record = {
+            "id": plan_id,
+            "status": "pending",
+            "plan": plan.to_dict(),
+            "history": [{"event": "submit", "status": "pending", "actor": "", "ts": _now()}],
+        }
+        self._write(plan_id, record)
+        return plan_id
+
+    def load(self, plan_id: str) -> dict:
+        path = self._path(plan_id)
+        if not path.is_file():
+            raise PlanNotFound(plan_id)
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    def decide(self, plan_id: str, event: str, *, actor: str = "") -> dict:
+        """按审批状态机流转一个计划；非法流转抛 ValueError，不改变已存储状态。"""
+        record = self.load(plan_id)
+        new_status = transition(record["status"], event)
+        record["status"] = new_status
+        record["history"].append({"event": event, "status": new_status, "actor": actor, "ts": _now()})
+        self._write(plan_id, record)
+        return record
+
+    def list_by_status(self, status: Optional[str] = None) -> list[dict]:
+        """按状态列出计划；status=None 返回全部。目录不存在时返回空列表。"""
+        if not self.directory.is_dir():
+            return []
+        records = []
+        for path in sorted(self.directory.glob("*.json")):
+            try:
+                record = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            if status is not None and record.get("status") != status:
+                continue
+            # 只认完整计划记录；缺 id/plan 的 json（目录里可能混入其他文件）跳过。
+            if not isinstance(record, dict) or "id" not in record or "plan" not in record:
+                continue
+            records.append(record)
+        return records
+
+    def _write(self, plan_id: str, record: dict) -> None:
+        self._ensure_dir()
+        path = self._path(plan_id)
+        path.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+__all__ = ["PlanNotFound", "PlanStore"]

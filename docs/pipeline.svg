@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="470" viewBox="0 0 1100 470" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <style>
+    .stage { font-size: 18px; font-weight: 700; fill: #1a1a1a; }
+    .tag { font-size: 12px; fill: #6b6b6b; }
+    .budget { font-size: 11px; fill: #9333ea; font-weight: 600; }
+    .section { font-size: 13px; font-weight: 600; fill: #6b6b6b; }
+    .premise { font-size: 12px; fill: #6b6b6b; }
+  </style>
+
+  <rect width="1100" height="470" fill="#ffffff"/>
+
+  <!-- premise -->
+  <text x="40" y="30" class="premise">前提：RK3588 NPU · 1–2B int8 量化 · 离线 · 端到端 ≤1s</text>
+
+  <!-- A line -->
+  <text x="40" y="62" class="section">A 线 · 防御研判（已跑通）</text>
+
+  <g>
+    <rect x="40" y="78" width="150" height="100" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
+    <text x="115" y="118" text-anchor="middle" class="stage">采集</text>
+    <text x="115" y="140" text-anchor="middle" class="tag">ingest/</text>
+    <text x="115" y="162" text-anchor="middle" class="budget">~100ms</text>
+  </g>
+
+  <line x1="190" y1="128" x2="238" y2="128" stroke="#9333ea" stroke-width="2" marker-end="url(#p)"/>
+
+  <g>
+    <rect x="240" y="78" width="150" height="100" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
+    <text x="315" y="118" text-anchor="middle" class="stage">检测</text>
+    <text x="315" y="140" text-anchor="middle" class="tag">规则 · 毫秒级</text>
+    <text x="315" y="162" text-anchor="middle" class="budget">~50ms</text>
+  </g>
+
+  <line x1="390" y1="128" x2="438" y2="128" stroke="#9333ea" stroke-width="2" marker-end="url(#p)"/>
+
+  <g>
+    <rect x="440" y="78" width="150" height="100" rx="10" fill="#f3e8ff" stroke="#9333ea" stroke-width="2"/>
+    <text x="515" y="118" text-anchor="middle" class="stage" fill="#6b21a8">研判</text>
+    <text x="515" y="140" text-anchor="middle" class="tag" fill="#6b21a8">模型 1-token 判定</text>
+    <text x="515" y="162" text-anchor="middle" class="budget" fill="#6b21a8">~400–600ms</text>
+  </g>
+
+  <line x1="590" y1="128" x2="638" y2="128" stroke="#9333ea" stroke-width="2" marker-end="url(#p)"/>
+
+  <g>
+    <rect x="640" y="78" width="150" height="100" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
+    <text x="715" y="118" text-anchor="middle" class="stage">处置</text>
+    <text x="715" y="140" text-anchor="middle" class="tag">只出命令，不执行</text>
+    <text x="715" y="162" text-anchor="middle" class="budget">干跑</text>
+  </g>
+
+  <line x1="790" y1="128" x2="838" y2="128" stroke="#9333ea" stroke-width="2" marker-end="url(#p)"/>
+
+  <g>
+    <rect x="840" y="78" width="150" height="100" rx="10" fill="#fff" stroke="#1a1a1a" stroke-width="2"/>
+    <text x="915" y="118" text-anchor="middle" class="stage">人工确认</text>
+    <text x="915" y="140" text-anchor="middle" class="tag">L1 默认</text>
+    <text x="915" y="162" text-anchor="middle" class="budget">呈现 ~50ms</text>
+  </g>
+
+  <!-- divider -->
+  <line x1="40" y1="208" x2="1060" y2="208" stroke="#e5e7eb" stroke-width="1"/>
+
+  <!-- D line -->
+  <text x="40" y="240" class="section">D 线 · 代码漏洞发现（模块已迁入，未接主干）</text>
+
+  <g>
+    <rect x="40" y="258" width="150" height="90" rx="10" fill="#fff" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5,4"/>
+    <text x="115" y="298" text-anchor="middle" class="stage" fill="#4b5563">粗筛</text>
+    <text x="115" y="320" text-anchor="middle" class="tag">semgrep / bandit</text>
+  </g>
+
+  <line x1="190" y1="303" x2="238" y2="303" stroke="#9ca3af" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#g)"/>
+
+  <g>
+    <rect x="240" y="258" width="150" height="90" rx="10" fill="#fff" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5,4"/>
+    <text x="315" y="298" text-anchor="middle" class="stage" fill="#4b5563">研判</text>
+    <text x="315" y="320" text-anchor="middle" class="tag">同一模型判候选</text>
+  </g>
+
+  <line x1="390" y1="303" x2="438" y2="303" stroke="#9ca3af" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#g)"/>
+
+  <g>
+    <rect x="440" y="258" width="150" height="90" rx="10" fill="#fff" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5,4"/>
+    <text x="515" y="298" text-anchor="middle" class="stage" fill="#4b5563">报告</text>
+    <text x="515" y="320" text-anchor="middle" class="tag">不自动修复</text>
+  </g>
+
+  <!-- divider -->
+  <line x1="40" y1="378" x2="1060" y2="378" stroke="#e5e7eb" stroke-width="1"/>
+
+  <!-- B line (phase 2) -->
+  <text x="40" y="408" class="section">B 线 · 渗透辅助（第二阶段 · 等书面授权，未开工）</text>
+
+  <g>
+    <rect x="40" y="422" width="150" height="40" rx="10" fill="#fff" stroke="#c4b5fd" stroke-width="1.5" stroke-dasharray="5,4"/>
+    <text x="115" y="447" text-anchor="middle" class="tag" fill="#6d28d9">授权环境内人工辅助</text>
+  </g>
+  <g>
+    <rect x="240" y="422" width="150" height="40" rx="10" fill="#fff" stroke="#c4b5fd" stroke-width="1.5" stroke-dasharray="5,4"/>
+    <text x="315" y="447" text-anchor="middle" class="tag" fill="#6d28d9">无害探针建议</text>
+  </g>
+  <g>
+    <rect x="440" y="422" width="150" height="40" rx="10" fill="#fff" stroke="#c4b5fd" stroke-width="1.5" stroke-dasharray="5,4"/>
+    <text x="515" y="447" text-anchor="middle" class="tag" fill="#6d28d9">不做自动化利用</text>
+  </g>
+
+  <!-- legend -->
+  <g>
+    <rect x="640" y="392" width="14" height="14" fill="#f3e8ff" stroke="#9333ea" stroke-width="1.5"/>
+    <text x="662" y="403" class="tag">模型只做研判</text>
+
+    <rect x="640" y="418" width="14" height="14" fill="#fff" stroke="#1a1a1a" stroke-width="2"/>
+    <text x="662" y="429" class="tag">处置不执行</text>
+
+    <line x1="640" y1="444" x2="670" y2="444" stroke="#9ca3af" stroke-width="2" stroke-dasharray="5,4"/>
+    <text x="678" y="448" class="tag">虚线 = 未接通/未开工</text>
+  </g>
+
+  <defs>
+    <marker id="p" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#9333ea"/>
+    </marker>
+    <marker id="g" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#9ca3af"/>
+    </marker>
+  </defs>
+</svg>

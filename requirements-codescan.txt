@@ -1,0 +1,5 @@
+# D 线代码漏洞发现（codescan/）专用依赖
+# A 线主干（engine/）不依赖本文件；codescan 模块当前未接入主干，仅独立测试时需要。
+
+# codescan/llm.py 通过 HTTP 调 Ollama 研判后端
+requests>=2.28

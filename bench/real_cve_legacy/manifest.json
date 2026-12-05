@@ -1,0 +1,4507 @@
+{
+  "version": 1,
+  "generated_at": "2026-12-01T05:12:27+00:00",
+  "source": {
+    "advisories": "OSV PyPI bulk (https://osv.dev)，数据 CC BY 4.0",
+    "code": "各仓库许可证，见每条 license；语料不入库"
+  },
+  "stats": {
+    "advisories": 27134,
+    "hint_miss": 164,
+    "no_commit": 313,
+    "examined": 129,
+    "files": 69,
+    "errors": 2,
+    "selected": 69
+  },
+  "cases": [
+    {
+      "id": "1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "GHSA-7587-9684-52r6",
+      "aliases": [
+        "CVE-2026-115324"
+      ],
+      "published": "2026-10-22T12:31:17Z",
+      "summary": "mem0ai Databricks vector store vulnerable to SQL injection",
+      "repo": "mem0ai/mem0",
+      "commit": "a2ffca32660537b7b304305f36774ae2a13452cb",
+      "parent": "3a9fcdbec25febac83cdad423cce619a10ca0e69",
+      "path": "mem0/vector_stores/databricks.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "201a0beac295637c88d26b4a9f4490dfdcdf3ea6871927b4551bfe202f040113",
+        "bytes": 33331,
+        "lines": 780,
+        "url": "https://raw.githubusercontent.com/mem0ai/mem0/3a9fcdbec25febac83cdad423cce619a10ca0e69/mem0/vector_stores/databricks.py"
+      },
+      "fixed": {
+        "sha256": "b82d44e11875cb4cdab8a085582a02252078b41b9755611f8658488d8dcf114f",
+        "bytes": 35450,
+        "lines": 819,
+        "url": "https://raw.githubusercontent.com/mem0ai/mem0/a2ffca32660537b7b304305f36774ae2a13452cb/mem0/vector_stores/databricks.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          393,
+          403,
+          404,
+          405,
+          412,
+          497,
+          500,
+          522,
+          531,
+          538,
+          544,
+          549
+        ],
+        "fixed": [
+          3,
+          10,
+          33,
+          34,
+          35,
+          396,
+          399,
+          401,
+          406,
+          407,
+          408,
+          409,
+          414,
+          415,
+          416,
+          417,
+          418,
+          419,
+          420,
+          421,
+          422,
+          423,
+          424,
+          425,
+          432,
+          433,
+          434,
+          435,
+          520,
+          523,
+          524,
+          525,
+          526,
+          549,
+          557,
+          558,
+          559,
+          560,
+          567,
+          568,
+          569,
+          570,
+          571,
+          572,
+          577,
+          579,
+          580,
+          585,
+          586,
+          587,
+          588
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "GHSA-7xw9-549r-8jrc",
+      "aliases": [],
+      "published": "2026-07-13T18:38:13Z",
+      "summary": "DIRAC: SQL injection and lack of access control in PilotManager service",
+      "repo": "DIRACGrid/DIRAC",
+      "commit": "8731de576cf96826dbbf505508526ada31efb927",
+      "parent": "f67f754d4eef5bf40a8223dab77cf2591808031f",
+      "path": "src/DIRAC/WorkloadManagementSystem/DB/PilotAgentsDB.py",
+      "license": "GPL-3.0",
+      "vulnerable": {
+        "sha256": "b544ae86fe7d090801ecd931b17a39afe5465d14d9e90e1d39d8639918b5cb28",
+        "bytes": 44480,
+        "lines": 1156,
+        "url": "https://raw.githubusercontent.com/DIRACGrid/DIRAC/f67f754d4eef5bf40a8223dab77cf2591808031f/src/DIRAC/WorkloadManagementSystem/DB/PilotAgentsDB.py"
+      },
+      "fixed": {
+        "sha256": "7f276fd07ad35339cecb19363fecdbe7d7b36df907a132436bfefb1c4baf37b6",
+        "bytes": 46476,
+        "lines": 1224,
+        "url": "https://raw.githubusercontent.com/DIRACGrid/DIRAC/8731de576cf96826dbbf505508526ada31efb927/src/DIRAC/WorkloadManagementSystem/DB/PilotAgentsDB.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          63,
+          64,
+          66,
+          67,
+          93,
+          95,
+          100,
+          102,
+          104,
+          106,
+          108,
+          110,
+          114,
+          117,
+          118,
+          145,
+          158,
+          334,
+          335,
+          336,
+          342,
+          343,
+          349,
+          350,
+          359,
+          360,
+          361,
+          362,
+          363,
+          364,
+          365,
+          366,
+          367,
+          368,
+          375,
+          376,
+          398,
+          399,
+          434,
+          435,
+          442,
+          443,
+          450,
+          451,
+          453,
+          455,
+          469,
+          470,
+          471,
+          485,
+          486,
+          487,
+          505,
+          507,
+          509,
+          510,
+          512
+        ],
+        "fixed": [
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          83,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          117,
+          118,
+          119,
+          121,
+          122,
+          127,
+          128,
+          130,
+          131,
+          133,
+          134,
+          136,
+          137,
+          139,
+          140,
+          142,
+          143,
+          147,
+          148,
+          151,
+          152,
+          153,
+          186,
+          187,
+          189,
+          190,
+          196,
+          197,
+          315,
+          316,
+          317,
+          376,
+          377,
+          378,
+          379,
+          380,
+          381,
+          382,
+          388,
+          389,
+          390,
+          391,
+          392,
+          393,
+          399,
+          400,
+          401,
+          402,
+          403,
+          404,
+          413,
+          414,
+          415,
+          416,
+          417,
+          418,
+          419,
+          426,
+          427,
+          449,
+          450,
+          485,
+          486,
+          487,
+          488,
+          489,
+          490,
+          497,
+          498,
+          499,
+          500,
+          501,
+          502,
+          508,
+          510,
+          511,
+          512,
+          514,
+          515,
+          517,
+          531,
+          545,
+          546,
+          563,
+          565,
+          566,
+          568,
+          569,
+          571,
+          572,
+          574,
+          623,
+          624,
+          625,
+          1120,
+          1121,
+          1122
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "1-00b7dd7b-langroid-langroid-langroid-agent-special-sql-sql",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "GHSA-pmch-g965-grmr",
+      "aliases": [
+        "CVE-2026-50180",
+        "PYSEC-2026-2580"
+      ],
+      "published": "2026-07-02T17:42:09Z",
+      "summary": "Langroid: SQLChatAgent _validate_query blocklist misses pg_read_file family enabling arbitrary file read",
+      "repo": "langroid/langroid",
+      "commit": "00b7dd7b79c5d03c94be284cf3459d98195ebfba",
+      "parent": "56e2756ecab70a70a7e6edbee2f2187b8484683e",
+      "path": "langroid/agent/special/sql/sql_chat_agent.py",
+      "license": "MIT",
+      "vulnerable": {
+        "sha256": "e4b24a050273791ff5ba588376c5069e92eec22ddc568cde9db074c6595f535e",
+        "bytes": 33539,
+        "lines": 844,
+        "url": "https://raw.githubusercontent.com/langroid/langroid/56e2756ecab70a70a7e6edbee2f2187b8484683e/langroid/agent/special/sql/sql_chat_agent.py"
+      },
+      "fixed": {
+        "sha256": "0e514699d4fa2135415bf39fc0ec2618a31f9fc339b15303c43a825820499a55",
+        "bytes": 34226,
+        "lines": 855,
+        "url": "https://raw.githubusercontent.com/langroid/langroid/00b7dd7b79c5d03c94be284cf3459d98195ebfba/langroid/agent/special/sql/sql_chat_agent.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          115,
+          117,
+          118,
+          119,
+          120,
+          127,
+          129,
+          130,
+          134,
+          136,
+          138
+        ],
+        "fixed": [
+          115,
+          117,
+          118,
+          119,
+          120,
+          121,
+          122,
+          123,
+          124,
+          131,
+          132,
+          133,
+          135,
+          136,
+          137,
+          138,
+          142,
+          144,
+          145,
+          146,
+          148,
+          149
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "1-aeba85a3-alerta-alerta-alerta-database-backends-mongodb-u",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "GHSA-8prr-286p-4w7j",
+      "aliases": [
+        "CVE-2026-34400",
+        "PYSEC-2026-2341"
+      ],
+      "published": "2026-03-31T23:23:21Z",
+      "summary": "alerta-server has potential SQL Injection vulnerability in Query String Syntax (q=) API",
+      "repo": "alerta/alerta",
+      "commit": "aeba85a37a09e5769a7a2da56481aa979ff99a00",
+      "parent": "cc0993d0b245dbeaa19e8ec30c9992ec06fa293e",
+      "path": "alerta/database/backends/mongodb/utils.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "950072fb8cf77cc3ec71878202fdbb65c7eb08bf4c0c408adfc8abc81f8998e2",
+        "bytes": 4741,
+        "lines": 123,
+        "url": "https://raw.githubusercontent.com/alerta/alerta/cc0993d0b245dbeaa19e8ec30c9992ec06fa293e/alerta/database/backends/mongodb/utils.py"
+      },
+      "fixed": {
+        "sha256": "781a2687d0da2638095afba75b023fc52d1940ec45ca70bb6433471a2ef09c15",
+        "bytes": 4868,
+        "lines": 124,
+        "url": "https://raw.githubusercontent.com/alerta/alerta/aeba85a37a09e5769a7a2da56481aa979ff99a00/alerta/database/backends/mongodb/utils.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          19,
+          23,
+          31
+        ],
+        "fixed": [
+          9,
+          20,
+          24,
+          32
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "GHSA-rh5m-2482-966c",
+      "aliases": [
+        "CVE-2026-32714",
+        "PYSEC-2026-530"
+      ],
+      "published": "2026-03-31T22:49:15Z",
+      "summary": "SciTokens is vulnerable to SQL Injection in KeyCache",
+      "repo": "scitokens/scitokens",
+      "commit": "3dba108853f2f4a6c0f2325c03779bf083c41cf2",
+      "parent": "66b075c35da18f8364276553513a53c596b4b8e3",
+      "path": "src/scitokens/utils/keycache.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "b0297b9840bf2d07eb6a2e305337115f5e455249256aa4e2950eb43cc4e348aa",
+        "bytes": 20940,
+        "lines": 532,
+        "url": "https://raw.githubusercontent.com/scitokens/scitokens/66b075c35da18f8364276553513a53c596b4b8e3/src/scitokens/utils/keycache.py"
+      },
+      "fixed": {
+        "sha256": "40d4a893379bb1b7c764457a19591355efc8db25d157f54e9dc321554d9e4145",
+        "bytes": 20681,
+        "lines": 531,
+        "url": "https://raw.githubusercontent.com/scitokens/scitokens/3dba108853f2f4a6c0f2325c03779bf083c41cf2/src/scitokens/utils/keycache.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          83,
+          97,
+          98,
+          103,
+          104,
+          140,
+          141,
+          157,
+          158,
+          160,
+          161,
+          217,
+          218,
+          219,
+          220,
+          226
+        ],
+        "fixed": [
+          83,
+          97,
+          102,
+          103,
+          139,
+          155,
+          157,
+          158,
+          214,
+          215,
+          216,
+          217,
+          218,
+          219,
+          225
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "1-6f8a43c1-mobsf-mobile-security-framework-mobsf-mobsf-dyna",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "GHSA-hqjr-43r5-9q58",
+      "aliases": [
+        "CVE-2026-33545",
+        "PYSEC-2026-2662"
+      ],
+      "published": "2026-03-24T19:23:52Z",
+      "summary": "MobSF has SQL Injection in its SQLite Database Viewer Utils",
+      "repo": "MobSF/Mobile-Security-Framework-MobSF",
+      "commit": "6f8a43c1b78d21cfbd7186aaafa7f622d990e0f1",
+      "parent": "df069296d43a17efc31d879594efa151f8405ab9",
+      "path": "mobsf/DynamicAnalyzer/views/android/frida_scripts.py",
+      "license": "GPL-3.0",
+      "vulnerable": {
+        "sha256": "4629fedee553105d02f91632469cecdd52442f30eff6966d90d6747995f77d31",
+        "bytes": 1613,
+        "lines": 62,
+        "url": "https://raw.githubusercontent.com/MobSF/Mobile-Security-Framework-MobSF/df069296d43a17efc31d879594efa151f8405ab9/mobsf/DynamicAnalyzer/views/android/frida_scripts.py"
+      },
+      "fixed": {
+        "sha256": "7e256efbc14866977a638fe984bf64de026046a0e58a4e1211f1ba3c4c2aa9f2",
+        "bytes": 1649,
+        "lines": 62,
+        "url": "https://raw.githubusercontent.com/MobSF/Mobile-Security-Framework-MobSF/6f8a43c1b78d21cfbd7186aaafa7f622d990e0f1/mobsf/DynamicAnalyzer/views/android/frida_scripts.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          44
+        ],
+        "fixed": [
+          44
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "GHSA-49g7-2ww7-3vf5",
+      "aliases": [
+        "CVE-2026-32611",
+        "PYSEC-2026-2170"
+      ],
+      "published": "2026-03-16T16:34:03Z",
+      "summary": "Glances has a SQL Injection in DuckDB Export via Unparameterized DDL Statements",
+      "repo": "nicolargo/glances",
+      "commit": "63b7da28895249d775202d639e5531ba63491a5c",
+      "parent": "6f4ec53d967478e69917078e6f73f448001bf107",
+      "path": "glances/exports/glances_duckdb/__init__.py",
+      "license": "NOASSERTION",
+      "vulnerable": {
+        "sha256": "a23b5a0075d229a6349e55a0b3653d0ef4fc6202827fab5c633e8d2a9067b3ca",
+        "bytes": 7267,
+        "lines": 196,
+        "url": "https://raw.githubusercontent.com/nicolargo/glances/6f4ec53d967478e69917078e6f73f448001bf107/glances/exports/glances_duckdb/__init__.py"
+      },
+      "fixed": {
+        "sha256": "8b46d28a07032502af50999b9a4a3b19892b82328423068ebf2f4c0db43c0a28",
+        "bytes": 7831,
+        "lines": 205,
+        "url": "https://raw.githubusercontent.com/nicolargo/glances/63b7da28895249d775202d639e5531ba63491a5c/glances/exports/glances_duckdb/__init__.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          115,
+          116,
+          118,
+          127,
+          128,
+          129,
+          131,
+          156,
+          157,
+          158,
+          159,
+          172,
+          173,
+          174,
+          175
+        ],
+        "fixed": [
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          125,
+          126,
+          128,
+          129,
+          130,
+          139,
+          140,
+          141,
+          143,
+          144,
+          145,
+          167,
+          171,
+          184
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "1-a03bae14-collerek-ormar-ormar-queryset-queryset-py",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "GHSA-xxh2-68g9-8jqr",
+      "aliases": [
+        "CVE-2026-26198",
+        "PYSEC-2026-439"
+      ],
+      "published": "2026-02-23T22:12:17Z",
+      "summary": "ormar is vulnerable to SQL Injection through aggregate functions min() and max()",
+      "repo": "collerek/ormar",
+      "commit": "a03bae14fe01358d3eaf7e319fcd5db2e4956b16",
+      "parent": "ef95d3214daf9ccfd5591ae51d8b2fbe4b66c633",
+      "path": "ormar/queryset/queryset.py",
+      "license": "MIT",
+      "vulnerable": {
+        "sha256": "dc5f824e96212c0fb3a9fcdb3a3807943636e4a54b8384f8043d703687cbf929",
+        "bytes": 48599,
+        "lines": 1258,
+        "url": "https://raw.githubusercontent.com/collerek/ormar/ef95d3214daf9ccfd5591ae51d8b2fbe4b66c633/ormar/queryset/queryset.py"
+      },
+      "fixed": {
+        "sha256": "52c792eb271e703348b6db94f7500c9d4022770f1cd290b9c4ce0e55310d1dcb",
+        "bytes": 48854,
+        "lines": 1263,
+        "url": "https://raw.githubusercontent.com/collerek/ormar/a03bae14fe01358d3eaf7e319fcd5db2e4956b16/ormar/queryset/queryset.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          707
+        ],
+        "fixed": [
+          707,
+          709,
+          710,
+          711,
+          712,
+          713
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "GHSA-6426-9fv3-65x8",
+      "aliases": [
+        "BIT-django-2026-1312",
+        "CVE-2026-1312",
+        "PYSEC-2026-47"
+      ],
+      "published": "2026-02-03T15:30:24Z",
+      "summary": "Django has an SQL Injection issue",
+      "repo": "django/django",
+      "commit": "69065ca869b0970dff8fdd8fafb390bf8b3bf222",
+      "parent": "e891a84c7ef9962bfcc3b4685690219542f86a22",
+      "path": "django/db/models/sql/compiler.py",
+      "license": "BSD-3-Clause",
+      "vulnerable": {
+        "sha256": "328cc51c894dc5524055e98ac3483ebf2d5d4287f3f6c26d7fe2927f2929d2f8",
+        "bytes": 96458,
+        "lines": 2272,
+        "url": "https://raw.githubusercontent.com/django/django/e891a84c7ef9962bfcc3b4685690219542f86a22/django/db/models/sql/compiler.py"
+      },
+      "fixed": {
+        "sha256": "8df1abfe6a703736ad53e8241ee840f6a26e2a80344f8415f2975f0487e60f39",
+        "bytes": 96497,
+        "lines": 2272,
+        "url": "https://raw.githubusercontent.com/django/django/69065ca869b0970dff8fdd8fafb390bf8b3bf222/django/db/models/sql/compiler.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          436
+        ],
+        "fixed": [
+          436
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "GHSA-6497-prx7-gpmq",
+      "aliases": [
+        "CVE-2025-69662",
+        "PYSEC-2026-62"
+      ],
+      "published": "2026-01-30T21:30:22Z",
+      "summary": "geopandas SQL Injection Vulnerability in to_postgis() Allows Information Disclosure",
+      "repo": "geopandas/geopandas",
+      "commit": "6aa8ef14ffdee4ba1044349ab948e1a1fbfaf419",
+      "parent": "c301579e0ac4034c19bece63c08bf628613700b4",
+      "path": "geopandas/io/sql.py",
+      "license": "BSD-3-Clause",
+      "vulnerable": {
+        "sha256": "859f3c7d222d2ed55b98e343c4a6ea54505818e0e20da28734ba2d76f211cc15",
+        "bytes": 15440,
+        "lines": 464,
+        "url": "https://raw.githubusercontent.com/geopandas/geopandas/c301579e0ac4034c19bece63c08bf628613700b4/geopandas/io/sql.py"
+      },
+      "fixed": {
+        "sha256": "c3d0c3647c6caf7b104a62c3c5a85366194aae7aa62783c30acb501959ff3dcf",
+        "bytes": 15590,
+        "lines": 468,
+        "url": "https://raw.githubusercontent.com/geopandas/geopandas/6aa8ef14ffdee4ba1044349ab948e1a1fbfaf419/geopandas/io/sql.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          434
+        ],
+        "fixed": [
+          434,
+          435,
+          436,
+          437,
+          438
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "1-013a9284-parsl-parsl-parsl-monitoring-visualization-views",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "GHSA-f2mf-q878-gh58",
+      "aliases": [
+        "CVE-2026-21892",
+        "PYSEC-2026-1759"
+      ],
+      "published": "2026-01-06T18:04:21Z",
+      "summary": "Parsl Monitoring Visualization Vulnerable to SQL Injection",
+      "repo": "Parsl/parsl",
+      "commit": "013a928461e70f38a33258bd525a351ed828e974",
+      "parent": "2c37ae3e75137095302dac5f9cd3ca956cb51a47",
+      "path": "parsl/monitoring/visualization/views.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "800abb92efc22fbce5c3686c808620a8edd7d44ef1ac5ab3cb1454c850e58476",
+        "bytes": 8213,
+        "lines": 186,
+        "url": "https://raw.githubusercontent.com/Parsl/parsl/2c37ae3e75137095302dac5f9cd3ca956cb51a47/parsl/monitoring/visualization/views.py"
+      },
+      "fixed": {
+        "sha256": "d4c8e40bb31b4bdb3d299ad3e7690e1578ef438ac9dfab16021fad115807ef3c",
+        "bytes": 8215,
+        "lines": 188,
+        "url": "https://raw.githubusercontent.com/Parsl/parsl/013a928461e70f38a33258bd525a351ed828e974/parsl/monitoring/visualization/views.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          146,
+          148,
+          169,
+          170,
+          171,
+          172
+        ],
+        "fixed": [
+          2,
+          147,
+          149,
+          170,
+          171,
+          172,
+          173,
+          174
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "GHSA-9rwj-6rc7-p77c",
+      "aliases": [
+        "CVE-2025-67644",
+        "PYSEC-2026-1530"
+      ],
+      "published": "2025-12-10T00:02:21Z",
+      "summary": "LangGraph's SQLite is vulnerable to SQL injection via metadata filter key in SQLite checkpointer list method",
+      "repo": "langchain-ai/langgraph",
+      "commit": "297242913f8ad2143ee3e2f72e67db0911d48e2a",
+      "parent": "02965fb5f5345d67c94af21e0663262e140e5e00",
+      "path": "libs/checkpoint-sqlite/langgraph/checkpoint/sqlite/__init__.py",
+      "license": "MIT",
+      "vulnerable": {
+        "sha256": "85b7720dac0a30ba5b92e55a7019bc3082a7c3d7e06a4d6d83cf551702c13ade",
+        "bytes": 21807,
+        "lines": 556,
+        "url": "https://raw.githubusercontent.com/langchain-ai/langgraph/02965fb5f5345d67c94af21e0663262e140e5e00/libs/checkpoint-sqlite/langgraph/checkpoint/sqlite/__init__.py"
+      },
+      "fixed": {
+        "sha256": "c203296d49009504c05dd28855f20f91efb61ef2ab9d7dd2083ed41c76bd8f45",
+        "bytes": 21862,
+        "lines": 557,
+        "url": "https://raw.githubusercontent.com/langchain-ai/langgraph/297242913f8ad2143ee3e2f72e67db0911d48e2a/libs/checkpoint-sqlite/langgraph/checkpoint/sqlite/__init__.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          332,
+          333
+        ],
+        "fixed": [
+          332,
+          333,
+          334
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "1-134edcdf-pyload-pyload-src-pyload-core-database-file-data",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "GHSA-pwh4-6r3m-j2rf",
+      "aliases": [
+        "CVE-2025-55156",
+        "PYSEC-2026-1821"
+      ],
+      "published": "2025-08-12T00:13:46Z",
+      "summary": "PyLoad vulnerable to SQL Injection via API /json/add_package in add_links parameter",
+      "repo": "pyload/pyload",
+      "commit": "134edcdf6e2a10c393743c254da3d9d90b74258f",
+      "parent": "a123accec0618798db77f9f5bc66838b741d9f58",
+      "path": "src/pyload/core/database/file_database.py",
+      "license": "NOASSERTION",
+      "vulnerable": {
+        "sha256": "ab8f3ed7344ab99ff324da4c6d558b6c5fbba490c10abaff42da3994fbb4a3d3",
+        "bytes": 14019,
+        "lines": 437,
+        "url": "https://raw.githubusercontent.com/pyload/pyload/a123accec0618798db77f9f5bc66838b741d9f58/src/pyload/core/database/file_database.py"
+      },
+      "fixed": {
+        "sha256": "2b47a1947a2ebcef611a72f649482dbbe45cafc3333118d5b873582c07ba4a83",
+        "bytes": 14116,
+        "lines": 437,
+        "url": "https://raw.githubusercontent.com/pyload/pyload/134edcdf6e2a10c393743c254da3d9d90b74258f/src/pyload/core/database/file_database.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          269,
+          270,
+          271,
+          272,
+          273
+        ],
+        "fixed": [
+          269,
+          270,
+          271,
+          272,
+          273
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "1-0008041e-run-llama-llama-index-llama-index-core-llama-ind",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "GHSA-v3c8-3pr6-gr7p",
+      "aliases": [
+        "CVE-2025-1793",
+        "PYSEC-2026-394"
+      ],
+      "published": "2025-06-05T06:30:26Z",
+      "summary": "llama_index vulnerable to SQL Injection",
+      "repo": "run-llama/llama_index",
+      "commit": "0008041e8dde8e519621388e5d6f558bde6ef42e",
+      "parent": "cc77ed70ad8b0e07b7803c1afcb988aa84b26644",
+      "path": "llama-index-core/llama_index/core/__init__.py",
+      "license": "MIT",
+      "vulnerable": {
+        "sha256": "fb619a89804ca14deefc801f65c6aeac3d5802a4f8cf358517086e76b0fd76bb",
+        "bytes": 4168,
+        "lines": 163,
+        "url": "https://raw.githubusercontent.com/run-llama/llama_index/cc77ed70ad8b0e07b7803c1afcb988aa84b26644/llama-index-core/llama_index/core/__init__.py"
+      },
+      "fixed": {
+        "sha256": "c3f3d853d1cbca894656b62d62dad98939e04e468694138c84a6e3cc00226175",
+        "bytes": 4168,
+        "lines": 163,
+        "url": "https://raw.githubusercontent.com/run-llama/llama_index/0008041e8dde8e519621388e5d6f558bde6ef42e/llama-index-core/llama_index/core/__init__.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          3
+        ],
+        "fixed": [
+          3
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "1-27f13437-frappe-frappe-frappe-build-py",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "GHSA-3hj6-r5c9-q8f3",
+      "aliases": [
+        "CVE-2025-30212",
+        "PYSEC-2026-1390"
+      ],
+      "published": "2025-03-25T16:36:02Z",
+      "summary": "Frappe has possibility of SQL injection due to improper validations",
+      "repo": "frappe/frappe",
+      "commit": "27f13437db161a173137d91cd07d0f9287d7c556",
+      "parent": "93ee9cac58a4d3c5e6f715ab8f56470a9e4e3742",
+      "path": "frappe/build.py",
+      "license": "MIT",
+      "vulnerable": {
+        "sha256": "95340aefab587ef7d9d4c3f2d3fa1b1cc70b30fca232d63342af079279685c24",
+        "bytes": 11600,
+        "lines": 424,
+        "url": "https://raw.githubusercontent.com/frappe/frappe/93ee9cac58a4d3c5e6f715ab8f56470a9e4e3742/frappe/build.py"
+      },
+      "fixed": {
+        "sha256": "1de761b206d8583e6078fca5517c5b2f01a16d13099ec2eac49ba54e0e279270",
+        "bytes": 11601,
+        "lines": 424,
+        "url": "https://raw.githubusercontent.com/frappe/frappe/27f13437db161a173137d91cd07d0f9287d7c556/frappe/build.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          200
+        ],
+        "fixed": [
+          200
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "2-3cd86726-ag2ai-ag2-ag2-tools-shell-tool-py",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-78"
+      ],
+      "advisory": "GHSA-2h4w-29cv-2cmv",
+      "aliases": [
+        "CVE-2026-113663"
+      ],
+      "published": "2026-11-10T15:57:17Z",
+      "summary": "AG2: Newline injection in SandboxShellTool bypasses allowed=[...] and readonly=True, enabling arbitrary command execution",
+      "repo": "ag2ai/ag2",
+      "commit": "3cd86726bb731eb11d6270f0ef9e50e42b5abb39",
+      "parent": "f8dc76beb237ee94a2d559356abb6335787156d9",
+      "path": "ag2/tools/shell/tool.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "786d111cdfd273148f1c0270a1bfd245711c584231ead9f2598b20b2f792160c",
+        "bytes": 5073,
+        "lines": 121,
+        "url": "https://raw.githubusercontent.com/ag2ai/ag2/f8dc76beb237ee94a2d559356abb6335787156d9/ag2/tools/shell/tool.py"
+      },
+      "fixed": {
+        "sha256": "6c160082a1a3c09afb5e7b0b1d4dbcd993e52e5e183f34ad02ed3fc4e9754552",
+        "bytes": 5959,
+        "lines": 139,
+        "url": "https://raw.githubusercontent.com/ag2ai/ag2/3cd86726bb731eb11d6270f0ef9e50e42b5abb39/ag2/tools/shell/tool.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          54,
+          55,
+          63,
+          64,
+          76,
+          100
+        ],
+        "fixed": [
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          60,
+          61,
+          62,
+          63,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          88,
+          112,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "2-ba99f89c-evalstate-fast-agent-src-fast-agent-cli-commands",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-78"
+      ],
+      "advisory": "GHSA-9vhv-g5hf-m7m7",
+      "aliases": [
+        "CVE-2026-102610"
+      ],
+      "published": "2026-11-09T22:01:34Z",
+      "summary": "fast-agent: `fast-agent serve` binds HTTP to 0.0.0.0 with no authentication by default; with --shell this is unauthenticated remote command execution",
+      "repo": "evalstate/fast-agent",
+      "commit": "ba99f89c3ec7f1ef1c8b1ebce381c12b60dfea29",
+      "parent": "b8d81d6ada74e56e64598c6d2912f1e8826c2e72",
+      "path": "src/fast_agent/cli/commands/acp.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "a6a8f2a5b86463c1e4d70024e2f0f7a072dbc5e95469e1e479eb407480607370",
+        "bytes": 7176,
+        "lines": 231,
+        "url": "https://raw.githubusercontent.com/evalstate/fast-agent/b8d81d6ada74e56e64598c6d2912f1e8826c2e72/src/fast_agent/cli/commands/acp.py"
+      },
+      "fixed": {
+        "sha256": "edb48c7b937c7bc2f29755193975c98f205c70c53c25d8a8e195eb691cdc92d5",
+        "bytes": 7178,
+        "lines": 231,
+        "url": "https://raw.githubusercontent.com/evalstate/fast-agent/ba99f89c3ec7f1ef1c8b1ebce381c12b60dfea29/src/fast_agent/cli/commands/acp.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          131
+        ],
+        "fixed": [
+          131
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "2-1408290c-geonode-geonode-geonode-upload-handlers-common-v",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-78"
+      ],
+      "advisory": "GHSA-9fpx-fr6j-2vh6",
+      "aliases": [
+        "CVE-2026-33050"
+      ],
+      "published": "2026-11-06T19:39:38Z",
+      "summary": "GeoNode has OS command injection via uploaded file layer name",
+      "repo": "GeoNode/geonode",
+      "commit": "1408290c0bb54872924a9b334a516db9758a2180",
+      "parent": "a595f66fd68b09dd138417d0d63db4c399b0508f",
+      "path": "geonode/upload/handlers/common/vector.py",
+      "license": "NOASSERTION",
+      "vulnerable": {
+        "sha256": "ecd045f1f2d9fe2c2a3069a032b4b6221e0436299bd2a227e93bc354158d4699",
+        "bytes": 68046,
+        "lines": 1634,
+        "url": "https://raw.githubusercontent.com/GeoNode/geonode/a595f66fd68b09dd138417d0d63db4c399b0508f/geonode/upload/handlers/common/vector.py"
+      },
+      "fixed": {
+        "sha256": "3cf43bf9041b2fcee4cfcc92b169bb373cee2b19e5e570916ff2e5c3617d38b7",
+        "bytes": 68694,
+        "lines": 1651,
+        "url": "https://raw.githubusercontent.com/GeoNode/geonode/1408290c0bb54872924a9b334a516db9758a2180/geonode/upload/handlers/common/vector.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          281,
+          283,
+          1582,
+          1584,
+          1587,
+          1592,
+          1594,
+          1595,
+          1596
+        ],
+        "fixed": [
+          37,
+          283,
+          284,
+          285,
+          1585,
+          1586,
+          1587,
+          1590,
+          1591,
+          1592,
+          1597,
+          1598,
+          1599,
+          1600,
+          1602,
+          1603,
+          1604,
+          1605,
+          1606,
+          1607,
+          1608,
+          1609,
+          1610,
+          1611,
+          1612,
+          1613
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "2-790bb316-gitpython-developers-gitpython-git-remote-py",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-78"
+      ],
+      "advisory": "GHSA-f9j4-qggq-h239",
+      "aliases": [
+        "CVE-2026-110858"
+      ],
+      "published": "2026-10-27T15:26:50Z",
+      "summary": "GitPython Remote.pull() refspec bypasses the --upload-pack unsafe-option guard, enabling arbitrary command execution",
+      "repo": "gitpython-developers/GitPython",
+      "commit": "790bb3164948625ffb043d2a162425d55923fe9a",
+      "parent": "cf43820496e3d3eb7356f0a91a273107b3a65a6c",
+      "path": "git/remote.py",
+      "license": "BSD-3-Clause",
+      "vulnerable": {
+        "sha256": "786ae9c5d3a31b208720d845fce76efd362729a6aa9acfd7a7771a9f8132c1c4",
+        "bytes": 46995,
+        "lines": 1265,
+        "url": "https://raw.githubusercontent.com/gitpython-developers/GitPython/cf43820496e3d3eb7356f0a91a273107b3a65a6c/git/remote.py"
+      },
+      "fixed": {
+        "sha256": "bec59938f5e427df00caf6bee78f6e8887d70c2d2b11cc044ce68e7ebbab0697",
+        "bytes": 47568,
+        "lines": 1272,
+        "url": "https://raw.githubusercontent.com/gitpython-developers/GitPython/790bb3164948625ffb043d2a162425d55923fe9a/git/remote.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          17,
+          1104
+        ],
+        "fixed": [
+          17,
+          1104,
+          1105,
+          1131,
+          1132,
+          1133,
+          1134,
+          1135,
+          1136
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "2-3598e201-pypa-virtualenv-src-virtualenv-create-creator-py",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-78"
+      ],
+      "advisory": "GHSA-cx6f-vjhg-g3cc",
+      "aliases": [
+        "BIT-virtualenv-2026-115586",
+        "CVE-2026-115586",
+        "PYSEC-2026-4402"
+      ],
+      "published": "2026-10-23T20:47:16Z",
+      "summary": "virtualenv: Bash activator leaves the --prompt value unescaped in PS1 when promptvars is off, so prompt expansion later executes it (regression in 21.14.9)",
+      "repo": "pypa/virtualenv",
+      "commit": "3598e201f6f044e389136b2347a8a919ac03c5f4",
+      "parent": "f6512a559dc5a4561b8364881aee0f8ea7341e9b",
+      "path": "src/virtualenv/create/creator.py",
+      "license": "MIT",
+      "vulnerable": {
+        "sha256": "f1bdd5f53d5111aed0b89e4238b31800c1e0d2b39736a18fc8649d6a23e5a71a",
+        "bytes": 15131,
+        "lines": 380,
+        "url": "https://raw.githubusercontent.com/pypa/virtualenv/f6512a559dc5a4561b8364881aee0f8ea7341e9b/src/virtualenv/create/creator.py"
+      },
+      "fixed": {
+        "sha256": "b0ba1bcfe488b747beb3d6d977a2b4b33a6d0fee0a048628c4a943432f6eb0f3",
+        "bytes": 15123,
+        "lines": 380,
+        "url": "https://raw.githubusercontent.com/pypa/virtualenv/3598e201f6f044e389136b2347a8a919ac03c5f4/src/virtualenv/create/creator.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          319
+        ],
+        "fixed": [
+          319
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "2-a2c36314-python-pillow-pillow-src-pil-epsimageplugin-py",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-78"
+      ],
+      "advisory": "GHSA-w889-685w-c8fh",
+      "aliases": [
+        "BIT-pillow-2026-112900",
+        "CVE-2026-112900"
+      ],
+      "published": "2026-10-21T19:58:44Z",
+      "summary": "Pillow: Argument Injection in Ghostscript call, potentially leading into RCE",
+      "repo": "python-pillow/Pillow",
+      "commit": "a2c363141da31a265dd536c945677db4b64f3ec9",
+      "parent": "9d30729003b5dae074c60fa73d7cc135cccae734",
+      "path": "src/PIL/EpsImagePlugin.py",
+      "license": "NOASSERTION",
+      "vulnerable": {
+        "sha256": "a0b552acf4edf1a0f6e0bd4f8461402ff277750c2e0c997adfa5e9efa4eaafb1",
+        "bytes": 16875,
+        "lines": 491,
+        "url": "https://raw.githubusercontent.com/python-pillow/Pillow/9d30729003b5dae074c60fa73d7cc135cccae734/src/PIL/EpsImagePlugin.py"
+      },
+      "fixed": {
+        "sha256": "86bba6b605f03157b0854b5107ed2f680e9271fbc0c36f60019e1fef3c63dd22",
+        "bytes": 17080,
+        "lines": 494,
+        "url": "https://raw.githubusercontent.com/python-pillow/Pillow/a2c363141da31a265dd536c945677db4b64f3ec9/src/PIL/EpsImagePlugin.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          106
+        ],
+        "fixed": [
+          106,
+          107,
+          108,
+          109
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "2-347a1cb8-anthropics-claude-agent-sdk-python-src-claude-ag",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-78"
+      ],
+      "advisory": "GHSA-h4mw-j7qp-8mwm",
+      "aliases": [
+        "CVE-2026-96620"
+      ],
+      "published": "2026-10-16T19:44:37Z",
+      "summary": "Claude Agent SDK: Argument Injection via resume Option Allows Arbitrary Command Execution",
+      "repo": "anthropics/claude-agent-sdk-python",
+      "commit": "347a1cb88d7652199399db1b7f914e0a459a6662",
+      "parent": "af69c0125eb48978631c671d877d0a3c246d210d",
+      "path": "src/claude_agent_sdk/_internal/transport/subprocess_cli.py",
+      "license": "MIT",
+      "vulnerable": {
+        "sha256": "d4125e626f9a34a7f89ff2de0888b31bf1f668ac0e04516bc26dbb05dad75078",
+        "bytes": 36915,
+        "lines": 872,
+        "url": "https://raw.githubusercontent.com/anthropics/claude-agent-sdk-python/af69c0125eb48978631c671d877d0a3c246d210d/src/claude_agent_sdk/_internal/transport/subprocess_cli.py"
+      },
+      "fixed": {
+        "sha256": "37cff1724d41dd4d39c2951684c390fd893014f39d17f6c0f29ac5ec1a0aea45",
+        "bytes": 37296,
+        "lines": 877,
+        "url": "https://raw.githubusercontent.com/anthropics/claude-agent-sdk-python/347a1cb88d7652199399db1b7f914e0a459a6662/src/claude_agent_sdk/_internal/transport/subprocess_cli.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          353,
+          356
+        ],
+        "fixed": [
+          352,
+          353,
+          354,
+          355,
+          356,
+          358,
+          361
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "2-eba285ed-langflow-ai-langflow-src-lfx-src-lfx-base-mcp-ut",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-78"
+      ],
+      "advisory": "GHSA-w794-rj3p-xv45",
+      "aliases": [
+        "CVE-2026-105697",
+        "PYSEC-2026-4237",
+        "PYSEC-2026-4239",
+        "PYSEC-2026-4241"
+      ],
+      "published": "2026-10-07T20:36:35Z",
+      "summary": "Langflow: OS command injection (RCE) via arbitrary command in MCP stdio server configuration",
+      "repo": "langflow-ai/langflow",
+      "commit": "eba285edf1dd4a33bf23a9cb8113c991fcdf3d1d",
+      "parent": "16725f004a44a92ec3f3414f06abbf8ba18477ee",
+      "path": "src/lfx/src/lfx/base/mcp/util.py",
+      "license": "MIT",
+      "vulnerable": {
+        "sha256": "31cea67860f930a0563e0b96e12101ea0a2f1ce0efc5e5bde8d2906d5c1dc82c",
+        "bytes": 108095,
+        "lines": 2399,
+        "url": "https://raw.githubusercontent.com/langflow-ai/langflow/16725f004a44a92ec3f3414f06abbf8ba18477ee/src/lfx/src/lfx/base/mcp/util.py"
+      },
+      "fixed": {
+        "sha256": "fb4e97b0616d8e3a7ad9741e5f08649d55aeb904b562b80278233adb3431d83e",
+        "bytes": 106204,
+        "lines": 2341,
+        "url": "https://raw.githubusercontent.com/langflow-ai/langflow/eba285edf1dd4a33bf23a9cb8113c991fcdf3d1d/src/lfx/src/lfx/base/mcp/util.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          105,
+          106,
+          107,
+          108,
+          109,
+          111,
+          112,
+          113,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119,
+          1670,
+          1671,
+          1683,
+          2276
+        ],
+        "fixed": [
+          26,
+          27,
+          46,
+          47,
+          48,
+          55,
+          56,
+          57,
+          1608,
+          1609,
+          1621,
+          1622,
+          2172,
+          2173,
+          2174,
+          2218
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "2-79ee2aaf-bittersecurity-decepticon-packages-decepticon-de",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-74"
+      ],
+      "advisory": "GHSA-g5f9-3xfg-p9mf",
+      "aliases": [
+        "CVE-2026-61732",
+        "PYSEC-2026-4032",
+        "PYSEC-2026-4033",
+        "PYSEC-2026-4034"
+      ],
+      "published": "2026-09-24T19:17:49Z",
+      "summary": "Decepticon: Role-boundary forgery via ChatML special-token literals in web crawl output composed into LLM context",
+      "repo": "BitterSecurity/Decepticon",
+      "commit": "79ee2aaf22f4c36a5b1968f6ca3f8086b6e35b67",
+      "parent": "ba2e1343114adbab4d7fc0aab4c31c7ffb0c4171",
+      "path": "packages/decepticon/decepticon/middleware/prompt_injection_shield.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "5c9b07dd0c121033f0e2f7a49bed450986c0395a786b46c92ba964167388d46b",
+        "bytes": 18054,
+        "lines": 475,
+        "url": "https://raw.githubusercontent.com/BitterSecurity/Decepticon/ba2e1343114adbab4d7fc0aab4c31c7ffb0c4171/packages/decepticon/decepticon/middleware/prompt_injection_shield.py"
+      },
+      "fixed": {
+        "sha256": "9cccc7c00ca814e72ac80c3cefbddc4f52156cdfcbf179e1315240c0eed21cea",
+        "bytes": 18338,
+        "lines": 482,
+        "url": "https://raw.githubusercontent.com/BitterSecurity/Decepticon/79ee2aaf22f4c36a5b1968f6ca3f8086b6e35b67/packages/decepticon/decepticon/middleware/prompt_injection_shield.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          208,
+          209,
+          211
+        ],
+        "fixed": [
+          60,
+          61,
+          210,
+          211,
+          212,
+          213,
+          215,
+          216,
+          217,
+          218
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "2-0565fd0e-chainlit-chainlit-backend-chainlit-types-py",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-78"
+      ],
+      "advisory": "GHSA-w3fx-mc44-mf6j",
+      "aliases": [
+        "CVE-2026-45018",
+        "PYSEC-2026-3812"
+      ],
+      "published": "2026-08-25T19:19:28Z",
+      "summary": "Chainlit has command injection via MCP stdio transport that allows unauthenticated remote code execution",
+      "repo": "Chainlit/chainlit",
+      "commit": "0565fd0eccb915fce159929598b053ed79f6e0c9",
+      "parent": "b8506a47fa59d7eaba40ad6d27496c2605a64cb9",
+      "path": "backend/chainlit/types.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "dd4860fec8bb2aaceb841777aac956f83a73fde4c8f0cdf3f84774f20fd4a463",
+        "bytes": 7552,
+        "lines": 362,
+        "url": "https://raw.githubusercontent.com/Chainlit/chainlit/b8506a47fa59d7eaba40ad6d27496c2605a64cb9/backend/chainlit/types.py"
+      },
+      "fixed": {
+        "sha256": "2f9a644eabb7de370c6a1caae02d05e251b84f789edda4851149bc1fd2b0b94d",
+        "bytes": 7694,
+        "lines": 357,
+        "url": "https://raw.githubusercontent.com/Chainlit/chainlit/0565fd0eccb915fce159929598b053ed79f6e0c9/backend/chainlit/types.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          24,
+          248,
+          249,
+          250,
+          251,
+          252,
+          255,
+          257,
+          259,
+          260,
+          263,
+          264,
+          265,
+          266,
+          267,
+          268,
+          269,
+          270,
+          271,
+          272,
+          273,
+          274,
+          275
+        ],
+        "fixed": [
+          24,
+          248,
+          249,
+          251,
+          252,
+          253,
+          257,
+          258,
+          259,
+          262,
+          263,
+          264,
+          265,
+          266,
+          267,
+          268,
+          269,
+          270
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "2-ea4cf2f5-nicolargo-glances-glances-actions-py",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-78"
+      ],
+      "advisory": "GHSA-73wf-9vmv-5pv9",
+      "aliases": [
+        "CVE-2026-62982",
+        "PYSEC-2026-3666"
+      ],
+      "published": "2026-08-17T17:20:24Z",
+      "summary": "Glances: Incomplete fix of CVE-2026-32608: action-template sanitizer is bypassed by nested stat values (process 'cmdline') → OS command injection",
+      "repo": "nicolargo/glances",
+      "commit": "ea4cf2f54f0d961e24aa0b24fff9584bab39db93",
+      "parent": "92156d069425fbe57326e3bdc268c5bfdf994f62",
+      "path": "glances/actions.py",
+      "license": "NOASSERTION",
+      "vulnerable": {
+        "sha256": "86e9916f128ca30772c13cd00ba9d9751b3453cda9c7078c79238ccb166fe734",
+        "bytes": 3967,
+        "lines": 120,
+        "url": "https://raw.githubusercontent.com/nicolargo/glances/92156d069425fbe57326e3bdc268c5bfdf994f62/glances/actions.py"
+      },
+      "fixed": {
+        "sha256": "cf19cf0c8b632628456e0dcce0a124bc68ca3fa42e0bad8b2596be292070b8bb",
+        "bytes": 4961,
+        "lines": 137,
+        "url": "https://raw.githubusercontent.com/nicolargo/glances/ea4cf2f54f0d961e24aa0b24fff9584bab39db93/glances/actions.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          33,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46
+        ],
+        "fixed": [
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          57,
+          58,
+          63
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "2-6fc85f61-yt-dlp-yt-dlp-yt-dlp-options-py",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-74"
+      ],
+      "advisory": "GHSA-6v4j-43gg-vj32",
+      "aliases": [
+        "CVE-2026-55404",
+        "PYSEC-2026-3622"
+      ],
+      "published": "2026-07-24T20:35:25Z",
+      "summary": "yt-dlp: Downstream command injection via improper sanitization of yt-dlp --write-link output",
+      "repo": "yt-dlp/yt-dlp",
+      "commit": "6fc85f617a5850307fd5b258477070e6ee177796",
+      "parent": "d298693b1b266d198e8eeecb90ea17c4a031268f",
+      "path": "yt_dlp/options.py",
+      "license": "Unlicense",
+      "vulnerable": {
+        "sha256": "748376ca6ef2479d316e8059a6774f582ac3720ed7af6ab5cb05c9d4aeb95fec",
+        "bytes": 98001,
+        "lines": 1957,
+        "url": "https://raw.githubusercontent.com/yt-dlp/yt-dlp/d298693b1b266d198e8eeecb90ea17c4a031268f/yt_dlp/options.py"
+      },
+      "fixed": {
+        "sha256": "b76f9d6870047987cca7ef8f4bb69a062e76719993eeab98818f375ef5cd730e",
+        "bytes": 97968,
+        "lines": 1957,
+        "url": "https://raw.githubusercontent.com/yt-dlp/yt-dlp/6fc85f617a5850307fd5b258477070e6ee177796/yt_dlp/options.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          1373,
+          1378
+        ],
+        "fixed": [
+          1373,
+          1378
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "2-db7f116b-flytohub-flyto-core-src-core-api-routes-mcp-py",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-78"
+      ],
+      "advisory": "GHSA-h9f9-h6gm-wc85",
+      "aliases": [
+        "CVE-2026-55786",
+        "PYSEC-2026-2482"
+      ],
+      "published": "2026-07-06T17:41:03Z",
+      "summary": "flyto-core has Unauthenticated Command Execution via HTTP MCP `execute_module`",
+      "repo": "flytohub/flyto-core",
+      "commit": "db7f116b1d3c5dcf94aded00d14118f81f3e225e",
+      "parent": "e8c6fd9902ff93389cd2e3ecaa472b7d91aec67e",
+      "path": "src/core/api/routes/mcp.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "0f7ed37114dfcdc74b7a24deee597123081e18f08efea02a87f5b9604348bb37",
+        "bytes": 4354,
+        "lines": 148,
+        "url": "https://raw.githubusercontent.com/flytohub/flyto-core/e8c6fd9902ff93389cd2e3ecaa472b7d91aec67e/src/core/api/routes/mcp.py"
+      },
+      "fixed": {
+        "sha256": "4194997bbeac542e796a8a2ebd5c0f015f1bec167130e0820d8819ca144d4380",
+        "bytes": 4747,
+        "lines": 154,
+        "url": "https://raw.githubusercontent.com/flytohub/flyto-core/db7f116b1d3c5dcf94aded00d14118f81f3e225e/src/core/api/routes/mcp.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          11,
+          17,
+          65,
+          137
+        ],
+        "fixed": [
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          22,
+          26,
+          71,
+          143
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-77"
+      ],
+      "advisory": "GHSA-4p62-hqp5-g644",
+      "aliases": [
+        "CVE-2026-47708",
+        "PYSEC-2026-544"
+      ],
+      "published": "2026-06-04T21:00:42Z",
+      "summary": "MCP-for-Stata: Command injection via log_file_name parameter in Stata command wrapper",
+      "repo": "SepineTam/mcp-for-stata",
+      "commit": "e6f945941ae0c7cf5e74a428e0b3dc82b396382f",
+      "parent": "3553a42677855f99514392eaf3a90d56d27a2037",
+      "path": "src/stata_mcp/stata/stata_do/do.py",
+      "license": "AGPL-3.0",
+      "vulnerable": {
+        "sha256": "6eac754a0a7352d94bcfc3bfcdcb416cc672bdb90c7ab799000591fa670a8dd2",
+        "bytes": 15524,
+        "lines": 416,
+        "url": "https://raw.githubusercontent.com/SepineTam/mcp-for-stata/3553a42677855f99514392eaf3a90d56d27a2037/src/stata_mcp/stata/stata_do/do.py"
+      },
+      "fixed": {
+        "sha256": "0e59e31a6f963e993572ef8a418db2b75499db737c7e08bba9c376077c2d94de",
+        "bytes": 16238,
+        "lines": 429,
+        "url": "https://raw.githubusercontent.com/SepineTam/mcp-for-stata/e6f945941ae0c7cf5e74a428e0b3dc82b396382f/src/stata_mcp/stata/stata_do/do.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          82,
+          228,
+          363
+        ],
+        "fixed": [
+          12,
+          20,
+          21,
+          85,
+          86,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142,
+          143,
+          144,
+          241,
+          376
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "2-e3331b3b-jelmer-dulwich-dulwich-merge-drivers-py",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-78"
+      ],
+      "advisory": "GHSA-9277-mp7x-85jf",
+      "aliases": [
+        "CVE-2026-42563",
+        "PYSEC-2026-2464"
+      ],
+      "published": "2026-05-28T22:29:22Z",
+      "summary": "Dulwich Vulnerable to Command Injection via Merge Driver Path",
+      "repo": "jelmer/dulwich",
+      "commit": "e3331b3b3a122fc313460182f928f59723580b7b",
+      "parent": "957f0dec2f095d5c87ba12eec383f75ffd021350",
+      "path": "dulwich/merge_drivers.py",
+      "license": "NOASSERTION",
+      "vulnerable": {
+        "sha256": "acc9a60b338336be10a9f251c89de75a67ece038419159a1e732a59da46f5300",
+        "bytes": 7980,
+        "lines": 255,
+        "url": "https://raw.githubusercontent.com/jelmer/dulwich/957f0dec2f095d5c87ba12eec383f75ffd021350/dulwich/merge_drivers.py"
+      },
+      "fixed": {
+        "sha256": "1b0ca926517cc7f6d4e8e53ef71fdc0688ed011a75784e13d6db7a9bf714ffe0",
+        "bytes": 8593,
+        "lines": 270,
+        "url": "https://raw.githubusercontent.com/jelmer/dulwich/e3331b3b3a122fc313460182f928f59723580b7b/dulwich/merge_drivers.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          113,
+          115,
+          116,
+          117,
+          118,
+          120
+        ],
+        "fixed": [
+          32,
+          34,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          124,
+          126,
+          127,
+          128,
+          129,
+          131,
+          132,
+          133,
+          134,
+          135
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "3-49301dbd-koxudaxi-fastapi-code-generator-fastapi-code-gen",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "GHSA-p2mm-64f6-gmpp",
+      "aliases": [
+        "CVE-2026-63471"
+      ],
+      "published": "2026-11-09T19:48:08Z",
+      "summary": "fastapi-code-generator: Import-time RCE via route path -> unescaped @app.get('...') decorator",
+      "repo": "koxudaxi/fastapi-code-generator",
+      "commit": "49301dbdb82170d7f50877419d994b05cb1fa2bc",
+      "parent": "ec5b615dc1d8a9ce490340d6efd68d2ffd273d1a",
+      "path": "fastapi_code_generator/parser.py",
+      "license": "MIT",
+      "vulnerable": {
+        "sha256": "c711feeb5bfd2bd4baab134eb3db9f098dcde886be621d92ef115aa354125fa1",
+        "bytes": 37899,
+        "lines": 964,
+        "url": "https://raw.githubusercontent.com/koxudaxi/fastapi-code-generator/ec5b615dc1d8a9ce490340d6efd68d2ffd273d1a/fastapi_code_generator/parser.py"
+      },
+      "fixed": {
+        "sha256": "803fe728b1d52c91c4bb91e90a93728b8d536733fd9a673550f132693b06a8b3",
+        "bytes": 40148,
+        "lines": 1033,
+        "url": "https://raw.githubusercontent.com/koxudaxi/fastapi-code-generator/49301dbdb82170d7f50877419d994b05cb1fa2bc/fastapi_code_generator/parser.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          291,
+          296,
+          303
+        ],
+        "fixed": [
+          113,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119,
+          120,
+          121,
+          122,
+          123,
+          124,
+          125,
+          126,
+          127,
+          128,
+          129,
+          130,
+          131,
+          132,
+          133,
+          134,
+          160,
+          161,
+          177,
+          178,
+          179,
+          180,
+          181,
+          182,
+          183,
+          184,
+          185,
+          186,
+          187,
+          188,
+          189,
+          190,
+          191,
+          192,
+          193,
+          194,
+          195,
+          196,
+          197,
+          198,
+          199,
+          200,
+          201,
+          202,
+          264,
+          265,
+          266,
+          267,
+          268,
+          269,
+          270,
+          271,
+          272,
+          273,
+          274,
+          275,
+          353,
+          358,
+          359,
+          360,
+          361,
+          362,
+          363,
+          364,
+          371,
+          372
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "3-e443f112-masci-banks-src-banks-extensions-completion-py",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "GHSA-64vx-6h2c-rjh7",
+      "aliases": [
+        "CVE-2026-61536"
+      ],
+      "published": "2026-11-05T17:51:02Z",
+      "summary": "Banks: Unsafe importlib.import_module of attacker-controlled Tool.import_path in CompletionExtension allows RCE",
+      "repo": "masci/banks",
+      "commit": "e443f112b80a20ac24438afe4eb8f8a746a8396d",
+      "parent": "3c9d09ddccf20dc020853c9a68306d373a31bbab",
+      "path": "src/banks/extensions/completion.py",
+      "license": "MIT",
+      "vulnerable": {
+        "sha256": "a7a35dcc0e643ae599d0121c1901fce898b86783c5cf4fa1fc6d9c1e029d62fc",
+        "bytes": 7861,
+        "lines": 203,
+        "url": "https://raw.githubusercontent.com/masci/banks/3c9d09ddccf20dc020853c9a68306d373a31bbab/src/banks/extensions/completion.py"
+      },
+      "fixed": {
+        "sha256": "5225527c658edc512559e2bf931b46bc623343f933be16cb9868bbbee365cae5",
+        "bytes": 8303,
+        "lines": 211,
+        "url": "https://raw.githubusercontent.com/masci/banks/e443f112b80a20ac24438afe4eb8f8a746a8396d/src/banks/extensions/completion.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          4,
+          6,
+          90,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          112,
+          152
+        ],
+        "fixed": [
+          5,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          97,
+          99,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          120,
+          160
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "3-a732443e-mlflow-mlflow-mlflow-genai-scorers-base-py",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "GHSA-26p8-2jq9-3vq9",
+      "aliases": [
+        "BIT-mlflow-2026-116692",
+        "CVE-2026-116692"
+      ],
+      "published": "2026-10-27T21:26:32Z",
+      "summary": "MLflow vulnerable to remote code execution on unauthenticated servers via third-party scorer deserialization importing caller-placed artifact modules",
+      "repo": "mlflow/mlflow",
+      "commit": "a732443e695c3c677680c54320efc394c81654ab",
+      "parent": "395db9deef3d7487511eed8df85f77aedd799de1",
+      "path": "mlflow/genai/scorers/base.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "d9ab93a2cd7464b30018d36f0225a3d6b5a4ed67c78f5a31ca9674ab31fd9088",
+        "bytes": 78513,
+        "lines": 1833,
+        "url": "https://raw.githubusercontent.com/mlflow/mlflow/395db9deef3d7487511eed8df85f77aedd799de1/mlflow/genai/scorers/base.py"
+      },
+      "fixed": {
+        "sha256": "5b8ff8b295098e8b86d84bae69317a5fab5164d1932d325fa63a1826985e3b76",
+        "bytes": 80024,
+        "lines": 1853,
+        "url": "https://raw.githubusercontent.com/mlflow/mlflow/a732443e695c3c677680c54320efc394c81654ab/mlflow/genai/scorers/base.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          579,
+          580,
+          581,
+          582
+        ],
+        "fixed": [
+          579,
+          580,
+          581,
+          582,
+          592,
+          593,
+          594,
+          595,
+          596,
+          597,
+          598,
+          599,
+          600,
+          601,
+          602,
+          603,
+          604,
+          605,
+          606,
+          620,
+          621,
+          622,
+          623,
+          624
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "3-cbf67552-agno-agi-agno-libs-agno-agno-models-base-py",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-95"
+      ],
+      "advisory": "GHSA-m4w4-3r8h-jw98",
+      "aliases": [
+        "CVE-2026-35002",
+        "GHSA-77rh-m34w-rv36",
+        "PYSEC-2026-256"
+      ],
+      "published": "2026-10-27T13:30:41Z",
+      "summary": "Agno: Arbitrary code execution via `eval()` on `field_type` in `FunctionCall`",
+      "repo": "agno-agi/agno",
+      "commit": "cbf675521d4d2281925a051784a3b94172e56416",
+      "parent": "ea35f13518be03ef38a41a64665fdc270b9d12d3",
+      "path": "libs/agno/agno/models/base.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "c40d76a70e763fe06eeb1a9ec24f466fdc460afe807ec677a1b6a5167625e885",
+        "bytes": 123005,
+        "lines": 2644,
+        "url": "https://raw.githubusercontent.com/agno-agi/agno/ea35f13518be03ef38a41a64665fdc270b9d12d3/libs/agno/agno/models/base.py"
+      },
+      "fixed": {
+        "sha256": "9e8c3b055be6e7130a04d93ccac42d547964abbbf81f8c4515f00bf34c92afc2",
+        "bytes": 123713,
+        "lines": 2664,
+        "url": "https://raw.githubusercontent.com/agno-agi/agno/cbf675521d4d2281925a051784a3b94172e56416/libs/agno/agno/models/base.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          2033,
+          2034,
+          2035,
+          2036,
+          2188,
+          2189,
+          2190,
+          2191
+        ],
+        "fixed": [
+          2033,
+          2034,
+          2035,
+          2036,
+          2037,
+          2038,
+          2039,
+          2040,
+          2041,
+          2042,
+          2043,
+          2044,
+          2045,
+          2046,
+          2198,
+          2199,
+          2200,
+          2201,
+          2202,
+          2203,
+          2204,
+          2205,
+          2206,
+          2207,
+          2208,
+          2209,
+          2210,
+          2211
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "3-57073552-vllm-project-vllm-vllm-models-deepseek-v32-commo",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "GHSA-f623-hjm8-5wg5",
+      "aliases": [],
+      "published": "2026-10-21T03:32:16Z",
+      "summary": "Duplicate Advisory: vLLM: Request-controlled mm_processor_kwargs.code_revision allows remote code execution",
+      "repo": "vllm-project/vllm",
+      "commit": "570735520942b6428ae98f1eb442c6d88adae55e",
+      "parent": "c92b29a1d40644da710209f862b1be0ebd5c2e74",
+      "path": "vllm/models/deepseek_v32/common/kernels.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "0b520b15dc82c026b05f73ac8dba713549dcea6fa400f945543595c5038228ed",
+        "bytes": 37515,
+        "lines": 1030,
+        "url": "https://raw.githubusercontent.com/vllm-project/vllm/c92b29a1d40644da710209f862b1be0ebd5c2e74/vllm/models/deepseek_v32/common/kernels.py"
+      },
+      "fixed": {
+        "sha256": "4bfe6037ee54f4ee0f7e8c8963dd6b2aaaface8cf6c0badf03ca7aa490edefe1",
+        "bytes": 37625,
+        "lines": 1034,
+        "url": "https://raw.githubusercontent.com/vllm-project/vllm/570735520942b6428ae98f1eb442c6d88adae55e/vllm/models/deepseek_v32/common/kernels.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          245
+        ],
+        "fixed": [
+          143,
+          246,
+          483,
+          508,
+          576
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "3-1c99af47-openapi-generators-openapi-python-client-end-to-",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "GHSA-5293-mq8x-g3xj",
+      "aliases": [
+        "CVE-2026-105801",
+        "PYSEC-2026-4245"
+      ],
+      "published": "2026-10-06T15:32:53Z",
+      "summary": "openapi-python-client: Malicious OpenAPI Documents can cause Arbitrary Code Generation",
+      "repo": "openapi-generators/openapi-python-client",
+      "commit": "1c99af478892e5bbe6583b92acba431c9dec9186",
+      "parent": "ee9a8c435b92e7425a0b68be2d42bae977bf7526",
+      "path": "end_to_end_tests/functional_tests/helpers.py",
+      "license": "MIT",
+      "vulnerable": {
+        "sha256": "ca23cc24abf4dc9b4c91aceab750a485fc2130a0b6186e722479674bc900618d",
+        "bytes": 4584,
+        "lines": 135,
+        "url": "https://raw.githubusercontent.com/openapi-generators/openapi-python-client/ee9a8c435b92e7425a0b68be2d42bae977bf7526/end_to_end_tests/functional_tests/helpers.py"
+      },
+      "fixed": {
+        "sha256": "508ac79b360ad893a353139f5790f187c2d04bf331d0e654f8609767414d2ca5",
+        "bytes": 4789,
+        "lines": 146,
+        "url": "https://raw.githubusercontent.com/openapi-generators/openapi-python-client/1c99af478892e5bbe6583b92acba431c9dec9186/end_to_end_tests/functional_tests/helpers.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          1,
+          4,
+          7,
+          12,
+          13,
+          14,
+          22,
+          53,
+          81,
+          84,
+          108,
+          114,
+          130,
+          131
+        ],
+        "fixed": [
+          2,
+          5,
+          7,
+          12,
+          13,
+          14,
+          21,
+          22,
+          23,
+          24,
+          26,
+          27,
+          28,
+          59,
+          60,
+          88,
+          91,
+          97,
+          98,
+          117,
+          118,
+          119,
+          125,
+          141,
+          142
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "3-2754c84a-langflow-ai-langflow-src-lfx-src-lfx-components-",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94",
+        "CWE-95"
+      ],
+      "advisory": "GHSA-8qpj-27x8-pwpq",
+      "aliases": [
+        "CVE-2026-10561",
+        "PYSEC-2026-4231"
+      ],
+      "published": "2026-10-06T13:38:28Z",
+      "summary": "Langflow: PythonREPLComponent executes unsandboxed Python code, enabling authenticated RCE and privilege escalation",
+      "repo": "langflow-ai/langflow",
+      "commit": "2754c84aad1306f463db1c3bbb3e8ffbe85da77d",
+      "parent": "11a18f78346d15f4cc269fa4558ee33b99f54368",
+      "path": "src/lfx/src/lfx/components/tools/python_repl.py",
+      "license": "MIT",
+      "vulnerable": {
+        "sha256": "b15f1d388e03eb4adb9e98a950f6ddbb8643160106e5d43eef2a715a8fcf2ebe",
+        "bytes": 4204,
+        "lines": 107,
+        "url": "https://raw.githubusercontent.com/langflow-ai/langflow/11a18f78346d15f4cc269fa4558ee33b99f54368/src/lfx/src/lfx/components/tools/python_repl.py"
+      },
+      "fixed": {
+        "sha256": "8e9f47f2b23fe500fd3e76ffdadce0837732b98eae59e4479989f6d1cdac8b97",
+        "bytes": 4407,
+        "lines": 110,
+        "url": "https://raw.githubusercontent.com/langflow-ai/langflow/2754c84aad1306f463db1c3bbb3e8ffbe85da77d/src/lfx/src/lfx/components/tools/python_repl.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          12
+        ],
+        "fixed": [
+          12,
+          81,
+          82,
+          83
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "3-86438783-fsspec-filesystem-spec-fsspec-asyn-py",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "GHSA-27vj-qcqg-25rc",
+      "aliases": [
+        "CVE-2026-104851",
+        "PYSEC-2026-4217"
+      ],
+      "published": "2026-10-05T22:53:22Z",
+      "summary": "fsspec: Server-Side Template Injection in ReferenceFileSystem leads to Remote Code Execution",
+      "repo": "fsspec/filesystem_spec",
+      "commit": "86438783f93b1398ef245b92f0e6063b445b611c",
+      "parent": "a1c16ab3f07f354aa371c38f7b1b07ea7fd4c5c8",
+      "path": "fsspec/asyn.py",
+      "license": "BSD-3-Clause",
+      "vulnerable": {
+        "sha256": "755657bdc081d0867a3c21b4fad83d86a441cd831e12fca3caa10870c1e83ad6",
+        "bytes": 37697,
+        "lines": 1131,
+        "url": "https://raw.githubusercontent.com/fsspec/filesystem_spec/a1c16ab3f07f354aa371c38f7b1b07ea7fd4c5c8/fsspec/asyn.py"
+      },
+      "fixed": {
+        "sha256": "36ed8d80492b6e354a6d49c53f29f2a367e5d523696661173cc177b0f971f96a",
+        "bytes": 37721,
+        "lines": 1131,
+        "url": "https://raw.githubusercontent.com/fsspec/filesystem_spec/86438783f93b1398ef245b92f0e6063b445b611c/fsspec/asyn.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          239,
+          240
+        ],
+        "fixed": [
+          239,
+          240
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "3-c7cf4d13-gitpython-developers-gitpython-git-repo-base-py",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "GHSA-239g-whfq-7xj9",
+      "aliases": [
+        "CVE-2026-87817",
+        "PYSEC-2026-3982"
+      ],
+      "published": "2026-09-30T23:27:59Z",
+      "summary": "GitPython: Repository content can impersonate the git directory, leading to arbitrary code execution",
+      "repo": "gitpython-developers/GitPython",
+      "commit": "c7cf4d13b1ed0a2e70f2a1f3c6b4fc6c2652cf0b",
+      "parent": "d160fb4124a56bd463a542a7bbff623354fb3397",
+      "path": "git/repo/base.py",
+      "license": "BSD-3-Clause",
+      "vulnerable": {
+        "sha256": "dfbc7fc11937556cbde3655f3f4e26d046449656346f820c0f68a52491188ff6",
+        "bytes": 66203,
+        "lines": 1791,
+        "url": "https://raw.githubusercontent.com/gitpython-developers/GitPython/d160fb4124a56bd463a542a7bbff623354fb3397/git/repo/base.py"
+      },
+      "fixed": {
+        "sha256": "006528f110ad9235a80cbf299c58800f8682fd804a4c901da8ace91cd9b57e3f",
+        "bytes": 67336,
+        "lines": 1804,
+        "url": "https://raw.githubusercontent.com/gitpython-developers/GitPython/c7cf4d13b1ed0a2e70f2a1f3c6b4fc6c2652cf0b/git/repo/base.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          48,
+          271,
+          293,
+          294,
+          300,
+          301,
+          302,
+          303,
+          304,
+          305,
+          306,
+          307,
+          308,
+          309,
+          310,
+          311,
+          312,
+          313,
+          315,
+          316,
+          318,
+          320,
+          322,
+          323,
+          343,
+          344,
+          345,
+          346,
+          347,
+          348,
+          349,
+          350,
+          351,
+          352,
+          353,
+          354,
+          355,
+          356,
+          357,
+          358,
+          376,
+          377,
+          378,
+          379,
+          380,
+          381,
+          392,
+          993,
+          1014
+        ],
+        "fixed": [
+          236,
+          237,
+          238,
+          239,
+          274,
+          275,
+          276,
+          277,
+          278,
+          300,
+          301,
+          302,
+          308,
+          309,
+          310,
+          311,
+          312,
+          313,
+          314,
+          315,
+          316,
+          317,
+          318,
+          319,
+          320,
+          321,
+          322,
+          323,
+          325,
+          326,
+          327,
+          328,
+          329,
+          330,
+          331,
+          332,
+          333,
+          334,
+          336,
+          337,
+          339,
+          340,
+          361,
+          372,
+          373,
+          374,
+          375,
+          376,
+          377,
+          378,
+          379,
+          380,
+          381,
+          397,
+          398,
+          399,
+          400,
+          401,
+          402,
+          405,
+          1006,
+          1027
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "3-0f82d19b-oscal-compass-compliance-trestle-trestle-core-do",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "GHSA-mr95-65j8-9mxp",
+      "aliases": [
+        "CVE-2026-57170",
+        "PYSEC-2026-4029"
+      ],
+      "published": "2026-09-24T19:50:27Z",
+      "summary": "Trestle SSTI in Jinja2 include tags allows arbitrary code execution (Incomplete fix of CVE-2026-46439)",
+      "repo": "oscal-compass/compliance-trestle",
+      "commit": "0f82d19bd42f9cc0f1b3acd7fc3f6dafe3b6ae10",
+      "parent": "908b0d6a89f66fe6f7e2b050ed53fe1da4c8ade1",
+      "path": "trestle/core/docs_control_writer.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "3db2035f3e811d133c448e377b21410476082d3d29403a3718327d6745cd32d7",
+        "bytes": 11521,
+        "lines": 255,
+        "url": "https://raw.githubusercontent.com/oscal-compass/compliance-trestle/908b0d6a89f66fe6f7e2b050ed53fe1da4c8ade1/trestle/core/docs_control_writer.py"
+      },
+      "fixed": {
+        "sha256": "935d9844d4bde8826441b06829b25d9e15bc762d4348b4fa8fce4dfea76a89e1",
+        "bytes": 12392,
+        "lines": 278,
+        "url": "https://raw.githubusercontent.com/oscal-compass/compliance-trestle/0f82d19bd42f9cc0f1b3acd7fc3f6dafe3b6ae10/trestle/core/docs_control_writer.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          197,
+          226
+        ],
+        "fixed": [
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          218,
+          219,
+          248,
+          249
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "3-b0417334-sooperset-mcp-atlassian-src-mcp-atlassian-conflu",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "GHSA-6vmq-24h2-pj7j",
+      "aliases": [
+        "CVE-2026-77271",
+        "PYSEC-2026-4087"
+      ],
+      "published": "2026-09-22T20:36:20Z",
+      "summary": "MCP Atlassian: Incomplete path traversal fix allows intra-CWD module overwrite and RCE (bypass of GHSA-xjgw-4wvw-rgm4)",
+      "repo": "sooperset/mcp-atlassian",
+      "commit": "b041733473f95119dd539542a43c280737a8e460",
+      "parent": "4067d1db4097755cc6add87f95fe3f0746c98c0b",
+      "path": "src/mcp_atlassian/confluence/attachments.py",
+      "license": "MIT",
+      "vulnerable": {
+        "sha256": "c3aa1c200e83f33c284c94c0bfc9e5eec3dd893f7b719e1a35d64d2a7961d08c",
+        "bytes": 30305,
+        "lines": 821,
+        "url": "https://raw.githubusercontent.com/sooperset/mcp-atlassian/4067d1db4097755cc6add87f95fe3f0746c98c0b/src/mcp_atlassian/confluence/attachments.py"
+      },
+      "fixed": {
+        "sha256": "0f32292c7cd19f7075420ee7c0bbe3b7af6c6d682aa70e63a6d936ce1138ae03",
+        "bytes": 30435,
+        "lines": 822,
+        "url": "https://raw.githubusercontent.com/sooperset/mcp-atlassian/b041733473f95119dd539542a43c280737a8e460/src/mcp_atlassian/confluence/attachments.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          152,
+          153,
+          154
+        ],
+        "fixed": [
+          152,
+          153,
+          154,
+          155
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "3-a24d65e9-senaite-senaite-core-src-bika-lims-jsonapi-init-",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-95"
+      ],
+      "advisory": "GHSA-jrw6-7x4q-w25j",
+      "aliases": [
+        "CVE-2026-54569",
+        "PYSEC-2026-3919"
+      ],
+      "published": "2026-08-26T15:28:47Z",
+      "summary": "senaite.core Vulnerable to Eval Injection and Missing Authorization",
+      "repo": "senaite/senaite.core",
+      "commit": "a24d65e99a17ac43c5374ed9f0a60d0fe60d2f74",
+      "parent": "3195f890fe591c0e962294edc013f77826209c5c",
+      "path": "src/bika/lims/jsonapi/__init__.py",
+      "license": "GPL-2.0",
+      "vulnerable": {
+        "sha256": "1fdaef57dde6c3e54aab05b15f8cd3a0b79279b4824abb0bee360a5078faf731",
+        "bytes": 8570,
+        "lines": 253,
+        "url": "https://raw.githubusercontent.com/senaite/senaite.core/3195f890fe591c0e962294edc013f77826209c5c/src/bika/lims/jsonapi/__init__.py"
+      },
+      "fixed": {
+        "sha256": "26c44888c2a017cec5500797031802bdf0f9d997f5421cb81413e8b1906c4e77",
+        "bytes": 8655,
+        "lines": 254,
+        "url": "https://raw.githubusercontent.com/senaite/senaite.core/a24d65e99a17ac43c5374ed9f0a60d0fe60d2f74/src/bika/lims/jsonapi/__init__.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          240
+        ],
+        "fixed": [
+          24,
+          241
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "3-4d310046-ibm-mcp-context-forge-mcpgateway-config-py",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "GHSA-vwf3-4xxj-qg6h",
+      "aliases": [],
+      "published": "2026-08-25T17:42:11Z",
+      "summary": "mcp-contextforge-gateway has Server-Side Template Injection (SSTI) leading to Remote Code Execution in `PromptService._render_template` via unsandboxed Jinja2 Environment",
+      "repo": "IBM/mcp-context-forge",
+      "commit": "4d31004661858a2e99055b3c0c9f14218b8f7120",
+      "parent": "0f8e0ad679f1fff685f486e17f642ac863c8ca9e",
+      "path": "mcpgateway/config.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "abeec11b0c8d9589f8955565ee51df4ad560894ffd2d31b1e2d5672b26f9b1aa",
+        "bytes": 145859,
+        "lines": 2859,
+        "url": "https://raw.githubusercontent.com/IBM/mcp-context-forge/0f8e0ad679f1fff685f486e17f642ac863c8ca9e/mcpgateway/config.py"
+      },
+      "fixed": {
+        "sha256": "de4338660649243fa8411467c45999ec1861ee06bc166bb70df9753b2ad56b6d",
+        "bytes": 149879,
+        "lines": 2932,
+        "url": "https://raw.githubusercontent.com/IBM/mcp-context-forge/4d31004661858a2e99055b3c0c9f14218b8f7120/mcpgateway/config.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          93
+        ],
+        "fixed": [
+          1738,
+          1756,
+          1757,
+          1758,
+          1759,
+          1760,
+          1761,
+          1762,
+          1763,
+          1764,
+          1765,
+          1766,
+          1767,
+          1768,
+          1769,
+          1770,
+          1771,
+          1772,
+          1773,
+          1774,
+          1775,
+          1776,
+          1777,
+          1778,
+          1779,
+          1780,
+          1781,
+          1782,
+          1783,
+          1784,
+          1785,
+          1786,
+          1787,
+          1788,
+          1789,
+          1790,
+          1791,
+          1792,
+          1793,
+          1794,
+          1795,
+          1796,
+          1797,
+          1798,
+          1799,
+          1800,
+          1801,
+          1802,
+          1803,
+          1804,
+          1805,
+          1806,
+          1807,
+          1808,
+          1809,
+          1810,
+          1811,
+          1812,
+          1813,
+          1814,
+          1815,
+          1816,
+          1817,
+          1818,
+          1819,
+          1820,
+          1821,
+          1822,
+          1823,
+          1824,
+          1825,
+          1826,
+          1827,
+          1828
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "GHSA-q27q-98j4-9pfv",
+      "aliases": [
+        "CVE-2026-55585",
+        "PYSEC-2026-3914"
+      ],
+      "published": "2026-08-25T16:25:19Z",
+      "summary": "qwed Vulnerable to Authenticated Remote Code Execution via Unsafe SymPy `parse_expr()`",
+      "repo": "QWED-AI/qwed-verification",
+      "commit": "6066b68c0c4f4cc2c3771824822aaa864d082ef8",
+      "parent": "06801f68cbf9c9b5e54cc17f2a61cb2792da7a26",
+      "path": "src/qwed_new/api/main.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "bff26eca2c749dbd6bbc20cfd912ef077bd2ab3c62d87b9caea5f6f989a463df",
+        "bytes": 51471,
+        "lines": 1555,
+        "url": "https://raw.githubusercontent.com/QWED-AI/qwed-verification/06801f68cbf9c9b5e54cc17f2a61cb2792da7a26/src/qwed_new/api/main.py"
+      },
+      "fixed": {
+        "sha256": "7632a218b3ce20eb50ebf76e3f9d0110a9152f9a38bad9f47b752294fe7a505d",
+        "bytes": 51490,
+        "lines": 1555,
+        "url": "https://raw.githubusercontent.com/QWED-AI/qwed-verification/6066b68c0c4f4cc2c3771824822aaa864d082ef8/src/qwed_new/api/main.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          460,
+          475,
+          476,
+          504
+        ],
+        "fixed": [
+          460,
+          475,
+          476,
+          504
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "3-1b3d220f-xorbitsai-inference-xinference-model-llm-tool-pa",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-95"
+      ],
+      "advisory": "GHSA-x2rj-828p-hx9m",
+      "aliases": [
+        "CVE-2026-61539",
+        "PYSEC-2026-3946"
+      ],
+      "published": "2026-08-21T20:56:37Z",
+      "summary": "Xinference vulnerable to remote code execution via unsafe `eval()` in Llama3 tool-call parsing",
+      "repo": "xorbitsai/inference",
+      "commit": "1b3d220f342ce68d34cec4586d9409d457dadc42",
+      "parent": "4cefcaa1e63d7e29d26bcd4be96cb267da113871",
+      "path": "xinference/model/llm/tool_parsers/llama3_tool_parser.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "bc10f7f546f685ad025d108eb46bbdee2f1e37267fd9c0d2853df2ab12bc5b9a",
+        "bytes": 2787,
+        "lines": 78,
+        "url": "https://raw.githubusercontent.com/xorbitsai/inference/4cefcaa1e63d7e29d26bcd4be96cb267da113871/xinference/model/llm/tool_parsers/llama3_tool_parser.py"
+      },
+      "fixed": {
+        "sha256": "4e09cd7602e0e8186c47b92f1562a97b44a3a9325fab718ec64cf5c2f5ea2d6a",
+        "bytes": 3416,
+        "lines": 91,
+        "url": "https://raw.githubusercontent.com/xorbitsai/inference/1b3d220f342ce68d34cec4586d9409d457dadc42/xinference/model/llm/tool_parsers/llama3_tool_parser.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          32,
+          33,
+          46,
+          48
+        ],
+        "fixed": [
+          1,
+          2,
+          34,
+          35,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          61
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "4-f7819aa3-hkuds-lightrag-lightrag-api-utils-api-py",
+      "vuln_type": "硬编码凭证",
+      "cwe": [
+        "CWE-798"
+      ],
+      "advisory": "GHSA-f4vv-55c2-5789",
+      "aliases": [
+        "CVE-2026-61740",
+        "PYSEC-2026-3475"
+      ],
+      "published": "2026-07-20T21:46:37Z",
+      "summary": "LightRAG is Vulnerable to Authentication Bypass: hardcoded DEFAULT_TOKEN_SECRET and public /auth-status defeat LIGHTRAG_API_KEY protection",
+      "repo": "HKUDS/LightRAG",
+      "commit": "f7819aa3a49a9d8d92eed8251d82d6ebcafa8cba",
+      "parent": "4e1f95269b32cd803cb96e0acc24d922aa6b6932",
+      "path": "lightrag/api/utils_api.py",
+      "license": "MIT",
+      "vulnerable": {
+        "sha256": "a18eb226abe219d4e01606fd320348238d4c3c6e9d1ea148e0b193c260782812",
+        "bytes": 18859,
+        "lines": 432,
+        "url": "https://raw.githubusercontent.com/HKUDS/LightRAG/4e1f95269b32cd803cb96e0acc24d922aa6b6932/lightrag/api/utils_api.py"
+      },
+      "fixed": {
+        "sha256": "40874841059f90526c2d287512e2695a1e94d3703efbb7188f6a6a2473dfd38a",
+        "bytes": 19838,
+        "lines": 443,
+        "url": "https://raw.githubusercontent.com/HKUDS/LightRAG/f7819aa3a49a9d8d92eed8251d82d6ebcafa8cba/lightrag/api/utils_api.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          214,
+          217,
+          218,
+          219,
+          220,
+          221,
+          222,
+          223,
+          224,
+          225
+        ],
+        "fixed": [
+          214,
+          215,
+          216,
+          217,
+          218,
+          219,
+          220,
+          221,
+          222,
+          224,
+          225,
+          226,
+          227,
+          228,
+          229,
+          231,
+          232,
+          233,
+          234,
+          235,
+          236
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "4-dfee0da0-gradio-app-gradio-gradio-oauth-py",
+      "vuln_type": "硬编码凭证",
+      "cwe": [
+        "CWE-798"
+      ],
+      "advisory": "GHSA-h3h8-3v2v-rg7m",
+      "aliases": [
+        "CVE-2026-27167",
+        "PYSEC-2026-63"
+      ],
+      "published": "2026-03-01T01:00:33Z",
+      "summary": "Gradio: Mocked OAuth Login Exposes Server Credentials and Uses Hardcoded Session Secret",
+      "repo": "gradio-app/gradio",
+      "commit": "dfee0da06d0aa94b3c2684131e7898d5d5c1911e",
+      "parent": "b01c95a58be8e18bb4ddef7f2ee238a7774e5be9",
+      "path": "gradio/oauth.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "3492320c4759929e4f627e4f2ef4f4b75cc8eea9b3e13c94e4cecfa002a5b5df",
+        "bytes": 14272,
+        "lines": 347,
+        "url": "https://raw.githubusercontent.com/gradio-app/gradio/b01c95a58be8e18bb4ddef7f2ee238a7774e5be9/gradio/oauth.py"
+      },
+      "fixed": {
+        "sha256": "775448cd9f85d77dccccef79195adb90e1e8611bc5937a4d3f5632b2640828f0",
+        "bytes": 14594,
+        "lines": 354,
+        "url": "https://raw.githubusercontent.com/gradio-app/gradio/dfee0da06d0aa94b3c2684131e7898d5d5c1911e/gradio/oauth.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          223,
+          326
+        ],
+        "fixed": [
+          223,
+          224,
+          225,
+          226,
+          227,
+          228,
+          229,
+          230,
+          333
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys",
+      "vuln_type": "硬编码凭证",
+      "cwe": [
+        "CWE-321"
+      ],
+      "advisory": "GHSA-gc24-px2r-5qmf",
+      "aliases": [
+        "CVE-2026-25505"
+      ],
+      "published": "2026-02-02T21:21:14Z",
+      "summary": "Bambuddy Uses Hardcoded Secret Key + Many API Endpoints do not Require Authentication",
+      "repo": "maziggy/bambuddy",
+      "commit": "a82f9278d2d587b7042a0858aab79fd8b6e3add9",
+      "parent": "572dbf393ee5528cdc02f339306053744df8b1b3",
+      "path": "backend/app/api/routes/api_keys.py",
+      "license": "AGPL-3.0",
+      "vulnerable": {
+        "sha256": "f850b5e4e78698484e0318ec3e5d1a9b043e77f72e0a612caf5275a65cef420f",
+        "bytes": 4080,
+        "lines": 138,
+        "url": "https://raw.githubusercontent.com/maziggy/bambuddy/572dbf393ee5528cdc02f339306053744df8b1b3/backend/app/api/routes/api_keys.py"
+      },
+      "fixed": {
+        "sha256": "6ac5d74428df7e4e9f11f0b3e35d0eb72ef7c96329791c2723907d602d7a0832",
+        "bytes": 4613,
+        "lines": 147,
+        "url": "https://raw.githubusercontent.com/maziggy/bambuddy/a82f9278d2d587b7042a0858aab79fd8b6e3add9/backend/app/api/routes/api_keys.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          7,
+          23
+        ],
+        "fixed": [
+          7,
+          9,
+          11,
+          25,
+          26,
+          27,
+          28,
+          38,
+          83,
+          100,
+          135
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "4-44660d18-arcadeai-arcade-mcp-libs-arcade-mcp-server-arcad",
+      "vuln_type": "硬编码凭证",
+      "cwe": [
+        "CWE-321"
+      ],
+      "advisory": "GHSA-g2jx-37x6-6438",
+      "aliases": [
+        "CVE-2025-66454",
+        "PYSEC-2026-1192"
+      ],
+      "published": "2025-12-02T17:55:44Z",
+      "summary": "arcade-mcp-server Has Default Hardcoded Worker Secret That Allows Full Unauthorized Access to All HTTP MCP Worker Endpoints",
+      "repo": "ArcadeAI/arcade-mcp",
+      "commit": "44660d18ceb220600401303df860a31ca766c817",
+      "parent": "a921b76ce963cb11eba5cf6415566b09692d9c95",
+      "path": "libs/arcade-mcp-server/arcade_mcp_server/settings.py",
+      "license": "MIT",
+      "vulnerable": {
+        "sha256": "7817609def474efe936622e29e5e9e5dd135cbe441a56b1287bde7c5d6e71e5d",
+        "bytes": 6800,
+        "lines": 253,
+        "url": "https://raw.githubusercontent.com/ArcadeAI/arcade-mcp/a921b76ce963cb11eba5cf6415566b09692d9c95/libs/arcade-mcp-server/arcade_mcp_server/settings.py"
+      },
+      "fixed": {
+        "sha256": "dc92216e842f2031844b1f50c3cec7b7070092a0737be424278704fbdfa5da51",
+        "bytes": 6855,
+        "lines": 253,
+        "url": "https://raw.githubusercontent.com/ArcadeAI/arcade-mcp/44660d18ceb220600401303df860a31ca766c817/libs/arcade-mcp-server/arcade_mcp_server/settings.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          145,
+          146
+        ],
+        "fixed": [
+          145,
+          146
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "4-d03e9fb9-astrbotdevs-astrbot-astrbot-core-init-py",
+      "vuln_type": "硬编码凭证",
+      "cwe": [
+        "CWE-321",
+        "CWE-798"
+      ],
+      "advisory": "GHSA-4m32-cjv7-f425",
+      "aliases": [
+        "CVE-2025-55449",
+        "PYSEC-2026-285"
+      ],
+      "published": "2025-11-14T21:52:23Z",
+      "summary": "AstrBot is vulnerable to RCE with hard-coded JWT signing keys",
+      "repo": "AstrBotDevs/AstrBot",
+      "commit": "d03e9fb90a0921a1bd10cf480bdacc9aaa246472",
+      "parent": "289214e85c78408aa36bad8e071766b6b56175bb",
+      "path": "astrbot/core/__init__.py",
+      "license": "AGPL-3.0",
+      "vulnerable": {
+        "sha256": "8a6ec3dfba43de389e562b3bb549a53b45837eb572e6e41e69862836b9e0d6bf",
+        "bytes": 1377,
+        "lines": 35,
+        "url": "https://raw.githubusercontent.com/AstrBotDevs/AstrBot/289214e85c78408aa36bad8e071766b6b56175bb/astrbot/core/__init__.py"
+      },
+      "fixed": {
+        "sha256": "3f11ece4b2c1b5a44d08663ed8ee3267bf73cf095a66c61529b2a0eca7d5fa37",
+        "bytes": 1305,
+        "lines": 33,
+        "url": "https://raw.githubusercontent.com/AstrBotDevs/AstrBot/d03e9fb90a0921a1bd10cf480bdacc9aaa246472/astrbot/core/__init__.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          16,
+          34
+        ],
+        "fixed": []
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "4-32bd6fb4-man-group-dtale-dtale-app-py",
+      "vuln_type": "硬编码凭证",
+      "cwe": [
+        "CWE-798"
+      ],
+      "advisory": "GHSA-v9q6-fm48-rx74",
+      "aliases": [
+        "CVE-2024-3408",
+        "PYSEC-2024-117"
+      ],
+      "published": "2024-06-06T21:30:37Z",
+      "summary": "Authentication bypass in dtale",
+      "repo": "man-group/dtale",
+      "commit": "32bd6fb4a63de779ff1e51823a456865ea3cbd13",
+      "parent": "81578f4a256eef0bc9bde8bf1ca703d1e8d325de",
+      "path": "dtale/app.py",
+      "license": "LGPL-2.1",
+      "vulnerable": {
+        "sha256": "c30afb2bc0df454cdadac10e4bf823fd6e56009876d4943d7f56fa6a38a8a318",
+        "bytes": 38389,
+        "lines": 1041,
+        "url": "https://raw.githubusercontent.com/man-group/dtale/81578f4a256eef0bc9bde8bf1ca703d1e8d325de/dtale/app.py"
+      },
+      "fixed": {
+        "sha256": "a51197a10a817ba59a1a9460c7bcf6355433bf9c538e7257e986d3163fee8ba3",
+        "bytes": 38657,
+        "lines": 1051,
+        "url": "https://raw.githubusercontent.com/man-group/dtale/32bd6fb4a63de779ff1e51823a456865ea3cbd13/dtale/app.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          323
+        ],
+        "fixed": [
+          7,
+          11,
+          297,
+          298,
+          299,
+          300,
+          301,
+          302,
+          303,
+          304,
+          333
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "4-e4bffeb9-adaptivescale-lxdui-app-metadata-py",
+      "vuln_type": "硬编码凭证",
+      "cwe": [
+        "CWE-798"
+      ],
+      "advisory": "GHSA-p4xh-4869-8vrg",
+      "aliases": [
+        "CVE-2021-40494",
+        "PYSEC-2021-342"
+      ],
+      "published": "2022-05-24T19:13:00Z",
+      "summary": "AdaptiveScale LXDUI Hardcoded JWT Secret Key",
+      "repo": "AdaptiveScale/lxdui",
+      "commit": "e4bffeb9d69a5700a642cb6424453d1894e50d84",
+      "parent": "5ef2bb4100dfc4781e3b775cb86465c39d64d38b",
+      "path": "app/__metadata__.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "feaa7a748a3e343b174609854577a603f5cf65c256feccad9911a22af8c0217e",
+        "bytes": 2029,
+        "lines": 74,
+        "url": "https://raw.githubusercontent.com/AdaptiveScale/lxdui/5ef2bb4100dfc4781e3b775cb86465c39d64d38b/app/__metadata__.py"
+      },
+      "fixed": {
+        "sha256": "a548c137dd5ff2adb02b5734d0308de9319ac8c4e89951a762b8ece97b14bd7d",
+        "bytes": 1984,
+        "lines": 73,
+        "url": "https://raw.githubusercontent.com/AdaptiveScale/lxdui/e4bffeb9d69a5700a642cb6424453d1894e50d84/app/__metadata__.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          31
+        ],
+        "fixed": []
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "4-34e10720-django-django-django-db-backends-oracle-creation",
+      "vuln_type": "硬编码凭证",
+      "cwe": [
+        "CWE-798"
+      ],
+      "advisory": "GHSA-mv8g-fhh6-6267",
+      "aliases": [
+        "CVE-2016-9013",
+        "PYSEC-2016-17"
+      ],
+      "published": "2022-05-17T00:27:18Z",
+      "summary": "Django user with hardcoded password created when running tests on Oracle",
+      "repo": "django/django",
+      "commit": "34e10720d81b8d407aa14d763b6a7fe8f13b4f2e",
+      "parent": "3f8fcfbf3cb5f79135ec868faedc10e496957819",
+      "path": "django/db/backends/oracle/creation.py",
+      "license": "BSD-3-Clause",
+      "vulnerable": {
+        "sha256": "e2d51f106b25b5c30a9cdf9afd3004902c3f04014d02f82b760d779ba0ea145f",
+        "bytes": 17256,
+        "lines": 359,
+        "url": "https://raw.githubusercontent.com/django/django/3f8fcfbf3cb5f79135ec868faedc10e496957819/django/db/backends/oracle/creation.py"
+      },
+      "fixed": {
+        "sha256": "ab5b08bdd37979d25664806ea3744e3f91f095a76a0fcb51405407bfffcdd866",
+        "bytes": 17813,
+        "lines": 367,
+        "url": "https://raw.githubusercontent.com/django/django/34e10720d81b8d407aa14d763b6a7fe8f13b4f2e/django/db/backends/oracle/creation.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          11,
+          226,
+          301,
+          318
+        ],
+        "fixed": [
+          7,
+          226,
+          227,
+          228,
+          229,
+          230,
+          305,
+          322,
+          323,
+          324,
+          325,
+          326
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "4-9706d125-web2py-web2py-gluon-globals-py",
+      "vuln_type": "硬编码凭证",
+      "cwe": [
+        "CWE-798"
+      ],
+      "advisory": "GHSA-q2rq-qgcf-m22w",
+      "aliases": [
+        "CVE-2016-3953",
+        "PYSEC-2026-570"
+      ],
+      "published": "2022-05-14T00:57:47Z",
+      "summary": "web2py remote code execution via hardcoded encryption key in session.connect function",
+      "repo": "web2py/web2py",
+      "commit": "9706d125b42481178d2b423de245f5d2faadbf40",
+      "parent": "7c299936e48136d14918c2736748ac1eac665722",
+      "path": "gluon/globals.py",
+      "license": "UNKNOWN",
+      "vulnerable": {
+        "sha256": "c45d846404cf69cbc0967d45eb8d139ab77448d830fd3a09c581c6d9197ba31f",
+        "bytes": 47594,
+        "lines": 1249,
+        "url": "https://raw.githubusercontent.com/web2py/web2py/7c299936e48136d14918c2736748ac1eac665722/gluon/globals.py"
+      },
+      "fixed": {
+        "sha256": "087f6f7a4bd9655ea517670f94e0721051850d93635dbcfaf858b2ff3533fb26",
+        "bytes": 47497,
+        "lines": 1247,
+        "url": "https://raw.githubusercontent.com/web2py/web2py/9706d125b42481178d2b423de245f5d2faadbf40/gluon/globals.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          189,
+          205
+        ],
+        "fixed": []
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "5-8ae71541-pytables-pytables-tables-atom-py",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "GHSA-3r7g-mq96-7hhc",
+      "aliases": [
+        "CVE-2026-134019"
+      ],
+      "published": "2026-11-30T21:47:58Z",
+      "summary": "PyTables: Remote code execution via auto-unpickled HDF5 attributes",
+      "repo": "PyTables/PyTables",
+      "commit": "8ae7154191676c2ab12ba36450972d0be77efde3",
+      "parent": "6508c4d51e63cbb3f7cec540bd83905a7450a9a0",
+      "path": "tables/atom.py",
+      "license": "BSD-3-Clause",
+      "vulnerable": {
+        "sha256": "dd8077bbb9f89274d13788af86f2c8030815b417693401f5ca6c87ee5f512115",
+        "bytes": 47143,
+        "lines": 1391,
+        "url": "https://raw.githubusercontent.com/PyTables/PyTables/6508c4d51e63cbb3f7cec540bd83905a7450a9a0/tables/atom.py"
+      },
+      "fixed": {
+        "sha256": "cd5c624d9ae9cc1cdbd82819ce6795012aa70df461db2f58a28fb2e11203f6dc",
+        "bytes": 48254,
+        "lines": 1425,
+        "url": "https://raw.githubusercontent.com/PyTables/PyTables/8ae7154191676c2ab12ba36450972d0be77efde3/tables/atom.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          6,
+          1380,
+          1390
+        ],
+        "fixed": [
+          9,
+          10,
+          16,
+          1359,
+          1360,
+          1361,
+          1362,
+          1363,
+          1364,
+          1365,
+          1366,
+          1367,
+          1368,
+          1369,
+          1370,
+          1371,
+          1372,
+          1387,
+          1388,
+          1389,
+          1390,
+          1391,
+          1392,
+          1393,
+          1394,
+          1395,
+          1396,
+          1406,
+          1407,
+          1408,
+          1412,
+          1413,
+          1414,
+          1415,
+          1422,
+          1423,
+          1424
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "5-a44a7af6-nltk-nltk-nltk-parse-transitionparser-py",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "GHSA-c59x-vh6j-3w8v",
+      "aliases": [
+        "CVE-2026-128136"
+      ],
+      "published": "2026-11-19T23:58:53Z",
+      "summary": "NLTK: AllowlistUnpickler does not deny numpy submodule-local file-I/O sinks",
+      "repo": "nltk/nltk",
+      "commit": "a44a7af69bca87e92d9c4a701fcbbe4512e8d450",
+      "parent": "838b4aa6692c5cfd49f8605146f9e0e453d28cc0",
+      "path": "nltk/parse/transitionparser.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "ed55985d08ed38333d007c5e5c19170a4dc19009e871ab616d198a3da92eea70",
+        "bytes": 33265,
+        "lines": 827,
+        "url": "https://raw.githubusercontent.com/nltk/nltk/838b4aa6692c5cfd49f8605146f9e0e453d28cc0/nltk/parse/transitionparser.py"
+      },
+      "fixed": {
+        "sha256": "d0e20a5522f3e27082f781e04bf3feedbd9cd38dc0a69d8aaf52f668d14664bf",
+        "bytes": 34552,
+        "lines": 853,
+        "url": "https://raw.githubusercontent.com/nltk/nltk/a44a7af69bca87e92d9c4a701fcbbe4512e8d450/nltk/parse/transitionparser.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          36,
+          564,
+          583
+        ],
+        "fixed": [
+          24,
+          37,
+          38,
+          39,
+          40,
+          41,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          581,
+          582,
+          583,
+          584,
+          585,
+          586,
+          605,
+          606,
+          607,
+          608,
+          609
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "5-f05b4ad8-internlm-lmdeploy-lmdeploy-pytorch-disagg-conn-e",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "GHSA-2vh9-42vm-xmv2",
+      "aliases": [
+        "CVE-2025-66455",
+        "PYSEC-2026-4077"
+      ],
+      "published": "2026-09-18T17:03:56Z",
+      "summary": "LMDeploy has Remote Code Execution by Pickle Deserialization via handle_zmq_recv in lmdeploy/lmdeploy/pytorch/disagg/conn/engine_conn.py",
+      "repo": "InternLM/lmdeploy",
+      "commit": "f05b4ad8bf2e2d84101a1d63b3c44fadd99223b2",
+      "parent": "eb94bd8cb4155eb055e2404d8304a7af089a6099",
+      "path": "lmdeploy/pytorch/disagg/conn/engine_conn.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "a472a00d4b8790b805147445d6981d398665f6ac548519f7d6b1f49dff215ef5",
+        "bytes": 4047,
+        "lines": 93,
+        "url": "https://raw.githubusercontent.com/InternLM/lmdeploy/eb94bd8cb4155eb055e2404d8304a7af089a6099/lmdeploy/pytorch/disagg/conn/engine_conn.py"
+      },
+      "fixed": {
+        "sha256": "112283c2137b785e4204591e50cd1e41d670dc81d7e28156d667fd5c06e0e395",
+        "bytes": 4752,
+        "lines": 104,
+        "url": "https://raw.githubusercontent.com/InternLM/lmdeploy/f05b4ad8bf2e2d84101a1d63b3c44fadd99223b2/lmdeploy/pytorch/disagg/conn/engine_conn.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          74,
+          75,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          87
+        ],
+        "fixed": [
+          9,
+          75,
+          76,
+          77,
+          78,
+          81,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          98
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "GHSA-q4c3-7575-55j2",
+      "aliases": [
+        "BIT-airflow-2026-67260",
+        "CVE-2026-67260",
+        "PYSEC-2026-3707"
+      ],
+      "published": "2026-08-12T18:31:18Z",
+      "summary": "Apache Airflow scheduler unsafely deserializes human-in-the-loop task next_kwargs",
+      "repo": "apache/airflow",
+      "commit": "18b622920cf0f486155075125ecdcabc752b1eca",
+      "parent": "367fbef4bf21812e62122a03eaffde3bfc77639d",
+      "path": "airflow-core/src/airflow/jobs/scheduler_job_runner.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "00ca36eb290057ed697787cef4c00f14195d99562d9ff36a8e813a7e159a32c4",
+        "bytes": 187238,
+        "lines": 4057,
+        "url": "https://raw.githubusercontent.com/apache/airflow/367fbef4bf21812e62122a03eaffde3bfc77639d/airflow-core/src/airflow/jobs/scheduler_job_runner.py"
+      },
+      "fixed": {
+        "sha256": "bba26f5f9ea7e55b897e0effa38f55a619306afe7bd83018d856603712deb3a6",
+        "bytes": 187913,
+        "lines": 4070,
+        "url": "https://raw.githubusercontent.com/apache/airflow/18b622920cf0f486155075125ecdcabc752b1eca/airflow-core/src/airflow/jobs/scheduler_job_runner.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          3426,
+          3442,
+          3463,
+          3465
+        ],
+        "fixed": [
+          3417,
+          3420,
+          3458,
+          3459,
+          3460,
+          3461,
+          3462,
+          3463,
+          3464,
+          3465,
+          3466,
+          3467,
+          3468,
+          3474,
+          3476,
+          3477,
+          3480
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "5-e0ef16ea-feast-dev-feast-sdk-python-feast-registry-server",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "GHSA-gg2p-37pv-v7fq",
+      "aliases": [
+        "CVE-2026-18948"
+      ],
+      "published": "2026-08-10T21:32:07Z",
+      "summary": "Feast vulnerable to arbitrary code execution via unsafe deserialization of dill-serialized UDFs",
+      "repo": "feast-dev/feast",
+      "commit": "e0ef16ea1ed149ecd5dc9d4d0aa0fdbfa547f861",
+      "parent": "a03e323d85504fdc2d861b67d779250dd4dc0c6f",
+      "path": "sdk/python/feast/registry_server.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "3a2795d23a4da7668e37d0cebbed04d188a0ec6a8be9ee390f7ae1406b46426b",
+        "bytes": 76593,
+        "lines": 1992,
+        "url": "https://raw.githubusercontent.com/feast-dev/feast/a03e323d85504fdc2d861b67d779250dd4dc0c6f/sdk/python/feast/registry_server.py"
+      },
+      "fixed": {
+        "sha256": "8dffedb4ed0c38b54036cbd670b32a37e5e8e4ec88bff27d650dbf26d9d268e9",
+        "bytes": 76928,
+        "lines": 1999,
+        "url": "https://raw.githubusercontent.com/feast-dev/feast/e0ef16ea1ed149ecd5dc9d4d0aa0fdbfa547f861/sdk/python/feast/registry_server.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          1361,
+          1362,
+          1363,
+          1364,
+          1365,
+          1366,
+          1367,
+          1456
+        ],
+        "fixed": [
+          1361,
+          1362,
+          1363,
+          1364,
+          1365,
+          1366,
+          1367,
+          1368,
+          1369,
+          1370,
+          1371,
+          1372,
+          1373,
+          1374,
+          1463
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "5-55888d3b-keras-team-keras-keras-src-layers-core-lambda-la",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "GHSA-v2w2-w228-c444",
+      "aliases": [
+        "CVE-2026-12484",
+        "PYSEC-2026-3634"
+      ],
+      "published": "2026-07-19T21:30:20Z",
+      "summary": "Keras: TorchModuleWrapper can deserialize unsafe PyTorch pickle data",
+      "repo": "keras-team/keras",
+      "commit": "55888d3becbdbb45dc16a55b489900f911e2dde5",
+      "parent": "5798af8d3ba329511acced3cd622e863e42fe2ec",
+      "path": "keras/src/layers/core/lambda_layer.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "5a995e93884ec21febc17cf8fdba73d295f329edbacb0cf9da0961e6e0f4978c",
+        "bytes": 9272,
+        "lines": 233,
+        "url": "https://raw.githubusercontent.com/keras-team/keras/5798af8d3ba329511acced3cd622e863e42fe2ec/keras/src/layers/core/lambda_layer.py"
+      },
+      "fixed": {
+        "sha256": "9cf489d5fa835bad3fac536c082fa93b50436b611ec388f47e25c0f6ab18dbed",
+        "bytes": 9723,
+        "lines": 242,
+        "url": "https://raw.githubusercontent.com/keras-team/keras/55888d3becbdbb45dc16a55b489900f911e2dde5/keras/src/layers/core/lambda_layer.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          184
+        ],
+        "fixed": [
+          184,
+          185,
+          186,
+          187,
+          188,
+          189,
+          190,
+          191,
+          192,
+          193
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "5-16e6e3ad-yzhao062-pyod-pyod-utils-persistence-py",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "GHSA-997v-r4v7-9f3g",
+      "aliases": [
+        "CVE-2026-15529",
+        "PYSEC-2026-3909"
+      ],
+      "published": "2026-07-13T06:31:31Z",
+      "summary": "PyOD persistence.load deserializes untrusted artifacts before validation",
+      "repo": "yzhao062/pyod",
+      "commit": "16e6e3ad8921a4e18ccc8c2afe474db7d002c001",
+      "parent": "680acf3e33b00855c903320b0f32db2e6d5a0d20",
+      "path": "pyod/utils/persistence.py",
+      "license": "BSD-2-Clause",
+      "vulnerable": {
+        "sha256": "29faf6487683272f76cf05c3294748afd03043341fa5edba51a3a7554e1d32e8",
+        "bytes": 23818,
+        "lines": 610,
+        "url": "https://raw.githubusercontent.com/yzhao062/pyod/680acf3e33b00855c903320b0f32db2e6d5a0d20/pyod/utils/persistence.py"
+      },
+      "fixed": {
+        "sha256": "6a913a1fd70dcacfc21ecf26e4098f688d4280875d20e5e3969d3b9b0c7bd107",
+        "bytes": 25132,
+        "lines": 634,
+        "url": "https://raw.githubusercontent.com/yzhao062/pyod/16e6e3ad8921a4e18ccc8c2afe474db7d002c001/pyod/utils/persistence.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          22,
+          23,
+          24,
+          27,
+          28,
+          169,
+          211,
+          212
+        ],
+        "fixed": [
+          22,
+          23,
+          24,
+          25,
+          28,
+          29,
+          30,
+          31,
+          172,
+          173,
+          174,
+          177,
+          178,
+          179,
+          180,
+          181,
+          182,
+          183,
+          212,
+          213,
+          214,
+          215,
+          216,
+          217,
+          229,
+          230,
+          232,
+          233,
+          234,
+          235,
+          236,
+          237
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "5-a7f8e7ff-huggingface-transformers-src-transformers-config",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "GHSA-29pf-2h5f-8g72",
+      "aliases": [
+        "CVE-2026-4372",
+        "PYSEC-2026-2289"
+      ],
+      "published": "2026-05-26T13:30:33Z",
+      "summary": "HuggingFace transformers vulnerable to remote code execution",
+      "repo": "huggingface/transformers",
+      "commit": "a7f8e7ff37d87d1a1a0c8cf607971c607741452f",
+      "parent": "744639aba7811a9120e738d975ee4498dee60f92",
+      "path": "src/transformers/configuration_utils.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "52100272e3bf59551c072a064053e90bc30f1fd0aa9e48fac7ad4b675c63ebcc",
+        "bytes": 57894,
+        "lines": 1252,
+        "url": "https://raw.githubusercontent.com/huggingface/transformers/744639aba7811a9120e738d975ee4498dee60f92/src/transformers/configuration_utils.py"
+      },
+      "fixed": {
+        "sha256": "0db004e904ae2d4b5185be3b5b05734b693dd2414f6046f598e98e0238da0c2f",
+        "bytes": 58130,
+        "lines": 1254,
+        "url": "https://raw.githubusercontent.com/huggingface/transformers/a7f8e7ff37d87d1a1a0c8cf607971c607741452f/src/transformers/configuration_utils.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          266,
+          267,
+          268,
+          269,
+          270
+        ],
+        "fixed": [
+          266,
+          267,
+          268,
+          269,
+          270,
+          271,
+          272
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "5-9078a72f-project-monai-monai-monai-apps-auto3dseg-auto-ru",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "GHSA-89gg-p5r5-q6r4",
+      "aliases": [
+        "CVE-2026-100846",
+        "PYSEC-2026-4021"
+      ],
+      "published": "2026-04-07T20:17:21Z",
+      "summary": "MONAI: Unsafe functions lead to pickle deserialization rce",
+      "repo": "Project-MONAI/MONAI",
+      "commit": "9078a72f3992e49bd4560db510be9ec4ccf972cc",
+      "parent": "2a98f63bb405e74ac760c417536fe7411034178a",
+      "path": "monai/apps/auto3dseg/auto_runner.py",
+      "license": "Apache-2.0",
+      "vulnerable": {
+        "sha256": "102fe4bae6a3d103401b5ed585e8e2988bf40c9ecccc825e6dfea8b276e2b7ec",
+        "bytes": 40712,
+        "lines": 908,
+        "url": "https://raw.githubusercontent.com/Project-MONAI/MONAI/2a98f63bb405e74ac760c417536fe7411034178a/monai/apps/auto3dseg/auto_runner.py"
+      },
+      "fixed": {
+        "sha256": "a1147c06297c84c2070e8e4ce54b6f4aa98a7a5adcc6657d08c7b80be20a51ca",
+        "bytes": 40708,
+        "lines": 908,
+        "url": "https://raw.githubusercontent.com/Project-MONAI/MONAI/9078a72f3992e49bd4560db510be9ec4ccf972cc/monai/apps/auto3dseg/auto_runner.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          29,
+          743
+        ],
+        "fixed": [
+          29,
+          743
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "5-c4cf995a-pyload-pyload-src-pyload-core-api-init-py",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "GHSA-4744-96p5-mp2j",
+      "aliases": [
+        "CVE-2026-35464",
+        "PYSEC-2026-2989"
+      ],
+      "published": "2026-04-04T06:43:37Z",
+      "summary": "pyLoad: Unprotected storage_folder enables arbitrary file write to Flask session store and code execution (Incomplete fix for CVE-2026-33509)",
+      "repo": "pyload/pyload",
+      "commit": "c4cf995a2803bdbe388addfc2b0f323277efc0e1",
+      "parent": "33c55da084320430edfd941b60e3da0eb1be9443",
+      "path": "src/pyload/core/api/__init__.py",
+      "license": "NOASSERTION",
+      "vulnerable": {
+        "sha256": "b79df51a34329687d3be64f53fe5241ae715c3526dfd1e291953cb68f44aca39",
+        "bytes": 53999,
+        "lines": 1746,
+        "url": "https://raw.githubusercontent.com/pyload/pyload/33c55da084320430edfd941b60e3da0eb1be9443/src/pyload/core/api/__init__.py"
+      },
+      "fixed": {
+        "sha256": "ea84b73fb46dbe26dc5105e8dbacbf701c231a70a98194917a9c4ff0d5e0bdb4",
+        "bytes": 54480,
+        "lines": 1757,
+        "url": "https://raw.githubusercontent.com/pyload/pyload/c4cf995a2803bdbe388addfc2b0f323277efc0e1/src/pyload/core/api/__init__.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          227,
+          230,
+          233,
+          234,
+          235,
+          236,
+          251,
+          252,
+          253,
+          254,
+          255,
+          256,
+          257,
+          258,
+          259,
+          260,
+          261,
+          262,
+          263
+        ],
+        "fixed": [
+          226,
+          227,
+          228,
+          229,
+          230,
+          231,
+          232,
+          233,
+          234,
+          235,
+          237,
+          238,
+          239,
+          240,
+          241,
+          242,
+          247,
+          248,
+          249,
+          250,
+          251,
+          252,
+          267,
+          268,
+          269,
+          280,
+          281,
+          282,
+          283,
+          284
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "5-f91d79d0-langchain-ai-langgraph-libs-checkpoint-langgraph",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "GHSA-mhr3-j7m5-c7c9",
+      "aliases": [
+        "CVE-2026-27794",
+        "PYSEC-2026-2574"
+      ],
+      "published": "2026-02-25T22:59:12Z",
+      "summary": "LangGraph: BaseCache Deserialization of Untrusted Data may lead to Remote Code Execution ",
+      "repo": "langchain-ai/langgraph",
+      "commit": "f91d79d0c86932ded6e3b9f195d5a0bbd5aef99c",
+      "parent": "cb2faa7dda0f2ea49d2729361e1802fb233feaa5",
+      "path": "libs/checkpoint/langgraph/cache/base/__init__.py",
+      "license": "MIT",
+      "vulnerable": {
+        "sha256": "718bd1a693bad4b372f7855f6a97d93e57f5584a26677a6ab75834762c31ae40",
+        "bytes": 1834,
+        "lines": 49,
+        "url": "https://raw.githubusercontent.com/langchain-ai/langgraph/cb2faa7dda0f2ea49d2729361e1802fb233feaa5/libs/checkpoint/langgraph/cache/base/__init__.py"
+      },
+      "fixed": {
+        "sha256": "b0da57a4a15b6b67a266526f167ab7d34dd997dfd15cfbf6fce0ae3fd02f5dd4",
+        "bytes": 1835,
+        "lines": 49,
+        "url": "https://raw.githubusercontent.com/langchain-ai/langgraph/f91d79d0c86932ded6e3b9f195d5a0bbd5aef99c/libs/checkpoint/langgraph/cache/base/__init__.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          18
+        ],
+        "fixed": [
+          18
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "5-3fff9151-waterfutures-epyt-flow-epyt-flow-serialization-p",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "GHSA-74vm-8frp-7w68",
+      "aliases": [
+        "CVE-2026-25632",
+        "PYSEC-2026-330"
+      ],
+      "published": "2026-02-04T20:34:28Z",
+      "summary": "EPyT-Flow vulnerable to unsafe JSON deserialization (__type__)",
+      "repo": "WaterFutures/EPyT-Flow",
+      "commit": "3fff9151494c7dbc72073830b734f0a7e550e385",
+      "parent": "0491aa2e07b8886f0345cc8e8ddbcf3d13c486be",
+      "path": "epyt_flow/serialization.py",
+      "license": "MIT",
+      "vulnerable": {
+        "sha256": "4e5fa6f464290edd5872b55acda346aaf916b523311dc005a7e8f9b6f2b28861",
+        "bytes": 15109,
+        "lines": 512,
+        "url": "https://raw.githubusercontent.com/WaterFutures/EPyT-Flow/0491aa2e07b8886f0345cc8e8ddbcf3d13c486be/epyt_flow/serialization.py"
+      },
+      "fixed": {
+        "sha256": "8230645f40166d98f69e139dcd4dda62e9d84764b352268d7f12dec1528183b3",
+        "bytes": 15357,
+        "lines": 522,
+        "url": "https://raw.githubusercontent.com/WaterFutures/EPyT-Flow/3fff9151494c7dbc72073830b734f0a7e550e385/epyt_flow/serialization.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          8,
+          277,
+          278,
+          279,
+          280,
+          281,
+          282,
+          283,
+          284,
+          285,
+          286,
+          287,
+          288
+        ],
+        "fixed": [
+          57,
+          58,
+          59,
+          60,
+          92,
+          93,
+          94,
+          283,
+          284,
+          285,
+          286,
+          287,
+          288,
+          289,
+          290,
+          291,
+          292,
+          293,
+          294,
+          295,
+          296,
+          297,
+          298
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "5-9f309ab8-trailofbits-fickling-fickling-fickle-py",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "GHSA-h4rm-mm56-xf63",
+      "aliases": [
+        "CVE-2026-22612",
+        "PYSEC-2026-1370"
+      ],
+      "published": "2026-01-09T22:29:02Z",
+      "summary": "Fickling vulnerable to detection bypass due to \"builtins\" blindness",
+      "repo": "trailofbits/fickling",
+      "commit": "9f309ab834797f280cb5143a2f6f987579fa7cdf",
+      "parent": "e08346b7171329a34aa817848e98cd9a10024a78",
+      "path": "fickling/fickle.py",
+      "license": "LGPL-3.0",
+      "vulnerable": {
+        "sha256": "cf9e2a30aa683e5fbf199a8879048cbdfaae55b66e40e0114b7d2e721c9afb98",
+        "bytes": 63220,
+        "lines": 1901,
+        "url": "https://raw.githubusercontent.com/trailofbits/fickling/e08346b7171329a34aa817848e98cd9a10024a78/fickling/fickle.py"
+      },
+      "fixed": {
+        "sha256": "7b13f5b917a7b7cd1471dd3a6be9069c1c9f04d6a459305e42c71b6e103b26f2",
+        "bytes": 62701,
+        "lines": 1888,
+        "url": "https://raw.githubusercontent.com/trailofbits/fickling/9f309ab834797f280cb5143a2f6f987579fa7cdf/fickling/fickle.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          1113,
+          1114,
+          1115,
+          1116,
+          1117,
+          1118,
+          1169,
+          1170,
+          1171,
+          1172,
+          1173,
+          1174,
+          1175,
+          1197,
+          1198,
+          1199,
+          1200,
+          1201,
+          1202
+        ],
+        "fixed": [
+          1113,
+          1114,
+          1165,
+          1166,
+          1188,
+          1189
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "5-70c1c6c3-mmaitre314-picklescan-src-picklescan-scanner-py",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "GHSA-r8g5-cgf2-4m4m",
+      "aliases": [
+        "CVE-2025-71362"
+      ],
+      "published": "2025-12-29T15:27:59Z",
+      "summary": "Picklescan missing detection when calling numpy.f2py.crackfortran.getlincoef",
+      "repo": "mmaitre314/picklescan",
+      "commit": "70c1c6c31beb6baaf52c8db1b6c3c0e84a6f9dab",
+      "parent": "d3273f4225da08c0998177a5ac0588724fa4bba0",
+      "path": "src/picklescan/scanner.py",
+      "license": "MIT",
+      "vulnerable": {
+        "sha256": "2e7f05bc393f654df548048b5737863d3ba5f40562ec30f4e26af5d9d9329db2",
+        "bytes": 21870,
+        "lines": 590,
+        "url": "https://raw.githubusercontent.com/mmaitre314/picklescan/d3273f4225da08c0998177a5ac0588724fa4bba0/src/picklescan/scanner.py"
+      },
+      "fixed": {
+        "sha256": "7893cbe0505794a16ce05eb69e042895b4baec0d0f37ee354fb0e5539070b9b7",
+        "bytes": 22560,
+        "lines": 603,
+        "url": "https://raw.githubusercontent.com/mmaitre314/picklescan/70c1c6c31beb6baaf52c8db1b6c3c0e84a6f9dab/src/picklescan/scanner.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          128,
+          153,
+          353,
+          354,
+          355
+        ],
+        "fixed": [
+          123,
+          126,
+          130,
+          131,
+          132,
+          133,
+          134,
+          145,
+          159,
+          161,
+          361,
+          362,
+          363,
+          364,
+          365,
+          366,
+          367,
+          368
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    },
+    {
+      "id": "5-5ec0fa69-langchain-ai-langchain-libs-core-langchain-core-",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "GHSA-c67j-w6g6-q2cm",
+      "aliases": [
+        "CVE-2025-68664",
+        "PYSEC-2026-373"
+      ],
+      "published": "2025-12-23T18:46:13Z",
+      "summary": "LangChain serialization injection vulnerability enables secret extraction in dumps/loads APIs",
+      "repo": "langchain-ai/langchain",
+      "commit": "5ec0fa69de31bbe3d76e4cf9cd65a6accb8466c8",
+      "parent": "6a416c618655102847a59cae280348c0712cf45c",
+      "path": "libs/core/langchain_core/load/__init__.py",
+      "license": "MIT",
+      "vulnerable": {
+        "sha256": "9b7ffa164da0a5864ed31ab24e76737508a0bec6078cc6ab88babf2f62b02459",
+        "bytes": 1150,
+        "lines": 37,
+        "url": "https://raw.githubusercontent.com/langchain-ai/langchain/6a416c618655102847a59cae280348c0712cf45c/libs/core/langchain_core/load/__init__.py"
+      },
+      "fixed": {
+        "sha256": "88de2070606a21e8f01254050f008a9cf65b23fab47321f8698a5d4508f98146",
+        "bytes": 1238,
+        "lines": 45,
+        "url": "https://raw.githubusercontent.com/langchain-ai/langchain/5ec0fa69de31bbe3d76e4cf9cd65a6accb8466c8/libs/core/langchain_core/load/__init__.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          9,
+          18
+        ],
+        "fixed": [
+          9,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          30
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      }
+    }
+  ]
+}

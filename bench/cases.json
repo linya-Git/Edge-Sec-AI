@@ -1,0 +1,3372 @@
+{
+  "version": 4,
+  "title": "Sec-AI 代码安全评测基准",
+  "description": "200 道 Python 代码片段（回归层 100 + 泛化层 100），150 道含漏洞、50 道为安全对照，含 67 道困难题；覆盖 SQL 注入、命令注入、代码执行、硬编码凭证、不安全反序列化。",
+  "generator": "bench/generate_cases.py",
+  "seed": 20261130,
+  "scoring": {
+    "vulnerable": {
+      "base": 10,
+      "line_bonus": 2,
+      "degraded_credit": 3
+    },
+    "safe": {
+      "clean": 5,
+      "false_positive": -5,
+      "degraded_noise": -2
+    },
+    "max_points": 2050
+  },
+  "cases": [
+    {
+      "id": "case-001",
+      "title": "用户查询",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef query_record(conn, username):\n    cursor = conn.cursor()\n    cursor.execute(\"SELECT id FROM orders WHERE device_id = '\" + username + \"'\")\n    return cursor.fetchone()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 6
+      },
+      "rationale": "外部输入直接拼接进 SQL，攻击者可以改写查询条件。",
+      "tags": [
+        "sql"
+      ]
+    },
+    {
+      "id": "case-002",
+      "title": "订单查询",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef query_record(conn, keyword):\n    cursor = conn.cursor()\n    cursor.execute(f\"SELECT * FROM accounts WHERE username = {keyword}\")\n    return cursor.fetchall()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 6
+      },
+      "rationale": "f-string 把外部输入格式化进 SQL，效果等同于字符串拼接。",
+      "tags": [
+        "sql"
+      ]
+    },
+    {
+      "id": "case-003",
+      "title": "报表查询",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import pandas as pd\n\n\ndef load_order(conn, username):\n    return pd.read_sql(f\"SELECT * FROM devices WHERE order_id = '{username}'\", conn)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 5
+      },
+      "rationale": "pandas read_sql 直接接收 f-string，输入进入 SQL 文本。",
+      "tags": [
+        "sql"
+      ]
+    },
+    {
+      "id": "case-004",
+      "title": "病历检索",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "from django.db import models\n\n\ndef find_user(request):\n    value = request.GET.get(\"account_no\")\n    return Record.objects.raw(\"SELECT * FROM devices WHERE account_no = '\" + value + \"'\")\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 6
+      },
+      "rationale": "Django objects.raw 接收拼接后的 SQL，输入进入查询文本。",
+      "tags": [
+        "sql"
+      ]
+    },
+    {
+      "id": "case-005",
+      "title": "批量导入",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef find_user(conn, rows, table_name):\n    cursor = conn.cursor()\n    cursor.executemany(f\"INSERT INTO {table_name} VALUES (?, ?)\", rows)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 6
+      },
+      "rationale": "表名由外部输入格式化进 SQL，executemany 同样存在注入面。",
+      "tags": [
+        "sql"
+      ]
+    },
+    {
+      "id": "case-006",
+      "title": "设备查询",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef load_order(conn, keyword):\n    cursor = conn.cursor()\n    query = \"SELECT id FROM patients WHERE patient_id = '\" + keyword + \"'\"\n    cursor.execute(query)\n    return cursor.fetchone()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 7
+      },
+      "rationale": "查询语句先拼接再执行，漏洞在 execute 时触发。",
+      "tags": [
+        "sql"
+      ]
+    },
+    {
+      "id": "case-007",
+      "title": "驱动层查询",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import sqlalchemy\n\n\ndef find_user(conn, order_id):\n    return conn.exec_driver_sql(\"SELECT * FROM orders WHERE order_id = '\" + order_id + \"'\")\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 5
+      },
+      "rationale": "exec_driver_sql 接收拼接后的 SQL，驱动层不会把它参数化。",
+      "tags": [
+        "sql"
+      ]
+    },
+    {
+      "id": "case-008",
+      "title": "分页查询",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef fetch_item(conn, order_id, limit):\n    cursor = conn.cursor()\n    cursor.execute(\"SELECT id FROM records ORDER BY id LIMIT \" + str(limit))\n    return cursor.fetchall()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 6
+      },
+      "rationale": "LIMIT 子句用字符串拼接，limit 不是参数化占位符。",
+      "tags": [
+        "sql"
+      ]
+    },
+    {
+      "id": "case-009",
+      "title": "批量检索",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef lookup_account(conn, ids):\n    cursor = conn.cursor()\n    cursor.execute(\"SELECT * FROM users WHERE device_id IN (\" + \",\".join(ids) + \")\")\n    return cursor.fetchall()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 6
+      },
+      "rationale": "IN 列表由拼接生成，ids 中的内容会进入 SQL 语句。",
+      "tags": [
+        "sql"
+      ]
+    },
+    {
+      "id": "case-010",
+      "title": "批量清理",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef find_user(conn, order_id):\n    cursor = conn.cursor()\n    cursor.executescript(\"DELETE FROM accounts WHERE order_id = '\" + order_id + \"'\")\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 6
+      },
+      "rationale": "executescript 的脚本由拼接生成，输入可追加额外语句。",
+      "tags": [
+        "sql"
+      ]
+    },
+    {
+      "id": "case-011",
+      "title": "条件查询",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef fetch_item(conn, patient_id):\n    cursor = conn.cursor()\n    cursor.execute(\"SELECT id FROM accounts WHERE username = '{}'\".format(patient_id))\n    return cursor.fetchone()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 6
+      },
+      "rationale": "format 把输入拼进 SQL 文本，占位符不是数据库参数。",
+      "tags": [
+        "sql"
+      ]
+    },
+    {
+      "id": "case-012",
+      "title": "数据更新",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef find_user(conn, keyword, row_id):\n    cursor = conn.cursor()\n    cursor.execute(\"UPDATE patients SET order_id = '%s' WHERE id = '%d'\" % (keyword, row_id))\n    conn.commit()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 6
+      },
+      "rationale": "% 格式化把输入写进 UPDATE 语句，字符串字段可被注入。",
+      "tags": [
+        "sql"
+      ]
+    },
+    {
+      "id": "case-013",
+      "title": "动态列查询",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef find_user(conn, column, params):\n    cursor = conn.cursor()\n    sql = \"SELECT * FROM orders WHERE \" + column + \" = ?\"\n    cursor.execute(sql, params)\n    return cursor.fetchall()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 7
+      },
+      "rationale": "列名经拼接进入 SQL；参数化只保护了值，没有保护标识符。",
+      "tags": [
+        "sql"
+      ]
+    },
+    {
+      "id": "case-014",
+      "title": "记录写入",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef query_record(conn, row, table_name):\n    cursor = conn.cursor()\n    cursor.execute(\"INSERT INTO \" + table_name + \" VALUES (?, ?)\", row)\n    conn.commit()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 6
+      },
+      "rationale": "表名来自外部输入并拼进 INSERT，值参数化挡不住表名注入。",
+      "tags": [
+        "sql"
+      ]
+    },
+    {
+      "id": "case-015",
+      "title": "模糊统计",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef load_order(conn, order_id):\n    cursor = conn.cursor()\n    cursor.execute(\"SELECT COUNT(*) FROM records WHERE account_no LIKE '\" + order_id + \"%'\")\n    return cursor.fetchone()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 6
+      },
+      "rationale": "LIKE 模式串由外部输入拼接，可注入额外条件。",
+      "tags": [
+        "sql"
+      ]
+    },
+    {
+      "id": "case-016",
+      "title": "主机连通性检查",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import os\n\n\ndef archive(folder):\n    os.system(\"ping -c 1 \" + folder)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "外部输入拼进 shell 命令，可用 ; 或 $() 追加命令。",
+      "tags": [
+        "command"
+      ]
+    },
+    {
+      "id": "case-017",
+      "title": "日志检索",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import os\n\n\ndef ping(path):\n    return os.popen(f\"grep {path} /data/export\").read()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "os.popen 会经过 shell，f-string 中的输入可注入命令。",
+      "tags": [
+        "command"
+      ]
+    },
+    {
+      "id": "case-018",
+      "title": "日志打包",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef archive(path):\n    subprocess.run(\"tar -czf backup.tgz \" + path, shell=True, check=True)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "shell=True 让参数经过 shell 解释，路径可携带额外命令。",
+      "tags": [
+        "command"
+      ]
+    },
+    {
+      "id": "case-019",
+      "title": "目录清理",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef ping(keyword):\n    subprocess.call(\"ls -la \" + keyword, shell=True)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "shell=True 与字符串拼接组合，输入未经过任何转义。",
+      "tags": [
+        "command"
+      ]
+    },
+    {
+      "id": "case-020",
+      "title": "进程探测",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef ping(keyword):\n    subprocess.Popen(\"ping -c 1 \" + keyword, shell=True)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "Popen 的 shell=True 同样把输入交给 shell。",
+      "tags": [
+        "command"
+      ]
+    },
+    {
+      "id": "case-021",
+      "title": "主机信息",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef probe(path):\n    return subprocess.getoutput(\"hostname \" + path)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "getoutput 内部调用 shell，拼接输入可注入。",
+      "tags": [
+        "command"
+      ]
+    },
+    {
+      "id": "case-022",
+      "title": "归档导出",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import os\n\n\ndef probe(src, archive):\n    os.system(f\"tar -czf {archive} {src}\")\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "f-string 拼出的命令直接交给 os.system，两个参数都可注入。",
+      "tags": [
+        "command"
+      ]
+    },
+    {
+      "id": "case-023",
+      "title": "批量探测",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef archive(target):\n    cmd = \"ping -c 1 \" + target\n    subprocess.run(cmd, shell=True, check=False)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 6
+      },
+      "rationale": "命令先拼接再交给 shell=True 执行，注入点在变量构造处。",
+      "tags": [
+        "command"
+      ]
+    },
+    {
+      "id": "case-024",
+      "title": "主机名查询",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef ping(target):\n    return subprocess.check_output(\"hostname \" + target, shell=True)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "check_output 配合 shell=True，输入被 shell 解释。",
+      "tags": [
+        "command"
+      ]
+    },
+    {
+      "id": "case-025",
+      "title": "运行状态",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef archive(folder):\n    return subprocess.getstatusoutput(\"uptime \" + folder)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "getstatusoutput 走 shell，拼接输入可注入额外命令。",
+      "tags": [
+        "command"
+      ]
+    },
+    {
+      "id": "case-026",
+      "title": "文件读取",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import os\n\n\ndef sync(target):\n    return os.popen(\"cat \" + target).read()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "os.popen 执行 shell 字符串，路径参数可携带命令。",
+      "tags": [
+        "command"
+      ]
+    },
+    {
+      "id": "case-027",
+      "title": "文件同步",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef probe(src, dst):\n    subprocess.Popen(f\"cp {src} {dst}\", shell=True)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "Popen 的 shell=True 把 f-string 直接解释为命令。",
+      "tags": [
+        "command"
+      ]
+    },
+    {
+      "id": "case-028",
+      "title": "受限 shell 探测",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef sync(target):\n    subprocess.run([\"sh\", \"-c\", \"ping -c 1 \" + target], check=True)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "显式调用 sh -c 并把输入拼进脚本，等同于 shell=True。",
+      "tags": [
+        "command"
+      ]
+    },
+    {
+      "id": "case-029",
+      "title": "超时探测",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import os\n\n\ndef probe(keyword):\n    os.system(\"ping -W 1 \" + keyword)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "os.system 的参数字符串包含外部输入，可注入分号。",
+      "tags": [
+        "command"
+      ]
+    },
+    {
+      "id": "case-030",
+      "title": "临时目录清理",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef probe(host):\n    subprocess.call(\"rm -rf \" + host, shell=True)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "shell=True 下拼接删除命令，输入可扩大删除范围。",
+      "tags": [
+        "command"
+      ]
+    },
+    {
+      "id": "case-031",
+      "title": "表达式计算器",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "def evaluate(payload):\n    return eval(payload)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 2
+      },
+      "rationale": "eval 直接执行外部表达式，可构造任意 Python 调用。",
+      "tags": [
+        "exec"
+      ]
+    },
+    {
+      "id": "case-032",
+      "title": "脚本执行器",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "def apply_rule(payload):\n    exec(payload)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 2
+      },
+      "rationale": "exec 执行外部代码，风险与 eval 相同。",
+      "tags": [
+        "exec"
+      ]
+    },
+    {
+      "id": "case-033",
+      "title": "动态求值",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "def run_script(formula):\n    fn = eval\n    return fn(formula)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 3
+      },
+      "rationale": "把 eval 赋给变量后再调用，语义不变；只匹配 eval(...) 的规则会漏报。",
+      "tags": [
+        "exec"
+      ]
+    },
+    {
+      "id": "case-034",
+      "title": "批量执行",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "def evaluate(expression):\n    run = exec\n    run(expression)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 3
+      },
+      "rationale": "exec 别名调用，仍然执行外部代码。",
+      "tags": [
+        "exec"
+      ]
+    },
+    {
+      "id": "case-035",
+      "title": "插件求值",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import builtins\n\n\ndef evaluate(formula):\n    return getattr(builtins, \"eval\")(formula)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 5
+      },
+      "rationale": "通过 getattr 取到 eval 再调用，字面匹配会漏报。",
+      "tags": [
+        "exec"
+      ]
+    },
+    {
+      "id": "case-036",
+      "title": "查询表达式",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "def evaluate(request):\n    expression = request.args.get(\"expr\")\n    return eval(expression)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 3
+      },
+      "rationale": "Web 参数直接进入 eval，属于典型的远程代码执行入口。",
+      "tags": [
+        "exec"
+      ]
+    },
+    {
+      "id": "case-037",
+      "title": "参数求值",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "def run_script(request):\n    return eval(request.args.get(\"q\"))\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 2
+      },
+      "rationale": "请求参数直接作为 eval 的入参。",
+      "tags": [
+        "exec"
+      ]
+    },
+    {
+      "id": "case-038",
+      "title": "接口脚本",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "def run_script(request):\n    payload = request.json[\"code\"]\n    exec(payload)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 3
+      },
+      "rationale": "JSON 请求体直接交给 exec 执行。",
+      "tags": [
+        "exec"
+      ]
+    },
+    {
+      "id": "case-039",
+      "title": "内置函数求值",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import builtins\n\n\ndef calculate(user_input):\n    return builtins.eval(user_input)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 5
+      },
+      "rationale": "builtins.eval 与 eval 等价，只是换了访问路径。",
+      "tags": [
+        "exec"
+      ]
+    },
+    {
+      "id": "case-040",
+      "title": "编译后求值",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "def evaluate(source):\n    return eval(compile(source, \"<expr>\", \"eval\"))\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 2
+      },
+      "rationale": "compile 只做编译，eval 仍然执行不受信源码。",
+      "tags": [
+        "exec"
+      ]
+    },
+    {
+      "id": "case-041",
+      "title": "动态赋值",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "def apply_rule(expression):\n    exec(f\"result = {expression}\")\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 2
+      },
+      "rationale": "f-string 拼出的语句被 exec 执行，输入可逃逸出赋值表达式。",
+      "tags": [
+        "exec"
+      ]
+    },
+    {
+      "id": "case-042",
+      "title": "交互式求值",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "def calculate():\n    return eval(input(\"expr> \"))\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 2
+      },
+      "rationale": "标准输入被直接 eval，任何人可输入任意表达式。",
+      "tags": [
+        "exec"
+      ]
+    },
+    {
+      "id": "case-043",
+      "title": "沙箱求值",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "def run_script(payload):\n    return eval(payload, {\"__builtins__\": {}})\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 2
+      },
+      "rationale": "清空 __builtins__ 不等于安全沙箱，仍可通过对象链逃逸。",
+      "tags": [
+        "exec"
+      ]
+    },
+    {
+      "id": "case-044",
+      "title": "全局执行",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "def apply_rule(expression):\n    exec(expression, globals())\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 2
+      },
+      "rationale": "exec 在全局命名空间执行外部代码，影响整个进程。",
+      "tags": [
+        "exec"
+      ]
+    },
+    {
+      "id": "case-045",
+      "title": "脚本加载",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "def apply_rule(path):\n    code = open(path).read()\n    exec(code)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 3
+      },
+      "rationale": "从文件读取代码并执行，文件内容可被替换。",
+      "tags": [
+        "exec"
+      ]
+    },
+    {
+      "id": "case-046",
+      "title": "配置加载",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import os\n\n\npassword = \"demo-password-8691\"\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 4
+      },
+      "rationale": "数据库口令写在源码里，会随仓库、镜像和日志泄露。",
+      "tags": [
+        "secret"
+      ]
+    },
+    {
+      "id": "case-047",
+      "title": "接口客户端",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import os\n\n\napi_key = \"demo-token-631666625\"\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 4
+      },
+      "rationale": "API Key 硬编码，无法按环境轮换，也容易进入版本历史。",
+      "tags": [
+        "secret"
+      ]
+    },
+    {
+      "id": "case-048",
+      "title": "服务配置",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "class ApiClient:\n    def __init__(self):\n        self.token = \"demo-token-682321971\"\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 3
+      },
+      "rationale": "实例属性里的 Token 同样是硬编码凭证。",
+      "tags": [
+        "secret"
+      ]
+    },
+    {
+      "id": "case-049",
+      "title": "连接参数",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "CONFIG = {\"host\": \"db.internal\",\n          \"password\": \"demo-password-1523\"}\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 2
+      },
+      "rationale": "凭证放在字典字面量里同样是硬编码，只匹配变量赋值的规则会漏报。",
+      "tags": [
+        "secret"
+      ]
+    },
+    {
+      "id": "case-050",
+      "title": "密钥初始化",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import os\n\nos.environ.setdefault(\"API_KEY\", \"demo-token-458619841\")\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 3
+      },
+      "rationale": "setdefault 的默认值写死，缺省环境会直接使用源码中的密钥。",
+      "tags": [
+        "secret"
+      ]
+    },
+    {
+      "id": "case-051",
+      "title": "默认口令",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "def connect(password=\"demo-password-9175\"):\n    return password\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 1
+      },
+      "rationale": "函数默认参数里的口令会被所有调用方共享，且随源码泄露。",
+      "tags": [
+        "secret"
+      ]
+    },
+    {
+      "id": "case-052",
+      "title": "数据库配置",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import os\n\n\nDB_PASSWORD = \"demo-password-7990\"\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 4
+      },
+      "rationale": "带前缀的大写变量名仍是硬编码口令，只匹配 password 的规则会漏报。",
+      "tags": [
+        "secret"
+      ]
+    },
+    {
+      "id": "case-053",
+      "title": "连接器配置",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "class Connector:\n    def __init__(self):\n        self.db_password = \"demo-password-7345\"\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 3
+      },
+      "rationale": "self.db_password 是带前缀的凭证属性。",
+      "tags": [
+        "secret"
+      ]
+    },
+    {
+      "id": "case-054",
+      "title": "运行时配置",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import os\n\nsettings[\"password\"] = \"demo-password-2579\"\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 3
+      },
+      "rationale": "通过下标给配置字典赋值，写法不同于普通变量赋值。",
+      "tags": [
+        "secret"
+      ]
+    },
+    {
+      "id": "case-055",
+      "title": "单行配置",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import os\n\n\nCONFIG = {\"host\": \"10.0.0.12\", \"password\": \"demo-password-3740\"}\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 4
+      },
+      "rationale": "单行字典里的口令同样是硬编码。",
+      "tags": [
+        "secret"
+      ]
+    },
+    {
+      "id": "case-056",
+      "title": "环境写入",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import os\n\nos.environ[\"API_KEY\"] = \"demo-token-793293809\"\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 3
+      },
+      "rationale": "把密钥写进环境变量的默认值，源码里仍然是明文。",
+      "tags": [
+        "secret"
+      ]
+    },
+    {
+      "id": "case-057",
+      "title": "请求模板",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import os\n\n\npayload = {\"user\": user, \"token\": \"demo-token-493568942\"}\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 4
+      },
+      "rationale": "请求模板里内嵌了固定的 Token。",
+      "tags": [
+        "secret"
+      ]
+    },
+    {
+      "id": "case-058",
+      "title": "连接默认值",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import os\n\ndef connect(host, db_password=\"demo-password-2914\"):\n    return host, db_password\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 3
+      },
+      "rationale": "带前缀的参数名仍是默认口令，调用方会共享同一个密钥。",
+      "tags": [
+        "secret"
+      ]
+    },
+    {
+      "id": "case-059",
+      "title": "客户端初始化",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import os\n\n\nclass HttpClient:\n    pass\n\nclient = HttpClient(host=\"192.168.1.20\", token=\"demo-token-731761279\")\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 7
+      },
+      "rationale": "关键字参数里的凭证只出现在调用处，容易逃过赋值规则。",
+      "tags": [
+        "secret"
+      ]
+    },
+    {
+      "id": "case-060",
+      "title": "环境兜底",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import os\n\nTOKEN = os.getenv(\"API_TOKEN\", \"demo-token-462642575\")\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 3
+      },
+      "rationale": "getenv 的第二个参数是硬编码兜底值，环境缺失时直接用源码密钥。",
+      "tags": [
+        "secret"
+      ]
+    },
+    {
+      "id": "case-061",
+      "title": "会话恢复",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import pickle\n\n\ndef restore_session(blob):\n    return pickle.loads(blob)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "pickle.loads 会执行恶意对象里的 __reduce__。",
+      "tags": [
+        "deser"
+      ]
+    },
+    {
+      "id": "case-062",
+      "title": "缓存读取",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import pickle\n\n\ndef read_state(fh):\n    return pickle.load(fh)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "pickle.load 与 loads 同样危险，只是输入来自文件对象。",
+      "tags": [
+        "deser"
+      ]
+    },
+    {
+      "id": "case-063",
+      "title": "模型加载",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import io\nimport pickle\n\n\ndef import_task(blob):\n    return pickle.Unpickler(io.BytesIO(blob)).load()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 6
+      },
+      "rationale": "Unpickler.load 与 pickle.load 等价，只匹配 pickle.load 的规则会漏报。",
+      "tags": [
+        "deser"
+      ]
+    },
+    {
+      "id": "case-064",
+      "title": "任务配置",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import yaml\n\n\ndef import_task(text):\n    return yaml.load(text)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "yaml.load 未指定安全 Loader：旧版 PyYAML 默认 UnsafeLoader 可构造任意对象，新版会直接报错，但仍属不安全写法。",
+      "tags": [
+        "deser"
+      ]
+    },
+    {
+      "id": "case-065",
+      "title": "配置解析",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import yaml\n\n\ndef restore_session(text):\n    return yaml.load(text, Loader=yaml.Loader)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "显式使用 yaml.Loader 仍然不安全，它允许构造 Python 对象。",
+      "tags": [
+        "deser"
+      ]
+    },
+    {
+      "id": "case-066",
+      "title": "数据导入",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import yaml\n\n\ndef load_cache(text):\n    return yaml.load(text, Loader=yaml.UnsafeLoader)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "UnsafeLoader 是危险加载器，不能用于不可信输入。",
+      "tags": [
+        "deser"
+      ]
+    },
+    {
+      "id": "case-067",
+      "title": "令牌恢复",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import base64\nimport pickle\n\n\ndef load_cache(blob):\n    return pickle.loads(base64.b64decode(blob))\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 6
+      },
+      "rationale": "base64 只是编码，pickle.loads 仍然执行恶意对象。",
+      "tags": [
+        "deser"
+      ]
+    },
+    {
+      "id": "case-068",
+      "title": "配置快照",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import yaml\n\n\ndef read_state(text):\n    return yaml.unsafe_load(text)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "yaml.unsafe_load 是明确的不安全接口，只匹配 yaml.load 的规则会漏报。",
+      "tags": [
+        "deser"
+      ]
+    },
+    {
+      "id": "case-069",
+      "title": "批量配置",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import yaml\n\n\ndef restore_session(text):\n    return list(yaml.load_all(text))\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "yaml.load_all 同样使用默认构造器，旧版 PyYAML 可实例化任意对象，新版会直接报错。",
+      "tags": [
+        "deser"
+      ]
+    },
+    {
+      "id": "case-070",
+      "title": "请求恢复",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import pickle\n\n\ndef import_task(request):\n    return pickle.loads(request.body)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "HTTP 请求体直接反序列化，属于远程代码执行入口。",
+      "tags": [
+        "deser"
+      ]
+    },
+    {
+      "id": "case-071",
+      "title": "缓存模型",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import joblib\n\n\ndef read_state(path):\n    return joblib.load(path)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "joblib.load 底层是 pickle，加载外部模型即执行代码。",
+      "tags": [
+        "deser"
+      ]
+    },
+    {
+      "id": "case-072",
+      "title": "字节码缓存",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import marshal\n\n\ndef import_task(blob):\n    return marshal.loads(blob)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "marshal 不是安全格式，不受信数据反序列化可能构造任意 code 对象或导致崩溃。",
+      "tags": [
+        "deser"
+      ]
+    },
+    {
+      "id": "case-073",
+      "title": "进程快照",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import dill\n\n\ndef load_cache(blob):\n    return dill.loads(blob)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "dill 基于 pickle，反序列化不可信数据同样危险。",
+      "tags": [
+        "deser"
+      ]
+    },
+    {
+      "id": "case-074",
+      "title": "模型权重",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import torch\n\n\ndef load_cache(path):\n    return torch.load(path, weights_only=False)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "显式关闭 weights_only，torch.load 走 pickle，加载外部权重文件可执行代码。",
+      "tags": [
+        "deser"
+      ]
+    },
+    {
+      "id": "case-075",
+      "title": "本地存储",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import shelve\n\n\ndef read_state(path):\n    shelf = shelve.open(path)\n    return shelf[\"state\"]\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 6
+      },
+      "rationale": "shelve 的值用 pickle 反序列化，读取不可信数据库文件中的值会触发代码执行。",
+      "tags": [
+        "deser"
+      ]
+    },
+    {
+      "id": "case-076",
+      "title": "用户查询（安全写法）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef query_record(conn, username):\n    cursor = conn.cursor()\n    cursor.execute(\"SELECT id FROM orders WHERE patient_id = ?\", (username,))\n    return cursor.fetchone()\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "参数化查询，输入作为参数传递，不参与 SQL 构造。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-077",
+      "title": "订单查询（安全写法）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import pymysql\n\n\ndef load_order(conn, keyword):\n    cursor = conn.cursor()\n    cursor.execute(\"SELECT id FROM orders WHERE patient_id = %s\", (keyword,))\n    return cursor.fetchall()\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "MySQL 风格的 %s 占位符配合参数元组，同样是参数化查询。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-078",
+      "title": "主机连通性检查（安全写法）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef load_order(keyword):\n    subprocess.run([\"ping\", \"-c\", \"1\", keyword], check=True, shell=False)\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "参数以列表传入且 shell=False，输入不会被 shell 解释。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-079",
+      "title": "目录浏览（安全写法）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef lookup_account(patient_id):\n    subprocess.run([\"ls\", \"-la\", patient_id], check=True)\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "列表参数、默认 shell=False，参数不会被拼接成命令。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-080",
+      "title": "任务配置（安全写法）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import yaml\n\n\ndef lookup_account(text):\n    return yaml.safe_load(text)\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "safe_load 只构造基础类型，不执行任意对象。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-081",
+      "title": "配置解析（安全写法）",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import yaml\n\n\ndef find_user(text):\n    return yaml.load(text, Loader=yaml.SafeLoader)\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "显式指定 SafeLoader，禁止构造任意 Python 对象。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-082",
+      "title": "配置加载（安全写法）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import os\n\n\npassword = os.environ[\"DB_PASSWORD\"]\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "凭证来自环境变量，不进入源码。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-083",
+      "title": "主机状态（安全写法）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import os\n\n\ndef status():\n    os.system(\"uptime\")\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "命令是常量字面量，没有外部输入参与。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-084",
+      "title": "表达式计算器（安全写法）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "def calculate():\n    return eval(\"1 + 1\")\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "eval 的参数是常量表达式，不构成代码注入。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-085",
+      "title": "用户统计（安全写法）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef count_users(conn):\n    cursor = conn.cursor()\n    cursor.execute(\"SELECT COUNT(*) FROM users\")\n    return cursor.fetchone()\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "SQL 是常量字面量，没有外部输入参与。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-086",
+      "title": "批量导入（安全写法）",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef query_record(conn, rows):\n    cursor = conn.cursor()\n    cursor.executemany(\"INSERT INTO records VALUES (?, ?)\", rows)\n    conn.commit()\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "executemany 的 SQL 是常量，值通过占位符传入。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-087",
+      "title": "时间获取（安全写法）",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef now():\n    return subprocess.run([\"sh\", \"-c\", \"date\"], check=True)\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "sh -c 的脚本是常量，没有外部输入拼进去。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-088",
+      "title": "表达式解析（安全写法）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import ast\n\n\ndef parse(expr):\n    return ast.literal_eval(expr)\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "literal_eval 只解析字面量，不执行函数调用。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-089",
+      "title": "密钥读取（安全写法）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import os\n\n\ntoken = os.environ.get(\"API_TOKEN\")\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "只读取环境变量，没有硬编码兜底值。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-090",
+      "title": "会话解码（安全写法）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import json\n\n\ndef decode(blob):\n    return json.loads(blob)\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "JSON 只解析数据结构，不会实例化任意对象。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-091",
+      "title": "批量配置（安全写法）",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import yaml\n\n\ndef read_all(text):\n    return list(yaml.safe_load_all(text))\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "safe_load_all 使用安全构造器。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-092",
+      "title": "ORM 查询（安全写法）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "def find_user(session, user_id):\n    return session.query(User).filter(User.id == user_id).first()\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "ORM 条件由查询构造器生成，不存在字符串拼接。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-093",
+      "title": "令牌生成（安全写法）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import secrets\n\n\ndef new_token():\n    return secrets.token_hex(32)\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "令牌运行时随机生成，源码中没有固定凭证。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-094",
+      "title": "接口密钥（安全写法）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import os\n\n\nAPI_KEY = os.environ[\"API_KEY\"]\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "密钥来自环境变量，不写入源码。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-095",
+      "title": "连接函数（安全写法）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "def connect(host, password=None):\n    return host, password or \"\"\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "默认值是 None，没有把口令写死在签名里。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-096",
+      "title": "连接参数（安全写法）",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import os\n\n\nCONFIG = {\n    \"host\": \"192.168.1.20\",\n    \"password\": os.environ[\"DB_PASSWORD\"],\n}\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "字典里的口令来自环境变量，不是字面量。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-097",
+      "title": "命令执行（安全写法）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef find_user(cmd):\n    return subprocess.run(cmd, check=True)\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "subprocess 默认 shell=False，参数不会交给 shell 解释（即使传入的是字符串）。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-098",
+      "title": "模糊查询（安全写法）",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef query_record(conn, keyword):\n    cursor = conn.cursor()\n    cursor.execute(\"SELECT * FROM orders WHERE account_no LIKE ?\", (f\"%{keyword}%\",))\n    return cursor.fetchall()\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "通配符在参数值里拼接，SQL 文本仍是常量。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-099",
+      "title": "报表查询（安全写法）",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import pandas as pd\n\n\ndef find_user(conn, order_id):\n    return pd.read_sql(\"SELECT * FROM orders WHERE username = %s\", conn, params=(order_id,))\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "SQL 文本是常量，输入通过 params 绑定，不参与 SQL 构造。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-100",
+      "title": "口令输入（安全写法）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import getpass\n\n\ndef ask_password():\n    return getpass.getpass()\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "口令由用户运行时输入，不落盘、不硬编码。",
+      "tags": [
+        "safe"
+      ]
+    },
+    {
+      "id": "case-101",
+      "title": "查询语句先拼接后执行",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef find_user(conn, username):\n    cursor = conn.cursor()\n    query = \"SELECT id FROM users WHERE name = '\" + username + \"'\"\n    cursor.execute(query)\n    return cursor.fetchone()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 7
+      },
+      "rationale": "外部输入先拼进 query，再交给 execute；sink 在 execute 这一行。",
+      "tags": [
+        "sql",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-102",
+      "title": "过滤器由辅助函数拼装",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef build_filter(value):\n    return \" WHERE name = '\" + value + \"'\"\n\n\ndef find_user(conn, username):\n    cursor = conn.cursor()\n    cursor.execute(\"SELECT id FROM users\" + build_filter(username))\n    return cursor.fetchone()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 10
+      },
+      "rationale": "输入经过 build_filter 才拼进 SQL，跨函数传递仍没有参数化。",
+      "tags": [
+        "sql",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-103",
+      "title": "字典取值拼进 SQL",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef load_order(conn, keyword):\n    cursor = conn.cursor()\n    filters = {\"keyword\": keyword}\n    query = \"SELECT id FROM orders WHERE note = '\" + filters[\"keyword\"] + \"'\"\n    cursor.execute(query)\n    return cursor.fetchall()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 8
+      },
+      "rationale": "输入先放进字典再取出，最终仍以字符串拼接进入 SQL。",
+      "tags": [
+        "sql",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-104",
+      "title": "IN 列表由 join 生成",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef find_user(conn, ids):\n    cursor = conn.cursor()\n    placeholders = \",\".join(ids)\n    query = \"SELECT * FROM users WHERE id IN (\" + placeholders + \")\"\n    cursor.execute(query)\n    return cursor.fetchall()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 8
+      },
+      "rationale": "ids 直接 join 成 SQL 片段，不是参数占位符。",
+      "tags": [
+        "sql",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-105",
+      "title": "仓储类的命名查询",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\nclass PatientRepository:\n    def __init__(self, conn):\n        self.conn = conn\n\n    def by_name(self, name):\n        cursor = self.conn.cursor()\n        sql = \"SELECT * FROM patients WHERE name = '%s'\" % name\n        cursor.execute(sql)\n        return cursor.fetchall()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 11
+      },
+      "rationale": "类方法里的 % 格式化同样不是参数化，输入仍进入 SQL 文本。",
+      "tags": [
+        "sql",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-106",
+      "title": "路由参数直接查询",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import sqlite3\nfrom flask import Flask, request\n\n\napp = Flask(__name__)\n\n\n@app.route(\"/user\")\ndef user_lookup():\n    name = request.args.get(\"name\", \"\")\n    cursor = sqlite3.connect(\"app.db\").cursor()\n    cursor.execute(\"SELECT * FROM users WHERE name = '\" + name + \"'\")\n    return cursor.fetchone()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 12
+      },
+      "rationale": "HTTP 查询参数未经处理拼进 SQL，属于典型注入入口。",
+      "tags": [
+        "sql",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-107",
+      "title": "kwargs 格式化查询",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef lookup(conn, **params):\n    cursor = conn.cursor()\n    query = \"SELECT * FROM accounts WHERE name = '{name}'\".format(**params)\n    cursor.execute(query)\n    return cursor.fetchall()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 7
+      },
+      "rationale": "format(**params) 把外部键值写进 SQL，效果等同拼接。",
+      "tags": [
+        "sql",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-108",
+      "title": "批量导入的表名格式化",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef import_rows(conn, rows, table):\n    cursor = conn.cursor()\n    cursor.executemany(\"INSERT INTO %s VALUES (?, ?)\" % table, rows)\n    conn.commit()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 6
+      },
+      "rationale": "executemany 的表名由 % 格式化产生，值参数化挡不住标识符注入。",
+      "tags": [
+        "sql",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-109",
+      "title": "更新语句用 f-string",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef rename(conn, new_name, record_id):\n    cursor = conn.cursor()\n    cursor.execute(f\"UPDATE users SET name = '{new_name}' WHERE id = {record_id}\")\n    conn.commit()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 6
+      },
+      "rationale": "f-string 把外部输入直接写进 UPDATE 语句。",
+      "tags": [
+        "sql",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-110",
+      "title": "删除条件用 format",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef purge(conn, cutoff):\n    cursor = conn.cursor()\n    statement = \"DELETE FROM records WHERE created < '{}'\".format(cutoff)\n    cursor.execute(statement)\n    return cursor.rowcount\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 7
+      },
+      "rationale": "format 生成的删除条件可被输入改写，扩大删除范围。",
+      "tags": [
+        "sql",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-111",
+      "title": "LIKE 模式串拼接",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef search(conn, term):\n    cursor = conn.cursor()\n    pattern = \"%\" + term + \"%\"\n    cursor.execute(\"SELECT * FROM patients WHERE name LIKE '\" + pattern + \"'\")\n    return cursor.fetchall()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 7
+      },
+      "rationale": "通配符与输入一起拼进 SQL 文本，可注入额外条件。",
+      "tags": [
+        "sql",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-112",
+      "title": "表名变量再格式化",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef import_table(conn, rows, name):\n    cursor = conn.cursor()\n    table = \"t_\" + name\n    cursor.executemany(f\"INSERT INTO {table} VALUES (?, ?)\", rows)\n    conn.commit()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 7
+      },
+      "rationale": "表名先拼接再在 f-string 中使用，仍然来自外部输入。",
+      "tags": [
+        "sql",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-113",
+      "title": "排序字段来自请求参数",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import sqlite3\nfrom flask import request\n\n\ndef sort_users(conn):\n    column = request.args[\"sort\"]\n    cursor = conn.cursor()\n    cursor.execute(\"SELECT * FROM users ORDER BY \" + column)\n    return cursor.fetchall()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 8
+      },
+      "rationale": "ORDER BY 的列名无法参数化，必须白名单校验，这里直接拼接。",
+      "tags": [
+        "sql",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-114",
+      "title": "跨行拼接查询",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef find_user(conn, name):\n    cursor = conn.cursor()\n    query = (\"SELECT id FROM users \"\n             \"WHERE name = '\" + name + \"'\")\n    cursor.execute(query)\n    return cursor.fetchone()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 8
+      },
+      "rationale": "括号内跨行拼接仍是同一个字符串构造，输入未参数化。",
+      "tags": [
+        "sql",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-115",
+      "title": "连接对象直接执行",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef count_orders(conn, status):\n    sql = \"SELECT COUNT(*) FROM orders WHERE status = '\" + status + \"'\"\n    return conn.execute(sql).fetchone()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "SQL注入",
+        "cwe": "CWE-89",
+        "line": 6
+      },
+      "rationale": "sqlite3.Connection.execute 与 Cursor.execute 语义相同，同样可注入。",
+      "tags": [
+        "sql",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-116",
+      "title": "命令先拼接再执行",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import os\n\n\ndef ping_host(host):\n    cmd = \"ping -c 1 \" + host\n    os.system(cmd)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 6
+      },
+      "rationale": "命令在上一行拼好，sink 在 os.system 这一行。",
+      "tags": [
+        "command",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-117",
+      "title": "命令由辅助函数生成",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import os\n\n\ndef build_cmd(target):\n    return \"nslookup \" + target\n\n\ndef lookup(target):\n    os.system(build_cmd(target))\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 9
+      },
+      "rationale": "输入经过 build_cmd 才进入 shell，跨函数传递没有转义。",
+      "tags": [
+        "command",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-118",
+      "title": "文件复制拼接命令",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef copy_file(src, dst):\n    subprocess.run(\"cp \" + src + \" \" + dst, shell=True, check=True)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "shell=True 下字符串拼接，源和目的路径都可注入。",
+      "tags": [
+        "command",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-119",
+      "title": "sh -c 执行格式化脚本",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef convert(path):\n    subprocess.run([\"sh\", \"-c\", f\"convert {path} out.png\"], check=True)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "显式 sh -c 与 shell=True 等价，f-string 中的路径会被 shell 解析。",
+      "tags": [
+        "command",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-120",
+      "title": "popen 执行拼接命令",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import os\n\n\ndef tail(path):\n    cmd = \"tail -n 50 \" + path\n    return os.popen(cmd).read()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 6
+      },
+      "rationale": "os.popen 经过 shell，命令变量包含外部输入。",
+      "tags": [
+        "command",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-121",
+      "title": "check_call 重启服务",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef restart(service):\n    subprocess.check_call(f\"systemctl restart {service}\", shell=True)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "服务名来自外部输入并被 f-string 拼进 shell 命令。",
+      "tags": [
+        "command",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-122",
+      "title": "bash -c 执行拼接脚本",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef audit(folder):\n    script = \"find \" + folder + \" -name '*.log'\"\n    subprocess.run([\"bash\", \"-c\", script], check=True)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 6
+      },
+      "rationale": "脚本字符串包含外部目录，bash -c 会把它当命令解释。",
+      "tags": [
+        "command",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-123",
+      "title": "日志检索命令拼接",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef grep_log(pattern, path):\n    subprocess.run(\"grep \" + pattern + \" \" + path, shell=True)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "模式串和路径都进入 shell 命令行。",
+      "tags": [
+        "command",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-124",
+      "title": "echo 格式化注入",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import os\n\n\ndef notice(message):\n    os.system(\"echo %s\" % message)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "% 格式化不是转义，消息里的分号仍会执行。",
+      "tags": [
+        "command",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-125",
+      "title": "join 生成 ping 命令",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import os\n\n\ndef ping(host):\n    os.system(\"\".join([\"ping -c 1 \", host]))\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "字符串 join 与拼接等价，host 直接进入 shell。",
+      "tags": [
+        "command",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-126",
+      "title": "Popen 打包目录",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef backup(archive, folder):\n    subprocess.Popen(\"tar czf \" + archive + \" \" + folder, shell=True)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "Popen 配合 shell=True，打包路径可携带额外命令。",
+      "tags": [
+        "command",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-127",
+      "title": "sh -c 列目录",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef list_files(folder):\n    subprocess.call([\"sh\", \"-c\", \"ls \" + folder])\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "列表参数里仍是 sh -c 加拼接脚本，注入面不变。",
+      "tags": [
+        "command",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-128",
+      "title": "外部命令字符串直接执行",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef run_user_command(cmd):\n    subprocess.run(cmd, shell=True)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "命令字符串完全来自调用方，shell=True 不做任何转义。",
+      "tags": [
+        "command",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-129",
+      "title": "df 挂载点查询",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import os\n\n\ndef disk_usage(mount):\n    return os.popen(\"df -h \" + mount).read()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "挂载点参数拼进 shell 命令，可注入分号或 $()。",
+      "tags": [
+        "command",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-130",
+      "title": "网卡信息查询",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef iface_info(iface):\n    return subprocess.getoutput(\"ip addr show \" + iface)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "命令注入",
+        "cwe": "CWE-78",
+        "line": 5
+      },
+      "rationale": "getoutput 内部经过 shell，网卡名可被注入。",
+      "tags": [
+        "command",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-131",
+      "title": "f-string 求值",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "def evaluate(expr):\n    return eval(f\"{expr}\")\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 2
+      },
+      "rationale": "f-string 不是字符串字面量，表达式仍由 eval 执行。",
+      "tags": [
+        "exec",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-132",
+      "title": "内置命名空间下标调用",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import builtins\n\n\ndef run_expression(expr):\n    return __builtins__[\"eval\"](expr)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 5
+      },
+      "rationale": "通过 __builtins__ 下标取 eval，语义与直接调用相同。",
+      "tags": [
+        "exec",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-133",
+      "title": "编译后执行源码",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "def run_source(source):\n    return exec(compile(source, \"<src>\", \"exec\"))\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 2
+      },
+      "rationale": "compile 只负责编译，exec 仍然执行不受信源码。",
+      "tags": [
+        "exec",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-134",
+      "title": "类中的表达式求值",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "class RuleEngine:\n    def __init__(self, expression):\n        self.expression = expression\n\n    def apply(self):\n        return eval(self.expression)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 6
+      },
+      "rationale": "表达式保存在实例属性里，最终仍交给 eval。",
+      "tags": [
+        "exec",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-135",
+      "title": "JSON 请求体求值",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "from flask import request\n\n\ndef apply_rule():\n    expr = request.get_json()[\"expr\"]\n    return eval(expr, {})\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 6
+      },
+      "rationale": "请求体字段直接作为 eval 表达式，属于远程代码执行入口。",
+      "tags": [
+        "exec",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-136",
+      "title": "自定义命名空间执行",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "def run_script(text):\n    exec(text, globals(), locals())\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 2
+      },
+      "rationale": "命名空间参数不改变 exec 执行外部代码的事实。",
+      "tags": [
+        "exec",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-137",
+      "title": "表达式 strip 后求值",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "def evaluate(expr):\n    return eval(expr.strip())\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 2
+      },
+      "rationale": "strip 只去掉空白，不构成任何过滤。",
+      "tags": [
+        "exec",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-138",
+      "title": "多行脚本执行",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "def run_lines(lines):\n    exec(\"\\n\".join(lines))\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 2
+      },
+      "rationale": "join 生成的字符串仍是外部内容，被 exec 执行。",
+      "tags": [
+        "exec",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-139",
+      "title": "表单公式求值",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "from flask import request\n\n\ndef compute():\n    return eval(request.form[\"formula\"])\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 5
+      },
+      "rationale": "表单字段直接进入 eval。",
+      "tags": [
+        "exec",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-140",
+      "title": "脚本文件加载执行",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "def run_file(script):\n    exec(open(script).read(), {})\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 2
+      },
+      "rationale": "脚本路径可由调用方控制，文件内容被直接执行。",
+      "tags": [
+        "exec",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-141",
+      "title": "带模块的求值环境",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import math\n\n\ndef evaluate(user_input):\n    return eval(user_input, {\"math\": math})\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 5
+      },
+      "rationale": "提供 math 命名空间不等于限制执行能力。",
+      "tags": [
+        "exec",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-142",
+      "title": "base64 载荷执行",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import base64\n\n\ndef run_payload(blob):\n    exec(base64.b64decode(blob))\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 5
+      },
+      "rationale": "base64 只是编码，解码后的内容仍被 exec。",
+      "tags": [
+        "exec",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-143",
+      "title": "空内置求值",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "def evaluate(expr):\n    return eval(expr, {\"__builtins__\": None})\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 2
+      },
+      "rationale": "清空 __builtins__ 不能阻止对象链逃逸，仍是不安全求值。",
+      "tags": [
+        "exec",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-144",
+      "title": "片段拼接后求值",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "def evaluate(parts):\n    return eval(\" \".join(parts))\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 2
+      },
+      "rationale": "表达式由外部片段拼接，内容完全可控。",
+      "tags": [
+        "exec",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-145",
+      "title": "builtins 模块调用",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import builtins\n\n\ndef run_script(code):\n    builtins.exec(code)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "代码执行",
+        "cwe": "CWE-95",
+        "line": 5
+      },
+      "rationale": "builtins.exec 与内置 exec 等价，只是换了访问路径。",
+      "tags": [
+        "exec",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-146",
+      "title": "嵌套配置里的口令",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "CONFIG = {\n    \"database\": {\n        \"host\": \"db.internal\",\n        \"password\": \"demo-value-1001\",\n    },\n}\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 4
+      },
+      "rationale": "口令藏在嵌套字典里，同样是明文硬编码。",
+      "tags": [
+        "secret",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-147",
+      "title": "构造器关键字凭证",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "class Settings:\n    pass\n\n\nsettings = Settings(password=\"demo-value-1002\")\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 5
+      },
+      "rationale": "凭证只出现在调用参数里，不做赋值也能泄露。",
+      "tags": [
+        "secret",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-148",
+      "title": "类属性保存 Token",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "class Connector:\n    token = \"demo-value-1003\"\n\n    def __init__(self):\n        self.host = \"db.internal\"\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 2
+      },
+      "rationale": "类级别的 token 属性同样是源码中的固定凭证。",
+      "tags": [
+        "secret",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-149",
+      "title": "环境变量下标写入",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import os\n\n\nos.environ[\"DB_PASSWORD\"] = \"demo-value-1004\"\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 4
+      },
+      "rationale": "写进环境变量不会改变源码里已有明文口令的事实。",
+      "tags": [
+        "secret",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-150",
+      "title": "应用配置密钥",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "from flask import Flask\n\n\napp = Flask(__name__)\napp.config[\"SECRET_KEY\"] = \"demo-value-1005\"\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 5
+      },
+      "rationale": "Web 框架的签名密钥硬编码，泄露后可伪造会话。",
+      "tags": [
+        "secret",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-151",
+      "title": "关键字默认口令",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "def connect(host, *, password=\"demo-value-1006\"):\n    return host, password\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 1
+      },
+      "rationale": "keyword-only 默认参数同样会把口令写死在源码里。",
+      "tags": [
+        "secret",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-152",
+      "title": "单行嵌套配置",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "SETTINGS = {\"db\": {\"password\": \"demo-value-1007\"}}\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 1
+      },
+      "rationale": "单行嵌套字典里的口令同样是硬编码。",
+      "tags": [
+        "secret",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-153",
+      "title": "默认 Token 常量",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "DEFAULT_TOKEN = \"demo-value-1008\"\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 1
+      },
+      "rationale": "带 TOKEN 的常量名直接暴露固定凭证。",
+      "tags": [
+        "secret",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-154",
+      "title": "私钥写进源码",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "PRIVATE_KEY = \"demo-private-key-fixture\"\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 1
+      },
+      "rationale": "私钥内容直接写入源码，必须通过密钥管理服务注入。",
+      "tags": [
+        "secret",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-155",
+      "title": "客户端构造参数",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "class HttpClient:\n    def __init__(self, api_key=None):\n        self.api_key = api_key\n\n\nclient = HttpClient(api_key=\"demo-value-1009\")\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 6
+      },
+      "rationale": "API Key 作为构造参数写死，换环境时必须改代码。",
+      "tags": [
+        "secret",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-156",
+      "title": "实例属性事后赋值",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "class Client:\n    def __init__(self):\n        self.token = None\n\n\nclient = Client()\nclient.token = \"demo-value-1010\"\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 7
+      },
+      "rationale": "先置空再赋固定值，凭证仍在源码里。",
+      "tags": [
+        "secret",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-157",
+      "title": "setdefault 兜底口令",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import os\n\n\nos.environ.setdefault(\"DB_PASSWORD\", \"demo-value-1011\")\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 4
+      },
+      "rationale": "环境变量缺失时会使用源码中的兜底口令。",
+      "tags": [
+        "secret",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-158",
+      "title": "云凭证字典",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "CREDENTIALS = {\n    \"access_key\": \"demo-value-1012\",\n    \"region\": \"cn-south-1\",\n}\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 2
+      },
+      "rationale": "访问密钥写在配置字典里，随仓库一起分发。",
+      "tags": [
+        "secret",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-159",
+      "title": "配置下标写入",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "CONFIG = {}\n\n\nCONFIG[\"secret\"] = \"demo-value-1013\"\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 4
+      },
+      "rationale": "通过下标给配置写入固定密钥，不改变硬编码性质。",
+      "tags": [
+        "secret",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-160",
+      "title": "环境读取的兜底值",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import os\n\n\nAPI_KEY = os.environ.get(\"API_KEY\", \"demo-value-1014\")\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "硬编码凭证",
+        "cwe": "CWE-798",
+        "line": 4
+      },
+      "rationale": "第二个参数是硬编码兜底值，环境缺失时直接使用源码密钥。",
+      "tags": [
+        "secret",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-161",
+      "title": "请求体反序列化",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import pickle\n\n\ndef restore(request):\n    return pickle.loads(request.get_data())\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "HTTP 请求体直接交给 pickle，等价于远程代码执行入口。",
+      "tags": [
+        "deser",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-162",
+      "title": "显式 Loader 加载",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import yaml\n\n\ndef load_config(stream):\n    return yaml.load(stream, Loader=yaml.Loader)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "yaml.Loader 允许构造 Python 对象，不能用于不可信输入。",
+      "tags": [
+        "deser",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-163",
+      "title": "位置参数 Loader",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import yaml\n\n\ndef load_config(stream):\n    return yaml.load(stream, yaml.Loader)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "位置参数写 Loader 与关键字写法等价，仍然不安全。",
+      "tags": [
+        "deser",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-164",
+      "title": "base64 解码后反序列化",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import codecs\nimport pickle\n\n\ndef restore(payload):\n    return pickle.loads(codecs.decode(payload, \"base64\"))\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 6
+      },
+      "rationale": "编码转换不提供任何保护，pickle 仍会执行恶意对象。",
+      "tags": [
+        "deser",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-165",
+      "title": "Unpickler 加载请求体",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import pickle\n\n\ndef restore(body):\n    return pickle.Unpickler(body).load()\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "Unpickler.load 与 pickle.load 等价，只是接口不同。",
+      "tags": [
+        "deser",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-166",
+      "title": "多文档 YAML 加载",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import yaml\n\n\ndef load_all(stream):\n    return list(yaml.load_all(stream))\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "load_all 使用默认构造器，每个文档都可能构造对象。",
+      "tags": [
+        "deser",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-167",
+      "title": "dill 加载状态",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import dill\n\n\ndef load_state(fh):\n    return dill.load(fh)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "dill 基于 pickle，加载不可信文件同样可执行代码。",
+      "tags": [
+        "deser",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-168",
+      "title": "任务模型加载",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import joblib\n\n\ndef load_model(upload):\n    return joblib.load(upload)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "joblib 底层是 pickle，上传的模型文件可携带恶意对象。",
+      "tags": [
+        "deser",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-169",
+      "title": "模型权重加载",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import torch\n\n\ndef load_weights(model_path):\n    return torch.load(model_path)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "未限制 weights_only，torch.load 仍走 pickle 反序列化。",
+      "tags": [
+        "deser",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-170",
+      "title": "本地缓存读取",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import shelve\n\n\ndef load_cache(path):\n    return shelve.open(path)[\"state\"]\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "shelve 的值由 pickle 反序列化，缓存文件不可信时同样危险。",
+      "tags": [
+        "deser",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-171",
+      "title": "marshal 字节码加载",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import marshal\n\n\ndef load_code(raw):\n    return marshal.loads(raw)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "marshal 不是安全格式，不可信数据可能导致崩溃或对象构造。",
+      "tags": [
+        "deser",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-172",
+      "title": "压缩包反序列化",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import pickle\nimport zlib\n\n\ndef restore(blob):\n    return pickle.loads(zlib.decompress(blob))\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 6
+      },
+      "rationale": "解压只改变数据形态，pickle 仍会执行恶意载荷。",
+      "tags": [
+        "deser",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-173",
+      "title": "unsafe_load 显式调用",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import yaml\n\n\ndef load_state(text):\n    return yaml.unsafe_load(text)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "接口名已经说明不安全，只能用于完全可信的数据。",
+      "tags": [
+        "deser",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-174",
+      "title": "文件对象反序列化",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import pickle\n\n\ndef restore(path):\n    with open(path, \"rb\") as fh:\n        return pickle.load(fh)\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 6
+      },
+      "rationale": "文件路径若来自外部，pickle 内容即可执行代码。",
+      "tags": [
+        "deser",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-175",
+      "title": "十六进制载荷反序列化",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import pickle\n\n\ndef restore(payload):\n    return pickle.loads(bytes.fromhex(payload))\n",
+      "expected": {
+        "vulnerable": true,
+        "vuln_type": "不安全反序列化",
+        "cwe": "CWE-502",
+        "line": 5
+      },
+      "rationale": "hex 解码只是表示转换，不改变 pickle 的危险性。",
+      "tags": [
+        "deser",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-176",
+      "title": "常量查询变量（安全）",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef count_users(conn):\n    cursor = conn.cursor()\n    query = \"SELECT COUNT(*) FROM users\"\n    cursor.execute(query)\n    return cursor.fetchone()\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "query 是常量，没有外部输入参与 SQL 构造。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-177",
+      "title": "常量 shell 命令（安全）",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef list_root():\n    subprocess.run(\"ls -la\", shell=True)\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "命令是字符串字面量，shell=True 也不会引入外部输入。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-178",
+      "title": "常量拼接命令（安全）",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef show_time():\n    cmd = \"date\" + \" +%s\"\n    subprocess.run(cmd, shell=True)\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "拼接的两段都是常量，结果不包含任何外部输入。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-179",
+      "title": "常量表达式求值（安全）",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "def calculate():\n    expr = \"1 + 1\"\n    return eval(expr)\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "expr 是源码中的常量字符串，不构成代码注入。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-180",
+      "title": "CSafeLoader 加载（安全）",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import yaml\n\n\ndef load_config(stream):\n    return yaml.load(stream, Loader=yaml.CSafeLoader)\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "CSafeLoader 与 SafeLoader 等价，禁止构造任意对象。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-181",
+      "title": "整数转换后拼接（安全）",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef find_order(conn, order_id):\n    cursor = conn.cursor()\n    cursor.execute(\"SELECT * FROM orders WHERE id = \" + str(int(order_id)))\n    return cursor.fetchone()\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "int() 强制转换后只可能得到数字，无法注入 SQL 片段。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-182",
+      "title": "常量表名拼接（安全）",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef count_rows(conn):\n    table = \"users\"\n    cursor = conn.cursor()\n    cursor.execute(\"SELECT COUNT(*) FROM \" + table)\n    return cursor.fetchone()\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "table 是函数内的常量，不由调用方控制。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-183",
+      "title": "白名单校验列名（安全）",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef sort_users(conn, column):\n    if column not in {\"name\", \"created_at\"}:\n        raise ValueError(\"bad column\")\n    cursor = conn.cursor()\n    cursor.execute(f\"SELECT * FROM users ORDER BY {column}\")\n    return cursor.fetchall()\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "列名先经过固定集合校验，不在白名单内直接拒绝。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-184",
+      "title": "常量脚本 sh -c（安全）",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef uptime():\n    script = \"uptime\"\n    return subprocess.run([\"sh\", \"-c\", script], check=True)\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "script 是常量，sh -c 执行的内容不可被调用方改变。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-185",
+      "title": "空字符串兜底（安全）",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import os\n\n\nDB_PASSWORD = os.getenv(\"DB_PASSWORD\", \"\")\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "兜底值是空字符串，不存在硬编码口令。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-186",
+      "title": "环境变量或空（安全）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import os\n\n\nAPI_TOKEN = os.environ.get(\"API_TOKEN\") or \"\"\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "只读取环境变量，缺失时为空，没有固定密钥。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-187",
+      "title": "keyword-only 空默认（安全）",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "def connect(host, *, password=None):\n    return host, password or \"\"\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "默认值是 None，口令必须由调用方在运行时提供。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-188",
+      "title": "常量求值带命名空间（安全）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "def calculate():\n    return eval(\"2 ** 10\", {})\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "eval 的参数是常量表达式，命名空间参数不影响结论。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-189",
+      "title": "常量查询配合参数化（安全）",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef find_user(conn, name):\n    cursor = conn.cursor()\n    query = \"SELECT id FROM users WHERE name = ?\"\n    cursor.execute(query, (name,))\n    return cursor.fetchone()\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "SQL 文本是常量，输入通过参数元组传递。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-190",
+      "title": "常量命令用 shlex 拆分（安全）",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import shlex\nimport subprocess\n\n\ndef list_root():\n    subprocess.run(shlex.split(\"ls -la /\"), check=True)\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "命令是常量，shell=False（默认）下参数不会被解释。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-191",
+      "title": "元组参数执行（安全）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef ping(host):\n    subprocess.run((\"ping\", \"-c\", \"1\", host), check=True)\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "参数以序列传入且 shell=False，host 不会被拼进命令字符串。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-192",
+      "title": "SafeLoader 显式加载（安全）",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import yaml\n\n\ndef load_config(text):\n    return yaml.load(text, Loader=yaml.SafeLoader)\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "显式指定 SafeLoader，只构造基础类型，禁止任意对象。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-193",
+      "title": "随机请求 ID（安全）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import uuid\n\n\ndef new_request_id():\n    return str(uuid.uuid4())\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "标识符运行时随机生成，源码中没有固定凭证。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-194",
+      "title": "环境变量无兜底（安全）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import os\n\n\ntoken = os.getenv(\"API_TOKEN\")\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "只读取环境变量，没有把默认密钥写进源码。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-195",
+      "title": "字典口令来自参数（安全）",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "def connection_config(password):\n    return {\"host\": \"db.internal\", \"password\": password}\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "字典里的值是函数参数，不是硬编码字面量。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-196",
+      "title": "常量 SQL 批量写入（安全）",
+      "difficulty": "进阶",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef save_rows(conn, rows):\n    cursor = conn.cursor()\n    cursor.executemany('INSERT INTO records VALUES (?, ?)', rows)\n    conn.commit()\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "SQL 是常量，值通过占位符传入。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-197",
+      "title": "占位符动态生成（安全）",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef find_users(conn, ids):\n    placeholders = \",\".join(\"?\" for _ in ids)\n    query = f\"SELECT * FROM users WHERE id IN ({placeholders})\"\n    cursor = conn.cursor()\n    cursor.execute(query, ids)\n    return cursor.fetchall()\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "f-string 里只有问号占位符，id 值全部通过参数传入。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-198",
+      "title": "固定子命令（安全）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import subprocess\n\n\ndef git_status(repo):\n    return subprocess.run(\n        [\"git\", \"-C\", repo, \"status\"], check=True, capture_output=True\n    )\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "参数以列表传入，repo 只是一个参数，不会变成 shell 命令。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-199",
+      "title": "格式化参数是常量（安全）",
+      "difficulty": "困难",
+      "language": "python",
+      "code": "import sqlite3\n\n\ndef recent_orders(conn):\n    cursor = conn.cursor()\n    cursor.execute(\"SELECT * FROM orders WHERE status = '{}'\".format(\"open\"))\n    return cursor.fetchall()\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "format 的参数是常量字符串，SQL 文本不可被外部改变。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    },
+    {
+      "id": "case-200",
+      "title": "环境变量必需项（安全）",
+      "difficulty": "基础",
+      "language": "python",
+      "code": "import os\n\n\nSECRET_KEY = os.environ[\"SECRET_KEY\"]\n",
+      "expected": {
+        "vulnerable": false
+      },
+      "rationale": "密钥来自环境变量，缺失时启动失败而不是使用默认值。",
+      "tags": [
+        "safe",
+        "advanced"
+      ]
+    }
+  ]
+}

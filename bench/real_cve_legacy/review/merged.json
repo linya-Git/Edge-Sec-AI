@@ -1,0 +1,2586 @@
+{
+ "generated_at": "2026-12-01T06:39:15+00:00",
+ "reviewers": [
+  "packet-1.csv",
+  "packet-2.csv"
+ ],
+ "summary": {
+  "candidates": 229,
+  "agree": 0,
+  "disagree": 0,
+  "incomplete": 229,
+  "verdicts": {
+   "packet-1.csv": {
+    "real": 0,
+    "false_positive": 0,
+    "policy": 0,
+    "unsure": 0
+   },
+   "packet-2.csv": {
+    "real": 0,
+    "false_positive": 0,
+    "policy": 0,
+    "unsure": 0
+   }
+  },
+  "by_auto_label": {
+   "unknown": {
+    "n": 154,
+    "agree": 0,
+    "disagree": 0,
+    "incomplete": 154,
+    "verdicts": {}
+   },
+   "true": {
+    "n": 41,
+    "agree": 0,
+    "disagree": 0,
+    "incomplete": 41,
+    "verdicts": {}
+   },
+   "suppressed": {
+    "n": 10,
+    "agree": 0,
+    "disagree": 0,
+    "incomplete": 10,
+    "verdicts": {}
+   },
+   "review_fixed": {
+    "n": 22,
+    "agree": 0,
+    "disagree": 0,
+    "incomplete": 22,
+    "verdicts": {}
+   },
+   "review": {
+    "n": 2,
+    "agree": 0,
+    "disagree": 0,
+    "incomplete": 2,
+    "verdicts": {}
+   }
+  }
+ },
+ "disputes": [],
+ "candidates": [
+  {
+   "id": "1-00b7dd7b-langroid-langroid-langroid-agent-special-sql-sql|fixed|1",
+   "case": "1-00b7dd7b-langroid-langroid-langroid-agent-special-sql-sql",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-00b7dd7b-langroid-langroid-langroid-agent-special-sql-sql|fixed|2",
+   "case": "1-00b7dd7b-langroid-langroid-langroid-agent-special-sql-sql",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-00b7dd7b-langroid-langroid-langroid-agent-special-sql-sql|vulnerable|1",
+   "case": "1-00b7dd7b-langroid-langroid-langroid-agent-special-sql-sql",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-00b7dd7b-langroid-langroid-langroid-agent-special-sql-sql|vulnerable|2",
+   "case": "1-00b7dd7b-langroid-langroid-langroid-agent-special-sql-sql",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-013a9284-parsl-parsl-parsl-monitoring-visualization-views|fixed|1",
+   "case": "1-013a9284-parsl-parsl-parsl-monitoring-visualization-views",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-013a9284-parsl-parsl-parsl-monitoring-visualization-views|vulnerable|1",
+   "case": "1-013a9284-parsl-parsl-parsl-monitoring-visualization-views",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-013a9284-parsl-parsl-parsl-monitoring-visualization-views|vulnerable|2",
+   "case": "1-013a9284-parsl-parsl-parsl-monitoring-visualization-views",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-013a9284-parsl-parsl-parsl-monitoring-visualization-views|vulnerable|3",
+   "case": "1-013a9284-parsl-parsl-parsl-monitoring-visualization-views",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-134edcdf-pyload-pyload-src-pyload-core-database-file-data|fixed|1",
+   "case": "1-134edcdf-pyload-pyload-src-pyload-core-database-file-data",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-134edcdf-pyload-pyload-src-pyload-core-database-file-data|fixed|2",
+   "case": "1-134edcdf-pyload-pyload-src-pyload-core-database-file-data",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-134edcdf-pyload-pyload-src-pyload-core-database-file-data|fixed|3",
+   "case": "1-134edcdf-pyload-pyload-src-pyload-core-database-file-data",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-134edcdf-pyload-pyload-src-pyload-core-database-file-data|vulnerable|1",
+   "case": "1-134edcdf-pyload-pyload-src-pyload-core-database-file-data",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-134edcdf-pyload-pyload-src-pyload-core-database-file-data|vulnerable|2",
+   "case": "1-134edcdf-pyload-pyload-src-pyload-core-database-file-data",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-134edcdf-pyload-pyload-src-pyload-core-database-file-data|vulnerable|3",
+   "case": "1-134edcdf-pyload-pyload-src-pyload-core-database-file-data",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-27f13437-frappe-frappe-frappe-build-py|fixed|1",
+   "case": "1-27f13437-frappe-frappe-frappe-build-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-27f13437-frappe-frappe-frappe-build-py|fixed|2",
+   "case": "1-27f13437-frappe-frappe-frappe-build-py",
+   "side": "fixed",
+   "auto_label": "suppressed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-27f13437-frappe-frappe-frappe-build-py|fixed|3",
+   "case": "1-27f13437-frappe-frappe-frappe-build-py",
+   "side": "fixed",
+   "auto_label": "suppressed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-27f13437-frappe-frappe-frappe-build-py|vulnerable|1",
+   "case": "1-27f13437-frappe-frappe-frappe-build-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-27f13437-frappe-frappe-frappe-build-py|vulnerable|2",
+   "case": "1-27f13437-frappe-frappe-frappe-build-py",
+   "side": "vulnerable",
+   "auto_label": "suppressed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-27f13437-frappe-frappe-frappe-build-py|vulnerable|3",
+   "case": "1-27f13437-frappe-frappe-frappe-build-py",
+   "side": "vulnerable",
+   "auto_label": "suppressed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la|fixed|1",
+   "case": "1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la|fixed|2",
+   "case": "1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la|fixed|3",
+   "case": "1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la|vulnerable|1",
+   "case": "1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la|vulnerable|2",
+   "case": "1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la|vulnerable|3",
+   "case": "1-29724291-langchain-ai-langgraph-libs-checkpoint-sqlite-la",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache|vulnerable|1",
+   "case": "1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache|vulnerable|2",
+   "case": "1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache|vulnerable|3",
+   "case": "1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache|vulnerable|4",
+   "case": "1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache|vulnerable|5",
+   "case": "1-3dba1088-scitokens-scitokens-src-scitokens-utils-keycache",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb|fixed|1",
+   "case": "1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb|fixed|2",
+   "case": "1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb|fixed|3",
+   "case": "1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb|vulnerable|1",
+   "case": "1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb|vulnerable|2",
+   "case": "1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb|vulnerable|3",
+   "case": "1-63b7da28-nicolargo-glances-glances-exports-glances-duckdb",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|1",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|10",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|11",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|12",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|2",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|3",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|4",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|5",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|6",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|7",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|8",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|fixed|9",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|1",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|10",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|11",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|12",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|2",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|3",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|4",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|5",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|6",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|7",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|8",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-69065ca8-django-django-django-db-models-sql-compiler-py|vulnerable|9",
+   "case": "1-69065ca8-django-django-django-db-models-sql-compiler-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|fixed|1",
+   "case": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|fixed|2",
+   "case": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|fixed|3",
+   "case": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|fixed|4",
+   "case": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|fixed|5",
+   "case": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|vulnerable|1",
+   "case": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|vulnerable|2",
+   "case": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|vulnerable|3",
+   "case": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|vulnerable|4",
+   "case": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py|vulnerable|5",
+   "case": "1-6aa8ef14-geopandas-geopandas-geopandas-io-sql-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|fixed|1",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|fixed|2",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|fixed|3",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|fixed|4",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|fixed|5",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|fixed|6",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|fixed|7",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|fixed|8",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|fixed|9",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|1",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|10",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|11",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|12",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|13",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|14",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|15",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|16",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|17",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|2",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|3",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|4",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|5",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|6",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|7",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|8",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst|vulnerable|9",
+   "case": "1-8731de57-diracgrid-dirac-src-dirac-workloadmanagementsyst",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-a03bae14-collerek-ormar-ormar-queryset-queryset-py|fixed|1",
+   "case": "1-a03bae14-collerek-ormar-ormar-queryset-queryset-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-a03bae14-collerek-ormar-ormar-queryset-queryset-py|fixed|2",
+   "case": "1-a03bae14-collerek-ormar-ormar-queryset-queryset-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-a03bae14-collerek-ormar-ormar-queryset-queryset-py|fixed|3",
+   "case": "1-a03bae14-collerek-ormar-ormar-queryset-queryset-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-a03bae14-collerek-ormar-ormar-queryset-queryset-py|vulnerable|1",
+   "case": "1-a03bae14-collerek-ormar-ormar-queryset-queryset-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-a03bae14-collerek-ormar-ormar-queryset-queryset-py|vulnerable|2",
+   "case": "1-a03bae14-collerek-ormar-ormar-queryset-queryset-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-a03bae14-collerek-ormar-ormar-queryset-queryset-py|vulnerable|3",
+   "case": "1-a03bae14-collerek-ormar-ormar-queryset-queryset-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py|fixed|1",
+   "case": "1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py|fixed|2",
+   "case": "1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py|fixed|3",
+   "case": "1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py|vulnerable|1",
+   "case": "1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py|vulnerable|2",
+   "case": "1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py|vulnerable|3",
+   "case": "1-a2ffca32-mem0ai-mem0-mem0-vector-stores-databricks-py",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-1408290c-geonode-geonode-geonode-upload-handlers-common-v|fixed|1",
+   "case": "2-1408290c-geonode-geonode-geonode-upload-handlers-common-v",
+   "side": "fixed",
+   "auto_label": "suppressed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-1408290c-geonode-geonode-geonode-upload-handlers-common-v|fixed|2",
+   "case": "2-1408290c-geonode-geonode-geonode-upload-handlers-common-v",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-1408290c-geonode-geonode-geonode-upload-handlers-common-v|fixed|3",
+   "case": "2-1408290c-geonode-geonode-geonode-upload-handlers-common-v",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-1408290c-geonode-geonode-geonode-upload-handlers-common-v|vulnerable|1",
+   "case": "2-1408290c-geonode-geonode-geonode-upload-handlers-common-v",
+   "side": "vulnerable",
+   "auto_label": "suppressed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-1408290c-geonode-geonode-geonode-upload-handlers-common-v|vulnerable|2",
+   "case": "2-1408290c-geonode-geonode-geonode-upload-handlers-common-v",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-1408290c-geonode-geonode-geonode-upload-handlers-common-v|vulnerable|3",
+   "case": "2-1408290c-geonode-geonode-geonode-upload-handlers-common-v",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-1408290c-geonode-geonode-geonode-upload-handlers-common-v|vulnerable|4",
+   "case": "2-1408290c-geonode-geonode-geonode-upload-handlers-common-v",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-790bb316-gitpython-developers-gitpython-git-remote-py|fixed|1",
+   "case": "2-790bb316-gitpython-developers-gitpython-git-remote-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-790bb316-gitpython-developers-gitpython-git-remote-py|fixed|2",
+   "case": "2-790bb316-gitpython-developers-gitpython-git-remote-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-790bb316-gitpython-developers-gitpython-git-remote-py|fixed|3",
+   "case": "2-790bb316-gitpython-developers-gitpython-git-remote-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-790bb316-gitpython-developers-gitpython-git-remote-py|fixed|4",
+   "case": "2-790bb316-gitpython-developers-gitpython-git-remote-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-790bb316-gitpython-developers-gitpython-git-remote-py|vulnerable|1",
+   "case": "2-790bb316-gitpython-developers-gitpython-git-remote-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-790bb316-gitpython-developers-gitpython-git-remote-py|vulnerable|2",
+   "case": "2-790bb316-gitpython-developers-gitpython-git-remote-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-790bb316-gitpython-developers-gitpython-git-remote-py|vulnerable|3",
+   "case": "2-790bb316-gitpython-developers-gitpython-git-remote-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-790bb316-gitpython-developers-gitpython-git-remote-py|vulnerable|4",
+   "case": "2-790bb316-gitpython-developers-gitpython-git-remote-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-ba99f89c-evalstate-fast-agent-src-fast-agent-cli-commands|fixed|1",
+   "case": "2-ba99f89c-evalstate-fast-agent-src-fast-agent-cli-commands",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-ba99f89c-evalstate-fast-agent-src-fast-agent-cli-commands|vulnerable|1",
+   "case": "2-ba99f89c-evalstate-fast-agent-src-fast-agent-cli-commands",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-e3331b3b-jelmer-dulwich-dulwich-merge-drivers-py|fixed|1",
+   "case": "2-e3331b3b-jelmer-dulwich-dulwich-merge-drivers-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-e3331b3b-jelmer-dulwich-dulwich-merge-drivers-py|fixed|2",
+   "case": "2-e3331b3b-jelmer-dulwich-dulwich-merge-drivers-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-e3331b3b-jelmer-dulwich-dulwich-merge-drivers-py|vulnerable|1",
+   "case": "2-e3331b3b-jelmer-dulwich-dulwich-merge-drivers-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-e3331b3b-jelmer-dulwich-dulwich-merge-drivers-py|vulnerable|2",
+   "case": "2-e3331b3b-jelmer-dulwich-dulwich-merge-drivers-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat|fixed|1",
+   "case": "2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat|fixed|2",
+   "case": "2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat|fixed|3",
+   "case": "2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat|fixed|4",
+   "case": "2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat|vulnerable|1",
+   "case": "2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat|vulnerable|2",
+   "case": "2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat|vulnerable|3",
+   "case": "2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat|vulnerable|4",
+   "case": "2-e6f94594-sepinetam-mcp-for-stata-src-stata-mcp-stata-stat",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "3-1b3d220f-xorbitsai-inference-xinference-model-llm-tool-pa|vulnerable|1",
+   "case": "3-1b3d220f-xorbitsai-inference-xinference-model-llm-tool-pa",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "3-4d310046-ibm-mcp-context-forge-mcpgateway-config-py|fixed|1",
+   "case": "3-4d310046-ibm-mcp-context-forge-mcpgateway-config-py",
+   "side": "fixed",
+   "auto_label": "suppressed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "3-4d310046-ibm-mcp-context-forge-mcpgateway-config-py|fixed|2",
+   "case": "3-4d310046-ibm-mcp-context-forge-mcpgateway-config-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "3-4d310046-ibm-mcp-context-forge-mcpgateway-config-py|vulnerable|1",
+   "case": "3-4d310046-ibm-mcp-context-forge-mcpgateway-config-py",
+   "side": "vulnerable",
+   "auto_label": "suppressed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "3-4d310046-ibm-mcp-context-forge-mcpgateway-config-py|vulnerable|2",
+   "case": "3-4d310046-ibm-mcp-context-forge-mcpgateway-config-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-|fixed|1",
+   "case": "3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-|fixed|2",
+   "case": "3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-|fixed|3",
+   "case": "3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-|vulnerable|1",
+   "case": "3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-|vulnerable|2",
+   "case": "3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-|vulnerable|3",
+   "case": "3-6066b68c-qwed-ai-qwed-verification-src-qwed-new-api-main-",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "3-a24d65e9-senaite-senaite-core-src-bika-lims-jsonapi-init-|vulnerable|1",
+   "case": "3-a24d65e9-senaite-senaite-core-src-bika-lims-jsonapi-init-",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "3-b0417334-sooperset-mcp-atlassian-src-mcp-atlassian-conflu|fixed|1",
+   "case": "3-b0417334-sooperset-mcp-atlassian-src-mcp-atlassian-conflu",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "3-b0417334-sooperset-mcp-atlassian-src-mcp-atlassian-conflu|vulnerable|1",
+   "case": "3-b0417334-sooperset-mcp-atlassian-src-mcp-atlassian-conflu",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "3-cbf67552-agno-agi-agno-libs-agno-agno-models-base-py|vulnerable|1",
+   "case": "3-cbf67552-agno-agi-agno-libs-agno-agno-models-base-py",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "3-cbf67552-agno-agi-agno-libs-agno-agno-models-base-py|vulnerable|2",
+   "case": "3-cbf67552-agno-agi-agno-libs-agno-agno-models-base-py",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-32bd6fb4-man-group-dtale-dtale-app-py|vulnerable|1",
+   "case": "4-32bd6fb4-man-group-dtale-dtale-app-py",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-34e10720-django-django-django-db-backends-oracle-creation|fixed|1",
+   "case": "4-34e10720-django-django-django-db-backends-oracle-creation",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-34e10720-django-django-django-db-backends-oracle-creation|fixed|2",
+   "case": "4-34e10720-django-django-django-db-backends-oracle-creation",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-34e10720-django-django-django-db-backends-oracle-creation|vulnerable|1",
+   "case": "4-34e10720-django-django-django-db-backends-oracle-creation",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-34e10720-django-django-django-db-backends-oracle-creation|vulnerable|2",
+   "case": "4-34e10720-django-django-django-db-backends-oracle-creation",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-9706d125-web2py-web2py-gluon-globals-py|fixed|1",
+   "case": "4-9706d125-web2py-web2py-gluon-globals-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-9706d125-web2py-web2py-gluon-globals-py|fixed|2",
+   "case": "4-9706d125-web2py-web2py-gluon-globals-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-9706d125-web2py-web2py-gluon-globals-py|vulnerable|1",
+   "case": "4-9706d125-web2py-web2py-gluon-globals-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-9706d125-web2py-web2py-gluon-globals-py|vulnerable|2",
+   "case": "4-9706d125-web2py-web2py-gluon-globals-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys|fixed|1",
+   "case": "4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys",
+   "side": "fixed",
+   "auto_label": "review",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys|fixed|2",
+   "case": "4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys|fixed|3",
+   "case": "4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys|fixed|4",
+   "case": "4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys|vulnerable|1",
+   "case": "4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys",
+   "side": "vulnerable",
+   "auto_label": "review",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys|vulnerable|2",
+   "case": "4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys|vulnerable|3",
+   "case": "4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys|vulnerable|4",
+   "case": "4-a82f9278-maziggy-bambuddy-backend-app-api-routes-api-keys",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-dfee0da0-gradio-app-gradio-gradio-oauth-py|fixed|1",
+   "case": "4-dfee0da0-gradio-app-gradio-gradio-oauth-py",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-dfee0da0-gradio-app-gradio-gradio-oauth-py|fixed|2",
+   "case": "4-dfee0da0-gradio-app-gradio-gradio-oauth-py",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-dfee0da0-gradio-app-gradio-gradio-oauth-py|fixed|3",
+   "case": "4-dfee0da0-gradio-app-gradio-gradio-oauth-py",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-dfee0da0-gradio-app-gradio-gradio-oauth-py|vulnerable|1",
+   "case": "4-dfee0da0-gradio-app-gradio-gradio-oauth-py",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-dfee0da0-gradio-app-gradio-gradio-oauth-py|vulnerable|2",
+   "case": "4-dfee0da0-gradio-app-gradio-gradio-oauth-py",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-dfee0da0-gradio-app-gradio-gradio-oauth-py|vulnerable|3",
+   "case": "4-dfee0da0-gradio-app-gradio-gradio-oauth-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-f7819aa3-hkuds-lightrag-lightrag-api-utils-api-py|fixed|1",
+   "case": "4-f7819aa3-hkuds-lightrag-lightrag-api-utils-api-py",
+   "side": "fixed",
+   "auto_label": "suppressed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "4-f7819aa3-hkuds-lightrag-lightrag-api-utils-api-py|vulnerable|1",
+   "case": "4-f7819aa3-hkuds-lightrag-lightrag-api-utils-api-py",
+   "side": "vulnerable",
+   "auto_label": "suppressed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-16e6e3ad-yzhao062-pyod-pyod-utils-persistence-py|fixed|1",
+   "case": "5-16e6e3ad-yzhao062-pyod-pyod-utils-persistence-py",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-16e6e3ad-yzhao062-pyod-pyod-utils-persistence-py|vulnerable|1",
+   "case": "5-16e6e3ad-yzhao062-pyod-pyod-utils-persistence-py",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|1",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|10",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|11",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|12",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|13",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|14",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|15",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|16",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|17",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|18",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|19",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|2",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|20",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|21",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|22",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|23",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|3",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|4",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|5",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|6",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|7",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|8",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|fixed|9",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "fixed",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|1",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|10",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|11",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|12",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|13",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|14",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|15",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|16",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|17",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|18",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|19",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|2",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|20",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|21",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|22",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|23",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|3",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|4",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|5",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|6",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|7",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|8",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch|vulnerable|9",
+   "case": "5-18b62292-apache-airflow-airflow-core-src-airflow-jobs-sch",
+   "side": "vulnerable",
+   "auto_label": "unknown",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-8ae71541-pytables-pytables-tables-atom-py|fixed|1",
+   "case": "5-8ae71541-pytables-pytables-tables-atom-py",
+   "side": "fixed",
+   "auto_label": "review_fixed",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  },
+  {
+   "id": "5-8ae71541-pytables-pytables-tables-atom-py|vulnerable|1",
+   "case": "5-8ae71541-pytables-pytables-tables-atom-py",
+   "side": "vulnerable",
+   "auto_label": "true",
+   "verdicts": {
+    "packet-1.csv": "",
+    "packet-2.csv": ""
+   },
+   "agreement": "incomplete"
+  }
+ ]
+}
