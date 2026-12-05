@@ -119,6 +119,23 @@ def main(argv=None):
     m = metrics(y_test, pred)
     lat = latency_ms(clf, X_test, args.latency_samples)
 
+    attack_labels = sorted(k for k in stats["labels"] if k.lower() != "benign")
+    test_attack = int(y_test.sum())
+    caveats = [
+        f"单个日文件，攻击类：{', '.join(attack_labels) or '无'}；不能外推全数据集",
+        "HistGB 与 v0.6 spike 的 GradientBoostingClassifier 不是同一实现；本评测只问"
+        "数值 flow 特征上的 GBDT 能力上限，不是生产 GBDT 的复现",
+        "标签质量沿用数据集原始标注，未人工复核",
+        "时间切分防泄漏，但同一天内训练/测试分布仍可能高度相关",
+        "只评研判层；引擎检测层输入是文本告警，形态不同，不可比",
+    ]
+    if test_attack == 0:
+        caveats.insert(
+            0,
+            "测试集 attack=0（全部攻击样本落在训练侧），recall 不可计算；表中 recall=0 "
+            "不代表漏报率，是切分失败——naive temporal split 对稀有且时间聚集的攻击类失效",
+        )
+
     report = {
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "environment": {
@@ -156,14 +173,7 @@ def main(argv=None):
             "predict_all_test_s": predict_s,
             "single_row": lat,
         },
-        "caveats": [
-            "单个日文件、单一攻击类（Infilteration），不能外推全数据集",
-            "HistGB 与 v0.6 spike 的 GradientBoostingClassifier 不是同一实现；本评测只问"
-            "数值 flow 特征上的 GBDT 能力上限，不是生产 GBDT 的复现",
-            "标签质量沿用数据集原始标注，未人工复核",
-            "时间切分防泄漏，但同一天内训练/测试分布仍可能高度相关",
-            "只评研判层；引擎检测层输入是文本告警，形态不同，不可比",
-        ],
+        "caveats": caveats,
         "evidence_level": "E3-（真实数据，单日单类）",
     }
 
@@ -181,6 +191,12 @@ def render_md(r):
     lat = r["timing"]["single_row"]
     files = "\n".join("- `" + f + "`" for f in r["data"]["files"])
     env = r["environment"]
+    warn = (
+        ""
+        if r["split"]["test_attack"]
+        else "> ⚠️ **测试集 attack=0**：recall 不可计算，表中 recall=0 是无正例的假象、"
+        "不代表漏报；naive temporal split 对稀有且时间聚集的攻击类失效。\n\n"
+    )
     return f"""# CIC-IDS2018 研判层基线（GBDT 腿）
 
 > 自动生成于 {r['generated_at']}。证据级别：{r['evidence_level']}。
@@ -216,7 +232,7 @@ class_weight={r['model']['class_weight']}，阈值={r['model']['threshold']}
 
 混淆矩阵：TP={m['confusion']['tp']} TN={m['confusion']['tn']} FP={m['confusion']['fp']} FN={m['confusion']['fn']}
 
-## 耗时（x86 开发机，不代表板端）
+{warn}## 耗时（x86 开发机，不代表板端）
 
 - 加载 {r['data']['load_s']:.1f}s；训练 {r['timing']['fit_s']:.1f}s；
   全测试集预测 {r['timing']['predict_all_test_s']:.2f}s

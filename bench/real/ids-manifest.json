@@ -45,11 +45,26 @@
             "5 行时间戳落在 1970 年（脏数据，均 benign，排序后进入 train 侧）",
             "nan_cells=7648（3824 行）"
           ]
+        },
+        {
+          "name": "Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv",
+          "key": "Processed Traffic Data for ML Algorithms/Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv",
+          "bytes": 382636202,
+          "etag": "2bfbfdc038eb59f60bb725d9f3ede5d7-23",
+          "rows": 1048575,
+          "labels": {"Benign": 1048213, "Brute Force -Web": 249, "Brute Force -XSS": 79, "SQL Injection": 34, "header_dup": 0},
+          "sha256_prefix": "da33c927018274f9d49b145baa00e4ce",
+          "local": "bench/real/.cache/cic-ids2018/Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv",
+          "quality_notes": [
+            "Web 攻击样本极稀少：Brute Force-Web 249 / XSS 79 / SQLi 34，合计 362 行（0.035%）",
+            "naive temporal 80/20 把全部 362 攻击放进训练侧，测试集 attack=0——该日文件不能按此协议评测 recall",
+            "nan_cells=11220；5 行 1970 时间戳（脏数据）"
+          ]
         }
       ],
       "not_downloaded_yet": [
-        "其余 8 个日文件（合计 ~5.7 GB）：Friday-02-03 / Friday-16-02 / Friday-23-02 / Thuesday-20-02(4.05GB) / Thursday-15-02 / Thursday-22-02 / Wednesday-21-02 / Wednesday-28-02",
-        "已扩到第二个日文件（Wednesday-14-02，暴力破解类）；是否合并多类做统一 temporal 评测待定"
+        "其余 7 个日文件（合计 ~5.3 GB）：Friday-02-03 / Friday-16-02 / Friday-23-02 / Thuesday-20-02(4.05GB) / Thursday-15-02 / Wednesday-21-02 / Wednesday-28-02",
+        "已扩到三个日文件（Infiltration / 暴力破解 / Web）；Web 类因样本极稀少暴露 naive temporal split 失效，需专门的分层/攻击感知切分才能评 recall"
       ]
     },
     "csic-2010": {
@@ -105,6 +120,16 @@
         ],
         "result": "默认与 balanced 均为 accuracy/precision/recall=1.000、FPR=0.000（测试集 209715 行，attack 78270）",
         "caveat": "满分属可疑结果：暴力破解流量高度脚本化、同一 campaign 跨时间切分可能近重复，判为可分性上界/疑似泄漏，不能当生产证据；与首日 Infilteration（recall 0.478）并列说明单文件单类结果方差极大"
+      },
+      "third_day": {
+        "file": "Thursday-22-02-2018（Web 攻击）",
+        "classes": "Brute Force-Web 249 / Brute Force-XSS 79 / SQL Injection 34 / Benign 1,048,213",
+        "reports": [
+          "bench/real/ids_report_thu22.md",
+          "bench/real/ids_report_thu22_balanced.md"
+        ],
+        "result": "naive temporal 80/20 把全部 362 攻击放进训练侧，测试集 attack=0 → recall 不可计算；仅能测正常 FPR（默认 FP 375/209715=0.18%；balanced FP 4/209715=0.002%）",
+        "caveat": "稀有且时间聚集的攻击类使 naive temporal split 失效（测试集无正例）；这不是模型漏报，是切分方法问题。要评 Web 类 recall 必须用攻击感知/分层切分，且需防近重复泄漏。反过来印证 CIC flow 数据不适合评 Web 检测，检测层仍需 request-level 数据（CSIC）"
       },
       "llm_leg": {
         "script": "bench/real/cic_llm_eval.py",

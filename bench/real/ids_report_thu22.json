@@ -1,0 +1,92 @@
+{
+  "generated_at": "2026-12-05T13:35:54-0700",
+  "environment": {
+    "python": "3.12.3",
+    "numpy": "1.26.4",
+    "sklearn": "1.9.1",
+    "machine": "x86_64"
+  },
+  "data": {
+    "files": [
+      "bench/real/.cache/cic-ids2018/Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv"
+    ],
+    "stats": {
+      "files": [
+        {
+          "path": "bench/real/.cache/cic-ids2018/Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv",
+          "rows": 1048575,
+          "header_rows_skipped": 0,
+          "malformed_rows": 0,
+          "nan_cells": 11220
+        }
+      ],
+      "rows_read": 1048575,
+      "header_rows_skipped": 0,
+      "malformed_rows": 0,
+      "nan_cells": 11220,
+      "rows_with_nan": 5610,
+      "unparsed_timestamps": 0,
+      "labels": {
+        "Benign": 1048213,
+        "Brute Force -Web": 249,
+        "Brute Force -XSS": 79,
+        "SQL Injection": 34
+      }
+    },
+    "load_s": 21.268772840499878
+  },
+  "split": {
+    "protocol": "temporal 0.80/0.20",
+    "train_rows": 838860,
+    "test_rows": 209715,
+    "train_attack": 362,
+    "test_attack": 0,
+    "train_time": "1970-01-10T03:04:26 .. 2018-02-22T11:27:24",
+    "test_time": "2018-02-22T11:27:24 .. 2018-02-22T12:59:59"
+  },
+  "model": {
+    "class": "HistGradientBoostingClassifier",
+    "max_iter": 200,
+    "learning_rate": 0.1,
+    "random_state": 42,
+    "early_stopping": false,
+    "class_weight": "none",
+    "threshold": 0.5
+  },
+  "metrics_test": {
+    "accuracy": 0.998211858951434,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "false_positive_rate": 0.0017881410485659109,
+    "confusion": {
+      "tp": 0,
+      "tn": 209340,
+      "fp": 375,
+      "fn": 0
+    },
+    "support": {
+      "attack": 0,
+      "benign": 209715
+    }
+  },
+  "timing": {
+    "fit_s": 9.547672986984253,
+    "predict_all_test_s": 0.4994313716888428,
+    "single_row": {
+      "n": 2000,
+      "p50_ms": 2.498501999070868,
+      "p95_ms": 2.927863893273752,
+      "max_ms": 5.00480699702166
+    }
+  },
+  "caveats": [
+    "测试集 attack=0（全部攻击样本落在训练侧），recall 不可计算；表中 recall=0 不代表漏报率，是切分失败——naive temporal split 对稀有且时间聚集的攻击类失效",
+    "单个日文件，攻击类：Brute Force -Web, Brute Force -XSS, SQL Injection；不能外推全数据集",
+    "HistGB 与 v0.6 spike 的 GradientBoostingClassifier 不是同一实现；本评测只问数值 flow 特征上的 GBDT 能力上限，不是生产 GBDT 的复现",
+    "标签质量沿用数据集原始标注，未人工复核",
+    "时间切分防泄漏，但同一天内训练/测试分布仍可能高度相关",
+    "只评研判层；引擎检测层输入是文本告警，形态不同，不可比"
+  ],
+  "evidence_level": "E3-（真实数据，单日单类）"
+}
