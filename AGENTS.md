@@ -28,7 +28,7 @@ docs/           新蓝图、里程碑、技术调研。legacy/ 是旧项目历�
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 
-python3 -m engine.main alerts.jsonl                 # 单批研判
+python3 -m engine.main examples/sample-alerts.jsonl --backend cpu  # 单批研判（cpu=纯规则，不需要 Ollama）
 python3 -m engine.main /var/log/app.log --follow    # 常驻盯日志
 
 python3 -m unittest discover -s tests -v            # 单测，A 线 + D 线全跑（当前 510 项）

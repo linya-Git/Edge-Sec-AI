@@ -1,0 +1,6 @@
+{"source": "auth", "severity": "high", "message": "Failed password for root from 10.0.0.1 port 54321 ssh2"}
+{"source": "auth", "severity": "high", "message": "Failed password for root from 10.0.0.1 port 54322 ssh2"}
+{"source": "auth", "severity": "high", "message": "Failed password for root from 10.0.0.1 port 54323 ssh2"}
+{"source": "web", "severity": "medium", "message": "GET /api/users?id=1 UNION SELECT username, password FROM users --"}
+{"source": "web", "severity": "low", "message": "GET /api/health HTTP/1.1 200 OK"}
+{"source": "ssh", "severity": "medium", "message": "Accepted publickey for deploy from 192.168.1.100 port 49152"}
