@@ -51,10 +51,10 @@ CVE 语料 ──build_pairs.py──→ SFT JSONL ──train_lora.py──→ 
 ```
 
 ```bash
-# 1. 生成成对数据（语料在旧仓库，不进本仓库）
+# 1. 生成成对数据（manifest 在库，corpus 本地有但不入库，见 .gitignore）
 python3 bench/finetune/build_pairs.py \
-  --annotations /path/to/bench/real/annotations.jsonl \
-  --corpus /path/to/bench/real/corpus \
+  --manifest bench/finetune/manifest.json \
+  --corpus bench/finetune/corpus \
   --train-out data/finetune/sft_train.jsonl \
   --holdout-out data/finetune/sft_holdout.jsonl
 

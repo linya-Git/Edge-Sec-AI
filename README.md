@@ -35,15 +35,12 @@ engine/         常驻服务：采集 → 检测 → 研判 → 处置（干跑�
   detect/       规则引擎（攻击特征，可热载）
   adjudicate/   小模型研判（Ollama / RKNN 后端）
   respond/      处置计划：目标校验、干跑命令、审批状态机
-codescan/       代码漏洞发现（D 线）：粗筛结果判定、静态安全证明、报告导出。还没接通
+codescan/       代码漏洞发现（D 线）：粗筛结果判定、静态安全证明、报告导出。模块单测全绿，CLI 经 scripts/ 驱动，还没接进 engine/main.py
   rules/        Semgrep 规则库
-rules/          攻击特征规则库（A 线用）
-models/         模型清单、量化与 NPU 转换
-bench/          评测台：规则/研判评测 + 真实 CVE 评测集参考（real_cve_legacy/）
-deploy/         systemd 单元、离线包
-tests/          单测。engine 主干测试在根目录；codescan_*.py 是搬进来还没接通的 D 线测试
+bench/          评测台：合成/探针评测 + 真实 CVE 评测（real/）+ 微调管道（finetune/）
+scripts/        离线包、探针、目录扫描、告警研判四个 CLI
+tests/          单测。engine 主干测试在根目录；codescan_*.py 是 D 线测试，已接入默认 discover
 docs/           新蓝图、里程碑、技术调研。legacy/ 是旧项目历史参考，不代表本项目现状
-archive/        旧项目（edge-secai、sec-ai-demo）的完整归档包，已从工作区移出，只供回查
 ```
 
 ## 快速开始
@@ -71,14 +68,15 @@ EDGE_PROFILE=edge python3 -m engine.main /var/log/app.log --follow
 
 A 线跑通了，详细现状和已知问题看 [docs/新蓝图.md](docs/新蓝图.md) 和 `engine/` 里的模块。
 
-D 线的模块是从旧项目搬过来的，放进了 `codescan/`，但还没接上 `engine/` 的主干。下一步要做三件事：
-理清 `codescan/` 依赖、补上 semgrep/bandit 的调用层、接进统一 CLI。
+D 线的模块放进了 `codescan/`，依赖已理清（只多一个 `requests`）、semgrep/bandit 调用层有了，
+单测全绿，通过 `scripts/scan_dir.py` / `scripts/triage_logs.py` 驱动。下一步是把它接进 `engine/`
+统一 CLI，跟 A 线共用一套研判后端。
 
 只在开发机（Linux）上验证过，没上过 RK3588/Jetson 实板。所以文档里所有延迟数字都是设计预算，
 不是实测。实板跑过之前，别拿这些数字对外承诺。
 
-`docs/legacy/` 和 `bench/real_cve_legacy/` 是旧项目攒下的调研和踩坑记录，供查阅，
-不代表本项目的现状，也不是已验证的结论。
+`docs/legacy/` 是旧项目攒下的调研和踩坑记录，供查阅，不代表本项目的现状，也不是已验证的结论。
+`bench/real/` 是本项目自己的真实 CVE 评测集（OSV 公告 + GitHub 修复提交），结果随规则和语料变。
 
 ## 许可
 

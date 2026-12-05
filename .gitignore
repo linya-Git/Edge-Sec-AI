@@ -15,10 +15,10 @@ data/finetune/
 bench/finetune/corpus/
 bench/finetune/.cache/
 bench/finetune/out/
-# 历史 CVE 评测参考（旧项目搬来）：缓存与语料不入库，只留清单与脚本
-bench/real_cve_legacy/.cache/
-bench/real_cve_legacy/corpus/
-bench/real_cve_legacy/last_run.json
+# 真实 CVE 评测集：缓存与语料不入库，只留清单与脚本
+bench/real/.cache/
+bench/real/corpus/
+bench/real/last_run.json
 *.safetensors
 *.bin
 

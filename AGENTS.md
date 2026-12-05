@@ -13,15 +13,12 @@ engine/         常驻服务：采集 → 检测 → 研判 → 处置（干跑�
   audit.py      只记元数据的审计日志，不落告警原文
   pipeline.py   四阶段管线串起来
   main.py       CLI 入口
-codescan/       代码漏洞发现（D 线）：从旧项目搬过来的，import 路径还没改，暂时跑不了
-  rules/        Semgrep 规则库
-rules/          攻击特征规则库（A 线用）
-models/         模型清单、量化与 NPU 转换（C 线）
-bench/          评测台：规则/研判评测 + 历史 CVE 评测参考（real_cve_legacy/）
-deploy/         systemd 单元、离线包
-tests/          单测。test_*.py 是 engine 主干（A 线）测试；test_codescan_*.py 是 D 线（codescan）测试，已接入默认 discover
+codescan/       代码漏洞发现（D 线）：import 路径已改对（engine.*/codescan.*），单测全绿，但 CLI 入口还没接进 engine/main.py
+  rules/        Semgrep 规则库（D 线粗筛用）
+bench/          评测台：合成/探针评测 + 真实 CVE 评测（real/）+ 微调管道（finetune/）
+scripts/        离线包（bundle.py）、探针、目录扫描、告警研判四个 CLI
+tests/          单测。test_*.py 是 engine 主干（A 线）；test_codescan_*.py 是 D 线；已接入默认 discover
 docs/           新蓝图、里程碑、技术调研。legacy/ 是旧项目历史参考，不代表本项目现状
-archive/        旧项目（edge-secai、sec-ai-demo）的完整归档包，已从工作区移出，只供回查
 ```
 
 ## 怎么跑、怎么测
@@ -51,7 +48,8 @@ python3 -m unittest discover -s tests -v            # 单测，A 线 + D 线全�
 ## 干活前注意
 
 - 改动前先 `ls`/`grep`/`read` 实际看一遍目标文件和相关测试。别凭文件名猜内容。
-- `codescan/` 下的文件是从旧项目直接复制的，import 路径还指着旧包名。整合时改成当前包结构，别假设它们已经能跑。
+- `codescan/` 是从旧项目搬来的 D 线模块：import 路径已经改成 `engine.*/codescan.*`，单测全绿；
+  但它的 CLI 入口还没接进 `engine/main.py`，目前靠 `scripts/` 驱动。接主干前别假设它能直接 `python -m engine.main` 跑通。
 - 别往仓库加历史过程记录文件（迭代批次说明、开工流水账、`项目记忆.md` 那类）。确实要存档就放 `docs/`，标清楚是参考资料，别和当前状态混在一起。
 - 改 `docs/里程碑.md` 前记住：它只登记实际已经开发的版本，按开发顺序连续编号（v0.1、v0.2、v0.3……）。不预先占位没开工的版本号，不留编号空隙。
 - 版本号：v1.0 的前置条件是目标系统书面授权确认，不是排期。没确认别往 v1.0 靠。开发阶段统一按 v0.x 连续走。
