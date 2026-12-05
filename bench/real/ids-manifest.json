@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "generated_at": "2026-12-05T11:10:00+08:00",
+  "purpose": "A3/A4 研判层真实数据（数值 flow 特征，只评 adjudicator，不喂检测层——形态不匹配，见 docs/数据源调研.md）",
+  "datasets": {
+    "cic-ids2018": {
+      "role": "研判层评测（adjudicator/GBDT 输入）",
+      "provenance": "Canadian Institute for Cybersecurity（UNB），AWS Open Data 公共镜像，无账号直下",
+      "license": "数据集页注明仅供研究使用（见 unb.ca/cic/datasets/ids-2018.html），语料不入库，只留清单",
+      "bucket": "s3://cse-cic-ids2018（ca-central-1，匿名 HTTPS 可列/可下）",
+      "base_url": "https://cse-cic-ids2018.s3.ca-central-1.amazonaws.com",
+      "schema": {
+        "columns": 80,
+        "label_column": "Label",
+        "form": "数值 flow 特征（CICFlowMeter-V3），非文本告警"
+      },
+      "known_quality_issues": [
+        "文件内嵌 25 个重复表头行（每 ~万行一个），清洗时必须跳过",
+        "含 Infinity/NaN 值 2919 行，需显式处理（不能静默丢）",
+        "标签名 'Infilteration' 为数据集原始拼写（应为 Infiltration），保留原样，评测脚本勿改写",
+        "标签分布极不均衡（Benign 238037 vs Infilteration 93063，此文件）"
+      ],
+      "files": [
+        {
+          "name": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+          "key": "Processed Traffic Data for ML Algorithms/Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+          "bytes": 107842858,
+          "etag": "5889e4b7e0a421070747a2441a2772d7-7",
+          "rows": 331126,
+          "labels": {"Benign": 238037, "Infilteration": 93063, "header_dup": 25},
+          "sha256_prefix": "b0534c5d7d8b41e03df71c6966c995d1",
+          "local": "bench/real/.cache/cic-ids2018/Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv"
+        }
+      ],
+      "not_downloaded_yet": [
+        "其余 9 个日文件（合计 ~6.0 GB）：Friday-02-03 / Friday-16-02 / Friday-23-02 / Thuesday-20-02(3.9GB) / Thursday-15-02 / Thursday-22-02 / Wednesday-14-02 / Wednesday-21-02 / Wednesday-28-02",
+        "先拿 1 个日文件跑通清洗+评测管线，验证 A4 协议后再决定是否扩全量"
+      ]
+    },
+    "csic-2010": {
+      "role": "检测层候选（request-level HTTP，文本形态）——先核验可用性，还没定评测口径",
+      "provenance": "镜像 msudol/Web-Application-Attack-Datasets（GitHub，原 CSIC 官方页 isi.csic.es 已不可达，turing.ac.uk 403）",
+      "license": "原始数据集 CSIC 2010（西班牙 CSIC），公开研究用途；镜像非官方，需在结论中注明",
+      "mirror": "https://github.com/msudol/Web-Application-Attack-Datasets/tree/master/OriginalDataSets/csic_2010",
+      "files": [
+        {
+          "name": "anomalousTrafficTest.txt",
+          "bytes": 15734523,
+          "requests": 24668,
+          "local": "bench/real/.cache/csic-2010/anomalousTrafficTest.txt"
+        },
+        {
+          "name": "normalTrafficTest.txt",
+          "bytes": 20151204,
+          "requests": 36000,
+          "local": "bench/real/.cache/csic-2010/normalTrafficTest.txt"
+        },
+        {
+          "name": "normalTrafficTraining.txt",
+          "bytes": 20148988,
+          "requests": 36000,
+          "local": "bench/real/.cache/csic-2010/normalTrafficTraining.txt"
+        }
+      ],
+      "known_quality_issues": [
+        "镜像 README 称 attack 25065，实测 GET/POST 行计数 24668，差 397——原因未查明，评测前必须逐请求解析后重数（可能含非 HTTP 起始的请求或空行）",
+        "Cookie 字段被镜像方匿名化为 {{SECRET_*}} 占位符",
+        "非官方镜像：与原始数据集可能有差异，结论注明镜像来源"
+      ],
+      "fit_note": "文本 HTTP 请求，与引擎检测层输入形态对得上；但 2010 年的 Web 攻击样本（SQLi/XSS/path traversal）与本引擎 16 类规则的重叠度未评估，先做覆盖率对表再定评测口径"
+    }
+  },
+  "evaluation_protocol": {
+    "status": "草案，待 CIC 清洗脚本跑通后固化",
+    "cic": "分层采样 train/test，按标签分层；指标：accuracy/recall/FPR；GBDT 与 LLM 同集同口径（A4）",
+    "csic": "先做规则覆盖率对表（引擎 16 类规则 vs 攻击样本类型分布），不直接跑准确率"
+  }
+}
