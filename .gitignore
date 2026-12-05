@@ -21,3 +21,7 @@ bench/real_cve_legacy/corpus/
 bench/real_cve_legacy/last_run.json
 *.safetensors
 *.bin
+
+# 旧项目归档与本地工具数据：只在工作区留档，不入库
+/archive/
+/.claude/
