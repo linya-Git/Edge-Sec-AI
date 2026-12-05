@@ -20,10 +20,20 @@ from pathlib import Path
 import numpy as np
 
 try:
-    from bench.real.cic_data import BENIGN_LABEL, build_dataset, temporal_split
+    from bench.real.cic_data import (
+        BENIGN_LABEL,
+        build_dataset,
+        stratified_split,
+        temporal_split,
+    )
 except ImportError:  # 直接跑脚本时
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    from bench.real.cic_data import BENIGN_LABEL, build_dataset, temporal_split
+    from bench.real.cic_data import (
+        BENIGN_LABEL,
+        build_dataset,
+        stratified_split,
+        temporal_split,
+    )
 
 DEFAULT_CSV = (
     "bench/real/.cache/cic-ids2018/"
@@ -35,6 +45,9 @@ def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--csv", action="append", help="可多次给；默认取缓存里的首个日文件")
     p.add_argument("--train-frac", type=float, default=0.8)
+    p.add_argument("--split", choices=["temporal", "stratified"], default="temporal",
+                   help="temporal=按时间切（防泄漏）；stratified=按类别分层随机（可评稀有类，但近重复可能泄漏）")
+    p.add_argument("--seed", type=int, default=42, help="stratified 切分与打乱的随机种子")
     p.add_argument("--max-iter", type=int, default=200)
     p.add_argument("--class-weight", choices=["none", "balanced"], default="none")
     p.add_argument("--latency-samples", type=int, default=2000)
@@ -97,7 +110,10 @@ def main(argv=None):
     print(f"loaded X={X.shape} y={y.shape} in {load_s:.1f}s")
     print("stats:", json.dumps(stats, ensure_ascii=False)[:400])
 
-    train_idx, test_idx = temporal_split(ts, args.train_frac)
+    if args.split == "stratified":
+        train_idx, test_idx = stratified_split(y, args.train_frac, seed=args.seed)
+    else:
+        train_idx, test_idx = temporal_split(ts, args.train_frac)
     X_train, y_train = X[train_idx], y[train_idx]
     X_test, y_test = X[test_idx], y[test_idx]
 
@@ -135,6 +151,12 @@ def main(argv=None):
             "测试集 attack=0（全部攻击样本落在训练侧），recall 不可计算；表中 recall=0 "
             "不代表漏报率，是切分失败——naive temporal split 对稀有且时间聚集的攻击类失效",
         )
+    if args.split == "stratified":
+        caveats.insert(
+            0,
+            "stratified 分层随机切分：让稀有类进入测试集、recall 可算，但同一 campaign 的近重复"
+            "流可能同时进训练/测试 → 指标偏乐观、不代表时序真实场景；严格时序结论请用 temporal",
+        )
 
     report = {
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
@@ -146,7 +168,11 @@ def main(argv=None):
         },
         "data": {"files": csv_paths, "stats": stats, "load_s": load_s},
         "split": {
-            "protocol": f"temporal {args.train_frac:.2f}/{1-args.train_frac:.2f}",
+            "protocol": (
+                f"stratified {args.train_frac:.2f}/{1 - args.train_frac:.2f} (seed={args.seed})"
+                if args.split == "stratified"
+                else f"temporal {args.train_frac:.2f}/{1 - args.train_frac:.2f}"
+            ),
             "train_rows": int(len(train_idx)),
             "test_rows": int(len(test_idx)),
             "train_attack": int(y_train.sum()),

@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from bench.real.cic_data import build_dataset, temporal_split
+from bench.real.cic_data import build_dataset, stratified_split, temporal_split
 
 HEADER = "Dst Port,Protocol,Timestamp,Flow Duration,Flow Byts/s,Label"
 
@@ -121,6 +121,43 @@ class TemporalSplitTest(unittest.TestCase):
         ts = np.array(["2018-01-03T08:00:01"], dtype="datetime64[s]")
         with self.assertRaises(ValueError):
             temporal_split(ts, 1.0)
+
+
+class StratifiedSplitTest(unittest.TestCase):
+    def _y(self):
+        # 90 benign + 10 attack
+        return np.array([0] * 90 + [1] * 10, dtype=np.int8)
+
+    def test_class_proportions_preserved(self):
+        y = self._y()
+        train, test = stratified_split(y, 0.8, seed=1)
+        self.assertEqual(len(train) + len(test), len(y))
+        # 每类约 80/20：攻击 10 -> 8 训练 / 2 测试
+        self.assertEqual(int(y[test].sum()), 2)
+        self.assertEqual(int(y[train].sum()), 8)
+
+    def test_no_overlap_and_full_cover(self):
+        y = self._y()
+        train, test = stratified_split(y, 0.8, seed=1)
+        self.assertEqual(sorted(np.concatenate([train, test]).tolist()), list(range(len(y))))
+        self.assertEqual(len(set(train.tolist()) & set(test.tolist())), 0)
+
+    def test_rare_class_reaches_test(self):
+        # 稀有类只有 3 条，frac 0.8 -> 2 训练 / 1 测试，测试集仍有正例
+        y = np.array([0] * 100 + [1] * 3, dtype=np.int8)
+        _, test = stratified_split(y, 0.8, seed=7)
+        self.assertGreaterEqual(int(y[test].sum()), 1)
+
+    def test_deterministic_with_seed(self):
+        y = self._y()
+        a = stratified_split(y, 0.8, seed=123)
+        b = stratified_split(y, 0.8, seed=123)
+        self.assertEqual(a[0].tolist(), b[0].tolist())
+        self.assertEqual(a[1].tolist(), b[1].tolist())
+
+    def test_rejects_bad_fraction(self):
+        with self.assertRaises(ValueError):
+            stratified_split(self._y(), 0.0)
 
 
 if __name__ == "__main__":

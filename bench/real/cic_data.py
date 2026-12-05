@@ -132,3 +132,31 @@ def temporal_split(ts, frac=0.8):
     order = np.argsort(ts, kind="stable")
     cut = int(len(order) * frac)
     return order[:cut], order[cut:]
+
+
+def stratified_split(y, frac=0.8, seed=42):
+    """按类别分层随机切分，保证每个类别都按 frac 进入训练/测试。返回 (train_idx, test_idx)。
+
+    用途：稀有攻击类（如 CSIC/Web 仅占 0.03%）在时间切分下可能整类落进训练侧，
+    导致测试集无正例、recall 不可计算。分层随机切分能让稀有类进入测试集，从而可评 recall。
+
+    代价（必须写进结论）：同一攻击 campaign 的近重复流可能同时落进训练和测试，
+    随机切分会**泄漏**近重复样本，指标偏乐观，不能等同时序真实场景。要严格时序结论仍用
+    temporal_split。
+    """
+    if not 0.0 < frac < 1.0:
+        raise ValueError("frac 必须在 (0,1)")
+    y = np.asarray(y)
+    rng = np.random.default_rng(seed)
+    train_parts, test_parts = [], []
+    for cls in np.unique(y):
+        idx = np.where(y == cls)[0]
+        rng.shuffle(idx)
+        cut = int(len(idx) * frac)
+        train_parts.append(idx[:cut])
+        test_parts.append(idx[cut:])
+    train = np.concatenate(train_parts) if train_parts else np.empty(0, dtype=int)
+    test = np.concatenate(test_parts) if test_parts else np.empty(0, dtype=int)
+    rng.shuffle(train)
+    rng.shuffle(test)
+    return train.astype(int), test.astype(int)

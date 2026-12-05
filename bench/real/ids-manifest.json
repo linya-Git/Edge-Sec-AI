@@ -129,7 +129,17 @@
           "bench/real/ids_report_thu22_balanced.md"
         ],
         "result": "naive temporal 80/20 把全部 362 攻击放进训练侧，测试集 attack=0 → recall 不可计算；仅能测正常 FPR（默认 FP 375/209715=0.18%；balanced FP 4/209715=0.002%）",
-        "caveat": "稀有且时间聚集的攻击类使 naive temporal split 失效（测试集无正例）；这不是模型漏报，是切分方法问题。要评 Web 类 recall 必须用攻击感知/分层切分，且需防近重复泄漏。反过来印证 CIC flow 数据不适合评 Web 检测，检测层仍需 request-level 数据（CSIC）"
+        "caveat": "稀有且时间聚集的攻击类使 naive temporal split 失效（测试集无正例）；这不是模型漏报，是切分方法问题。要评 Web 类 recall 必须用攻击感知/分层切分，且需防近重复泄漏。反过来印证 CIC flow 数据不适合评 Web 检测，检测层仍需 request-level 数据（CSIC）",
+        "stratified": {
+          "protocol": "stratified 80/20，seed=42；test_attack=73（train_attack=289）",
+          "reports": [
+            "bench/real/ids_report_thu22_strat.md",
+            "bench/real/ids_report_thu22_strat_balanced.md"
+          ],
+          "default": {"recall": 0.0274, "precision": 0.0339, "fpr": 0.0003, "note": "类别极不平衡(0.035%)，默认 GBDT 几乎漏光稀有攻击：73 个测试正例只抓到 2 个"},
+          "balanced": {"recall": 0.9589, "precision": 0.9589, "fpr": 0.0, "note": "class_weight=balanced 后 70/73 召回、3 个误报；但仅 73 个测试正例，CI 很宽，且 random 切分有近重复泄漏风险，按偏乐观上界对待"},
+          "leakage_probe": {"attack_rows": 362, "unique_feature_vectors": 338, "test_attack": 73, "exact_twin_in_train": 4, "reading": "精确重复仅 4/73，不足以解释 balanced 0.96 recall；但近重复(非精确)未排除，仍不能当生产证据"}
+        }
       },
       "llm_leg": {
         "script": "bench/real/cic_llm_eval.py",
