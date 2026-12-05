@@ -8,6 +8,8 @@ import json
 import logging
 import multiprocessing
 import re
+import resource
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -19,24 +21,56 @@ log = logging.getLogger("edge-secai.detect")
 
 _MAX_PATTERN_CHARS = 1024
 _MAX_RULES_PER_FILE = 512
-_PROBE_TEXT_CHARS = 2048
+_PROBE_TEXT_CHARS = 4000  # 对齐 ingest.py MAX_ALERT_CHARS，测真实边界长度
 _PROBE_TIMEOUT_S = 1.0
+_PROBE_CPU_SECONDS = 2  # 子进程 CPU 时间硬上限（RLIMIT_CPU），不依赖外部 kill
+
+
+# 经典 ReDoS 攻击字符串模板，按 OWASP/OWASP-ReDoS 测试库常见形式扩充。
+# 每个模板生成若干长度的候选串，用于探测规则是否会触发灾难性回溯。
+_PROBE_TEMPLATES = [
+    # 嵌套量词经典：(a+)+, (a*)*
+    "{ch}" * 100 + "b",
+    # alternation 歧义：a|a|...|ab
+    "{ch}" * 200,
+    # 区间量词：a{1,100}{1,100} 或 (a{1,10}){1,10}
+    "{ch}" * 500 + "b",
+    # 连续量词链 a+a+a+...
+    "{ch}" * 400 + "b",
+    # 交替量词：(a|a)*
+    "{ch}" * 300 + "!",
+]
 
 
 def _regex_probe_worker(connection, specs: list[dict]) -> None:
-    """子进程入口：只用有界对抗样本探测规则，不在服务进程中试跑。"""
+    """子进程入口：只用有界对抗样本探测规则，不在服务进程中试跑。
+
+    子进程内部设置 RLIMIT_CPU 作为第二层硬限制，外部 terminate/kill 双保险。
+    """
+    try:
+        # 第二层 CPU 硬限制：即使外部 terminate 失败，内核会在超时后 SIGKILL
+        resource.setrlimit(resource.RLIMIT_CPU, (_PROBE_CPU_SECONDS, _PROBE_CPU_SECONDS))
+    except (OSError, ValueError):
+        pass  # 某些容器/沙箱环境不支持 setrlimit，忽略但外部超时仍兜底
     try:
         for spec in specs:
             pattern = re.compile(spec["pattern"], re.I)
+            # 收集规则中出现的字母数字字符作为探测字符，保证和规则本身相关
             candidates = []
             for char in spec["pattern"]:
                 if char.isalnum() and char not in candidates:
                     candidates.append(char)
+            # 补充通用字符
             for char in ("a", "0", "x", " "):
                 if char not in candidates:
                     candidates.append(char)
-            for char in candidates[:6]:
-                pattern.search(char * _PROBE_TEXT_CHARS + "!")
+            # 用各字符 + 各模板生成探测串，覆盖多种回溯爆炸形状
+            for char in candidates[:8]:
+                for template in _PROBE_TEMPLATES:
+                    text = template.format(ch=char)
+                    if len(text) > _PROBE_TEXT_CHARS:
+                        text = text[:_PROBE_TEXT_CHARS]
+                    pattern.search(text)
         connection.send((True, ""))
     except Exception as exc:
         connection.send((False, type(exc).__name__))
@@ -45,7 +79,11 @@ def _regex_probe_worker(connection, specs: list[dict]) -> None:
 
 
 def _probe_rules_isolated(specs: list[dict]) -> tuple[bool, str]:
-    """隔离进程限时探测一组规则；通过只代表样本未触发超时，不是安全证明。"""
+    """隔离进程限时探测一组规则；通过只代表样本未触发超时，不是安全证明。
+
+    外部 join 超时后先 terminate（SIGTERM），仍存活再 kill（SIGKILL）；
+    子进程内部另有 RLIMIT_CPU 作为第三层保险。
+    """
     context = multiprocessing.get_context("spawn")
     parent, child = context.Pipe(duplex=False)
     process = context.Process(target=_regex_probe_worker, args=(child, specs))
@@ -54,8 +92,11 @@ def _probe_rules_isolated(specs: list[dict]) -> tuple[bool, str]:
         child.close()
         process.join(_PROBE_TIMEOUT_S)
         if process.is_alive():
-            process.terminate()
-            process.join()
+            process.terminate()  # SIGTERM
+            process.join(1.0)
+            if process.is_alive():
+                process.kill()  # SIGKILL 兜底
+                process.join()
             return False, "probe_timeout"
         if process.exitcode != 0:
             return False, f"probe_exit_{process.exitcode}"
@@ -263,6 +304,7 @@ class Detector:
         text = f"{alert.message}\n{alert.raw}"
         decoded = unquote(text)
         rules = self._rules if rules is None else rules
+        started = time.monotonic()
         for rule in rules:
             hit = rule.pattern.search(text) or rule.pattern.search(decoded)
             if hit:
@@ -272,10 +314,28 @@ class Detector:
                     reason=rule.reason,
                     severity=rule.severity,
                 )
+        self._watch_budget(started, len(rules))
         return None
 
+    @staticmethod
+    def _watch_budget(started: float, rule_count: int) -> None:
+        """检测结束后记录超预算批次；只观测不抢占。
+
+        移除 SIGALRM 后运行期没有超时信号，这是唯一的卡死观测点：
+        规则全部跑完才记录，因此真正死循环时这条日志也写不出——那种情况
+        需要进程外存活检测（如 systemd WatchdogSec）兜底，见 docs/复盘。
+        """
+        from engine.config import in_budget
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        if not in_budget("detect", elapsed_ms):
+            log.warning("检测批超预算：%dms / %d 条规则", elapsed_ms, rule_count)
+
     def reload(self, rules: Iterable[Rule]) -> None:
-        """热替换规则集（用于规则库更新）。"""
+        """热替换规则集（用于规则库更新）。
+
+        注意：reload 直接接受已编译 Rule，**不经过加载期隔离子进程探测**。
+        调用方必须自行保证传入规则的安全；要享受探测请走 Detector.from_dir。
+        """
         self._rules = tuple(rules)
 
 

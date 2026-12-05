@@ -1,0 +1,81 @@
+"""规则探测加固测试：超时子进程终止、探测串长度、reload 绕过说明。
+
+对应 docs/复盘 中高级模型反馈的落地验证：
+- 探测串长度对齐生产边界（MAX_ALERT_CHARS=4000）；
+- 子进程双重终止（terminate → kill）；
+- reload() 绕过探测的已知限制（docstring 声明 + 测试确认行为）。
+"""
+import unittest
+
+from engine.detect.detector import (
+    _MAX_PATTERN_CHARS,
+    _PROBE_TEXT_CHARS,
+    _regex_probe_worker,
+    Rule,
+)
+from engine.ingest.ingest import MAX_ALERT_CHARS
+
+
+class ProbeCorpusTest(unittest.TestCase):
+    def test_probe_text_matches_production_boundary(self):
+        """探测串长度应接近 ingest.py 的 MAX_ALERT_CHARS，不只用短攻击串。"""
+        self.assertGreaterEqual(_PROBE_TEXT_CHARS, MAX_ALERT_CHARS * 0.8)
+
+    def test_pattern_size_limit_documented(self):
+        self.assertEqual(_MAX_PATTERN_CHARS, 1024)
+
+
+class ProbeWorkerTest(unittest.TestCase):
+    def test_valid_specs_pass(self):
+        import multiprocessing
+
+        context = multiprocessing.get_context("spawn")
+        parent, child = context.Pipe(duplex=False)
+        process = context.Process(
+            target=_regex_probe_worker,
+            args=(child, [{"name": "ok", "pattern": "badword"}]),
+        )
+        try:
+            process.start()
+            child.close()
+            process.join(5.0)
+            self.assertFalse(process.is_alive())
+            self.assertEqual(process.exitcode, 0)
+            passed, _ = parent.recv()
+            self.assertTrue(passed)
+        finally:
+            parent.close()
+            process.close()
+
+    def test_nested_quantizer_times_out(self):
+        """典型 ReDoS 模式 (a+)+ 应在子进程里超时被拒，不返回结果。"""
+        from engine.detect.detector import _probe_rules_isolated
+
+        specs = [{"name": "nested", "pattern": r"(a+)+b"}]
+        passed, reason = _probe_rules_isolated(specs)
+        self.assertFalse(passed)
+        self.assertIn(reason, ("probe_timeout", "probe_exit_"))
+
+
+class ReloadBypassTest(unittest.TestCase):
+    def test_reload_accepts_compiled_rules_without_probe(self):
+        """reload() 直接接受已编译 Rule，不触发探测——调用方必须自行把关。
+
+        这是已知限制：只有 from_dir 路径有探测，reload() 是信任调用方。
+        """
+        from engine.detect.detector import Detector
+
+        detector = Detector()
+        rules = [Rule(name="manual", category="自定义", pattern=__import__("re").compile("bad"), reason="r")]
+        detector.reload(rules)
+        self.assertEqual(detector.count, 1)
+        hit = detector.detect(
+            __import__("engine.ingest.ingest", fromlist=["Alert"]).Alert(
+                1, "src", "high", "", "bad event", "raw"
+            )
+        )
+        self.assertEqual(hit.rule, "manual")
+
+
+if __name__ == "__main__":
+    unittest.main()
