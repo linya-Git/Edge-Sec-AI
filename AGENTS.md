@@ -30,7 +30,7 @@ pip install -r requirements.txt
 python3 -m engine.main alerts.jsonl                 # 单批研判
 python3 -m engine.main /var/log/app.log --follow    # 常驻盯日志
 
-python3 -m unittest discover -s tests -v            # 单测，A 线 + D 线全跑（当前 500 项；3 项因 bandit 未装 skip）
+python3 -m unittest discover -s tests -v            # 单测，A 线 + D 线全跑（当前 507 项）
 ```
 
 边缘板额外装：`pip install -r requirements-edge.txt`，设 `EDGE_PROFILE=edge`。
