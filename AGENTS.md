@@ -20,7 +20,7 @@ models/         模型清单、量化与 NPU 转换（C 线）
 bench/          评测台：规则/研判评测 + 历史 CVE 评测参考（real_cve_legacy/）
 deploy/         systemd 单元、离线包
 tests/          单测。test_*.py 是 engine 主干（A 线）测试；test_codescan_*.py 是 D 线（codescan）测试，已接入默认 discover
-docs/           新蓝图、里程碑、技术调研。旧项目-*.md 是历史参考，不代表本项目现状
+docs/           新蓝图、里程碑、技术调研。legacy/ 是旧项目历史参考，不代表本项目现状
 archive/        旧项目（edge-secai、sec-ai-demo）的完整归档包，已从工作区移出，只供回查
 ```
 

@@ -42,7 +42,7 @@ models/         模型清单、量化与 NPU 转换
 bench/          评测台：规则/研判评测 + 真实 CVE 评测集参考（real_cve_legacy/）
 deploy/         systemd 单元、离线包
 tests/          单测。engine 主干测试在根目录；codescan_*.py 是搬进来还没接通的 D 线测试
-docs/           新蓝图、里程碑、技术调研。旧项目-*.md 是历史参考资料，不代表本项目现状
+docs/           新蓝图、里程碑、技术调研。legacy/ 是旧项目历史参考，不代表本项目现状
 archive/        旧项目（edge-secai、sec-ai-demo）的完整归档包，已从工作区移出，只供回查
 ```
 
@@ -77,7 +77,7 @@ D 线的模块是从旧项目搬过来的，放进了 `codescan/`，但还没接
 只在开发机（Linux）上验证过，没上过 RK3588/Jetson 实板。所以文档里所有延迟数字都是设计预算，
 不是实测。实板跑过之前，别拿这些数字对外承诺。
 
-`docs/旧项目-*.md` 和 `bench/real_cve_legacy/` 是旧项目攒下的调研和踩坑记录，供查阅，
+`docs/legacy/` 和 `bench/real_cve_legacy/` 是旧项目攒下的调研和踩坑记录，供查阅，
 不代表本项目的现状，也不是已验证的结论。
 
 ## 许可
