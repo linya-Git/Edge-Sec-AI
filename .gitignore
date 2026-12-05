@@ -10,8 +10,10 @@ models/*.gguf
 # 运行时产物：审计日志、临时扫描目录
 data/audit/
 data/tmp/
-# 微调产物：语料、SFT 数据、adapter 权重都不入库
+# 微调产物：语料、SFT 数据、adapter 权重都不入库；manifest（不含源码）可入库
 data/finetune/
+bench/finetune/corpus/
+bench/finetune/.cache/
 bench/finetune/out/
 *.safetensors
 *.bin

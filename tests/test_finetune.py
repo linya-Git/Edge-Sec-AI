@@ -16,6 +16,8 @@ class BuildPairsTest(unittest.TestCase):
         self.corpus = root / "corpus"
         self.corpus.mkdir()
         self.ann = root / "annotations.jsonl"
+        self.manifest = root / "manifest.json"
+        cases = []
         rows = []
         for i in range(5):
             case = f"case{i}"
@@ -30,25 +32,29 @@ class BuildPairsTest(unittest.TestCase):
                 {"case": case, "label": "true", "status": "confirmed",
                  "vuln_type": "代码执行"}
             )
+            cases.append({"id": case, "vuln_type": "代码执行"})
         # 未复核的样本不得进入训练集
         rows.append({"case": "unknown", "label": "unknown", "status": "confirmed",
                      "vuln_type": "代码执行"})
         self.ann.write_text(
             "\n".join(json.dumps(r, ensure_ascii=False) for r in rows), encoding="utf-8"
         )
+        self.manifest.write_text(
+            json.dumps({"cases": cases}, ensure_ascii=False), encoding="utf-8"
+        )
         self.train = root / "train.jsonl"
         self.holdout = root / "holdout.jsonl"
 
-    def test_split_and_labels(self):
-        code = build_pairs_main(
-            [
-                "--annotations", str(self.ann),
-                "--corpus", str(self.corpus),
-                "--train-out", str(self.train),
-                "--holdout-out", str(self.holdout),
-                "--holdout", "0.2",
-            ]
-        )
+    def _args(self):
+        return [
+            "--corpus", str(self.corpus),
+            "--train-out", str(self.train),
+            "--holdout-out", str(self.holdout),
+            "--holdout", "0.2",
+        ]
+
+    def test_from_manifest(self):
+        code = build_pairs_main(self._args() + ["--manifest", str(self.manifest)])
         self.assertEqual(code, 0)
         train = [json.loads(x) for x in self.train.read_text(encoding="utf-8").splitlines()]
         hold = [json.loads(x) for x in self.holdout.read_text(encoding="utf-8").splitlines()]
@@ -58,15 +64,18 @@ class BuildPairsTest(unittest.TestCase):
         self.assertTrue(all("expected" in r for r in hold))
         self.assertIn("代码执行", train[0]["instruction"])
 
+    def test_from_annotations(self):
+        code = build_pairs_main(self._args() + ["--annotations", str(self.ann)])
+        self.assertEqual(code, 0)
+        train = [json.loads(x) for x in self.train.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(train), 8)
+
+    def test_requires_source(self):
+        with self.assertRaises(SystemExit):
+            build_pairs_main(self._args())
+
     def test_unknown_label_excluded(self):
-        build_pairs_main(
-            [
-                "--annotations", str(self.ann),
-                "--corpus", str(self.corpus),
-                "--train-out", str(self.train),
-                "--holdout-out", str(self.holdout),
-            ]
-        )
+        build_pairs_main(self._args() + ["--annotations", str(self.ann)])
         train = self.train.read_text(encoding="utf-8")
         self.assertNotIn('"case": "unknown"', train)
 
