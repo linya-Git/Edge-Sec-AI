@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Iterable, Optional
 
@@ -41,6 +42,9 @@ class Event:
         }
 
 
+_OLLAMA_MAX_WORKERS = 4
+
+
 class Pipeline:
     """一条告警的研判管线；去重由调用方用 Deduper 控制。"""
 
@@ -56,14 +60,17 @@ class Pipeline:
         self.config = config
 
     def process(self, alert: Alert) -> Event:
+        return self._process(alert, self.detector.rules_snapshot)
+
+    def _process(self, alert: Alert, rules) -> Event:
         budgets: dict[str, dict] = {}
 
         t0 = time.monotonic()
-        detection = self.detector.detect(alert)
+        detection = self.detector.detect(alert, rules=rules)
         budgets["detect"] = self._budget("detect", t0)
 
         t1 = time.monotonic()
-        adjudication = self.adjudicator.adjudicate(alert)
+        adjudication = self.adjudicator.adjudicate_detected(alert, detection)
         budgets["adjudicate"] = self._budget("adjudicate", t1)
 
         plan = plan_for_alert(
@@ -78,22 +85,43 @@ class Pipeline:
             budgets=budgets,
         )
 
+    def prepare_payload(self, payload: str, deduper: Deduper) -> tuple[list[Alert], int]:
+        """解析并串行去重；调用方可单独计入 ingest 阶段预算。"""
+        alerts = parse_payload(payload, max_alerts=self.config.batch_lines)
+        return self.dedupe_alerts(alerts, deduper)
+
     def process_payload(self, payload: str) -> list[Event]:
         alerts = parse_payload(payload, max_alerts=self.config.batch_lines)
-        return [self.process(alert) for alert in alerts]
+        return self.process_alerts(alerts)
+
+    def process_alerts(self, alerts: list[Alert]) -> list[Event]:
+        """处理已解析告警；仅 Ollama 使用有界并发，结果保持输入顺序。"""
+        if not alerts:
+            return []
+        rules = self.detector.rules_snapshot
+        if self.config.backend == "ollama" and len(alerts) > 1:
+            workers = min(_OLLAMA_MAX_WORKERS, len(alerts))
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                return list(pool.map(lambda alert: self._process(alert, rules), alerts))
+        return [self._process(alert, rules) for alert in alerts]
+
+    @staticmethod
+    def dedupe_alerts(alerts: list[Alert], deduper: Deduper) -> tuple[list[Alert], int]:
+        """在调用线程串行去重，返回保留告警与抑制数。"""
+        kept: list[Alert] = []
+        suppressed = 0
+        for alert in alerts:
+            keep, _ = deduper.should_emit(alert)
+            if keep:
+                kept.append(alert)
+            else:
+                suppressed += 1
+        return kept, suppressed
 
     def process_deduped(self, payload: str, deduper: Deduper) -> tuple[list[Event], int]:
         """处理一批并做窗口去重；返回事件与被抑制条数。"""
-        alerts = parse_payload(payload, max_alerts=self.config.batch_lines)
-        events: list[Event] = []
-        suppressed = 0
-        for alert in alerts:
-            keep, count = deduper.should_emit(alert)
-            if not keep:
-                suppressed += 1
-                continue
-            events.append(self.process(alert))
-        return events, suppressed
+        kept, suppressed = self.prepare_payload(payload, deduper)
+        return self.process_alerts(kept), suppressed
 
     @staticmethod
     def _budget(stage: str, start: float) -> dict:
