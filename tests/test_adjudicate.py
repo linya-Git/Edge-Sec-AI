@@ -114,6 +114,40 @@ class BuildBackendTest(unittest.TestCase):
         backend = build_backend(backend="rknn")
         self.assertIsInstance(backend, RknnBackend)
 
+    def test_build_cpu(self):
+        """cpu 后端是 config 默认值、BACKENDS 合法值，必须能装配（不抛异常）。"""
+        from engine.adjudicate.adjudicator import CpuBackend
+
+        backend = build_backend(backend="cpu")
+        self.assertIsInstance(backend, CpuBackend)
+        self.assertEqual(backend.name, "cpu")
+
+    def test_cpu_backend_adjudicates_unknown_without_model(self):
+        """cpu 后端不调任何模型服务：未命中规则时降级 unknown，供人工复核。"""
+        from engine.adjudicate.adjudicator import CpuBackend
+
+        backend = build_backend(backend="cpu")
+        result = backend.adjudicate(_alert("something with no rule match"))
+        self.assertEqual(result.verdict, "unknown")
+        self.assertTrue(result.degraded)
+        self.assertEqual(result.backend, "cpu")
+
+    def test_cpu_backend_over_rule_pipeline(self):
+        """cpu 后端接进 RuleFirstAdjudicator：规则命中仍出结论，未命中才走 cpu 降级。"""
+        from engine.adjudicate.adjudicator import CpuBackend
+
+        detector = Detector()
+        adjudicator = RuleFirstAdjudicator(
+            detector=detector, backend=CpuBackend(), timeout_ms=600
+        )
+        # 规则命中的告警：结论来自规则，不经模型
+        hit = adjudicator.adjudicate(_alert("failed password for root"))
+        self.assertEqual(hit.verdict, "attack")
+        self.assertEqual(hit.backend, "rule")
+        # 规则未命中：cpu 后端降级 unknown
+        miss = adjudicator.adjudicate(_alert("totally benign startup message"))
+        self.assertEqual(miss.verdict, "unknown")
+
     def test_unknown_backend(self):
         with self.assertRaises(ValueError):
             build_backend(backend="cuda")

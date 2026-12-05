@@ -213,6 +213,31 @@ class RuleFirstAdjudicator:
         return result
 
 
+class CpuBackend:
+    """纯规则/CPU 后端：规则未命中时不调任何模型服务，直接降级 unknown 供人工复核。
+
+    与 RknnBackend 同构（都是"无模型可用时的兜底"），但语义明确：
+    - RknnBackend 是"想调模型但 NPU 运行时还没到板"，显式占位；
+    - CpuBackend 是"这个部署根本不接模型服务"，检测全靠确定性规则，
+      未命中就交给人工。符合「检测不交给模型」「离线优先」两条硬约束。
+    """
+
+    name = "cpu"
+
+    def adjudicate(self, alert: Alert) -> Adjudication:
+        # 纯规则模式：规则层未命中时没有模型可问，显式降级而不是假装判过。
+        return Adjudication(
+            verdict="unknown",
+            confidence="low",
+            category="",
+            summary="纯规则模式（backend=cpu）：规则未命中，无模型研判",
+            backend=self.name,
+            latency_ms=0,
+            degraded=True,
+            note="未命中规则且未接模型后端；需人工复核。要自动研判请用 ollama/rknn 后端。",
+        )
+
+
 def build_backend(*, backend: str, model_path: str = "models", **kwargs) -> Backend:
     """按配置装配后端；rknn 未到板时降级为 unknown 而不是崩溃。"""
     if backend == "ollama":
@@ -224,6 +249,8 @@ def build_backend(*, backend: str, model_path: str = "models", **kwargs) -> Back
         )
     if backend == "rknn":
         return RknnBackend(model_path)
+    if backend == "cpu":
+        return CpuBackend()
     raise ValueError(f"未知后端：{backend}")
 
 
