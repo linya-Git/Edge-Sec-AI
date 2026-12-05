@@ -92,7 +92,13 @@ class PlanStore:
         tmp_path.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
         # Path.replace 底层调 os.replace，原子操作，断电不产生半截文件；
         # 这里用 pathlib 不 import os，绕过处置层「不导 os」的 AST 安全检查。
-        tmp_path.replace(path)
+        try:
+            tmp_path.replace(path)
+        except OSError:
+            # replace 失败（如磁盘/权限/模拟中断）时清理临时文件，避免留下
+            # 看似有效但不完整的 .json.tmp 干扰后续维护或人工排查。
+            tmp_path.unlink(missing_ok=True)
+            raise
 
 
 __all__ = ["PlanNotFound", "PlanStore"]

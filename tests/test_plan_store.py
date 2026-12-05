@@ -3,6 +3,7 @@ import ast
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from engine.respond import store as store_module
 from engine.respond.response import ActionPlan
@@ -89,6 +90,22 @@ class PlanStoreTest(unittest.TestCase):
         record = self.store.load(plan_id)
         self.assertEqual(record["plan"]["risk"], "high")
         self.assertTrue(record["plan"]["requires_approval"])
+
+    def test_atomic_write_failure_cleans_temp_file_and_store_recovers(self):
+        """replace 模拟中断失败：临时文件清理，之后可正常写入/读取。"""
+        with mock.patch.object(Path, "replace", side_effect=OSError("simulated interruption")):
+            with self.assertRaises(OSError):
+                self.store._write("interrupted", {"id": "interrupted", "plan": {}})
+
+        tmp_path = Path(self._tmp.name) / "interrupted.json.tmp"
+        final_path = Path(self._tmp.name) / "interrupted.json"
+        self.assertFalse(tmp_path.exists())
+        self.assertFalse(final_path.exists())
+
+        plan_id = self.store.submit(_plan())
+        record = self.store.load(plan_id)
+        self.assertEqual(record["status"], "pending")
+        self.assertEqual(list(Path(self._tmp.name).glob("*.json.tmp")), [])
 
     def test_module_never_executes(self):
         tree = ast.parse(Path(store_module.__file__).read_text(encoding="utf-8"))

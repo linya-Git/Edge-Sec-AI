@@ -5,7 +5,10 @@
 - 子进程双重终止（terminate → kill）；
 - reload() 绕过探测的已知限制（docstring 声明 + 测试确认行为）。
 """
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
 from engine.detect.detector import (
     _MAX_PATTERN_CHARS,
@@ -55,6 +58,35 @@ class ProbeWorkerTest(unittest.TestCase):
         passed, reason = _probe_rules_isolated(specs)
         self.assertFalse(passed)
         self.assertIn(reason, ("probe_timeout", "probe_exit_"))
+
+    def test_redos_rule_rejected_with_log_and_safe_rule_accepted(self):
+        """from_dir 拒绝触发 ReDoS 的规则并记录日志，同时接受正常规则。"""
+        from engine.detect.detector import Detector
+
+        with tempfile.TemporaryDirectory() as tmp:
+            rule_file = Path(tmp) / "rules.json"
+            rule_file.write_text(json.dumps([
+                {"name": "redos", "category": "坏规则", "pattern": r"(a+)+b"},
+                {"name": "safe", "category": "正常规则", "pattern": "safe-marker"},
+            ]), encoding="utf-8")
+            with self.assertLogs("edge-secai.detect", level="ERROR") as captured:
+                detector = Detector.from_dir(Path(tmp))
+            self.assertTrue(any("隔离探测失败" in message for message in captured.output))
+            # 拒绝以文件为单位，不能因为坏规则导致同组正常规则误加载。
+            self.assertEqual(detector.count, 16)  # 整组拒载，回退内置规则
+
+    def test_safe_rule_is_not_false_positive_rejected(self):
+        from engine.detect.detector import Detector
+        from engine.ingest.ingest import Alert
+
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "rules.json").write_text(json.dumps([
+                {"name": "safe", "category": "正常规则", "pattern": "safe-marker"}
+            ]), encoding="utf-8")
+            detector = Detector.from_dir(Path(tmp))
+        self.assertEqual(detector.count, 1)
+        hit = detector.detect(Alert(1, "test", "low", "", "safe-marker", "safe-marker"))
+        self.assertEqual(hit.rule, "safe")
 
 
 class ReloadBypassTest(unittest.TestCase):

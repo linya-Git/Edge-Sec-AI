@@ -121,6 +121,50 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("不存在", err)
 
+    def test_follow_batch_error_does_not_stop_next_batch(self):
+        import os
+        import tempfile
+        from pathlib import Path
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        log = Path(tmp.name) / "app.log"
+        log.write_text("", encoding="utf-8")
+
+        class _FakeTailer:
+            def __init__(self, *a, **k):
+                pass
+
+            def follow(self, handle, **kwargs):
+                handle(["first batch"])
+                handle(["second batch"])
+                raise KeyboardInterrupt
+
+            def close(self):
+                pass
+
+        tailer_patcher = mock.patch("engine.main.LogFollower", _FakeTailer)
+        tailer_patcher.start()
+        self.addCleanup(tailer_patcher.stop)
+        pipeline_patcher = mock.patch(
+            "engine.main.Pipeline.process_deduped",
+            side_effect=[RuntimeError("simulated batch failure"), ([], 0)],
+        )
+        pipeline_mock = pipeline_patcher.start()
+        self.addCleanup(pipeline_patcher.stop)
+        audit = mock.Mock()
+        audit_patcher = mock.patch("engine.main.build_audit", return_value=audit)
+        audit_patcher.start()
+        self.addCleanup(audit_patcher.stop)
+
+        code, _, err = self.call_main([str(log), "--follow", "--json"], stdin="")
+        self.assertEqual(code, 0)
+        self.assertIn("本批研判失败，已跳过", err)
+        self.assertEqual(pipeline_mock.call_count, 2)
+        outcomes = [call.kwargs["outcome"] for call in audit.record.call_args_list
+                    if call.args and call.args[0] == "follow_batch"]
+        self.assertEqual(outcomes, ["error", "ok"])
+
     def test_follow_runs_until_signal(self):
         import os
         import tempfile
