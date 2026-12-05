@@ -19,8 +19,8 @@ jobs:
       - name: Install deps
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.txt -r requirements-codescan.txt
       - name: Byte-compile
-        run: python -m compileall -q engine
+        run: python -m compileall -q engine codescan scripts
       - name: Unit tests
         run: python -m unittest discover -s tests -v
