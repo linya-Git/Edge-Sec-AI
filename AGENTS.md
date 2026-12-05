@@ -8,14 +8,15 @@
 engine/         常驻服务：采集 → 检测 → 研判 → 处置（干跑）。A 线主干，已经跑通。
   ingest/       流式采集、去重、脱敏（redact.py）、日志尾随（tailer.py）
   detect/       规则引擎（攻击特征，可热载）
-  adjudicate/   小模型研判（Ollama / RKNN 后端）
+  adjudicate/   小模型研判（Ollama / RKNN 后端；cpu 为纯规则兜底，不调模型）
   respond/      处置计划：目标校验、干跑命令、审批状态机（cli.py）
   audit.py      只记元数据的审计日志，不落告警原文
   pipeline.py   四阶段管线串起来
   main.py       CLI 入口
 codescan/       代码漏洞发现（D 线）：import 路径已改对（engine.*/codescan.*），单测全绿，CLI 已接进 engine/main scan
-  rules/        Semgrep 规则库（D 线粗筛用）
+  rules/        Semgrep 规则库（D 线粗筛用，19 条，Scanner 默认读这里）
 bench/          评测台：合成/探针评测 + 真实 CVE 评测（real/）+ 微调管道（finetune/）
+examples/       可扫示例代码（漏洞版 + 修复版成对），给 README 快速开始的 scan 命令一个真实目标
 scripts/        离线包（bundle.py）、探针、目录扫描、告警研判四个 CLI
 tests/          单测。test_*.py 是 engine 主干（A 线）；test_codescan_*.py 是 D 线；已接入默认 discover
 docs/           新蓝图、里程碑、技术调研。legacy/ 是旧项目历史参考，不代表本项目现状
@@ -30,7 +31,7 @@ pip install -r requirements.txt
 python3 -m engine.main alerts.jsonl                 # 单批研判
 python3 -m engine.main /var/log/app.log --follow    # 常驻盯日志
 
-python3 -m unittest discover -s tests -v            # 单测，A 线 + D 线全跑（当前 507 项）
+python3 -m unittest discover -s tests -v            # 单测，A 线 + D 线全跑（当前 510 项）
 ```
 
 边缘板额外装：`pip install -r requirements-edge.txt`，设 `EDGE_PROFILE=edge`。
