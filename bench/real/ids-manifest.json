@@ -71,8 +71,17 @@
     }
   },
   "evaluation_protocol": {
-    "status": "草案，待 CIC 清洗脚本跑通后固化",
-    "cic": "分层采样 train/test，按标签分层；指标：accuracy/recall/FPR；GBDT 与 LLM 同集同口径（A4）",
+    "status": "CIC 已实现并跑出首轮基线；LLM 腿与 CSIC 覆盖率对表待做",
+    "cic": {
+      "script": "bench/real/cic_eval.py（loader: bench/real/cic_data.py）",
+      "split": "时间排序 80/20，防同流泄漏",
+      "model": "sklearn HistGradientBoostingClassifier, max_iter=200, lr=0.1",
+      "reports": [
+        "bench/real/ids_report.md",
+        "bench/real/ids_report_balanced.md"
+      ],
+      "first_result": "Thursday-01-03（单日单类）：默认点 recall 0.478 / FPR 0.034；balanced 点 recall 0.645 / FPR 0.228。不能外推，见报告结论边界"
+    },
     "csic": "先做规则覆盖率对表（引擎 16 类规则 vs 攻击样本类型分布），不直接跑准确率"
   }
 }

@@ -1,0 +1,89 @@
+{
+  "generated_at": "2026-12-05T11:02:09-0700",
+  "environment": {
+    "python": "3.12.3",
+    "numpy": "1.26.4",
+    "sklearn": "1.9.1",
+    "machine": "x86_64"
+  },
+  "data": {
+    "files": [
+      "bench/real/.cache/cic-ids2018/Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv"
+    ],
+    "stats": {
+      "files": [
+        {
+          "path": "bench/real/.cache/cic-ids2018/Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+          "rows": 331100,
+          "header_rows_skipped": 25,
+          "malformed_rows": 0,
+          "nan_cells": 5838
+        }
+      ],
+      "rows_read": 331100,
+      "header_rows_skipped": 25,
+      "malformed_rows": 0,
+      "nan_cells": 5838,
+      "rows_with_nan": 2919,
+      "unparsed_timestamps": 0,
+      "labels": {
+        "Benign": 238037,
+        "Infilteration": 93063
+      }
+    },
+    "load_s": 6.747076511383057
+  },
+  "split": {
+    "protocol": "temporal 0.80/0.20",
+    "train_rows": 264880,
+    "test_rows": 66220,
+    "train_attack": 82305,
+    "test_attack": 10758,
+    "train_time": "2018-03-01T01:00:00 .. 2018-03-01T10:43:52",
+    "test_time": "2018-03-01T10:43:52 .. 2018-03-01T12:59:59"
+  },
+  "model": {
+    "class": "HistGradientBoostingClassifier",
+    "max_iter": 200,
+    "learning_rate": 0.1,
+    "random_state": 42,
+    "early_stopping": false,
+    "class_weight": "none",
+    "threshold": 0.5
+  },
+  "metrics_test": {
+    "accuracy": 0.886529749320447,
+    "precision": 0.7303322919625107,
+    "recall": 0.47806283695854246,
+    "f1": 0.5778651685393258,
+    "false_positive_rate": 0.034239659586744076,
+    "confusion": {
+      "tp": 5143,
+      "tn": 53563,
+      "fp": 1899,
+      "fn": 5615
+    },
+    "support": {
+      "attack": 10758,
+      "benign": 55462
+    }
+  },
+  "timing": {
+    "fit_s": 2.4560742378234863,
+    "predict_all_test_s": 0.07784533500671387,
+    "single_row": {
+      "n": 2000,
+      "p50_ms": 2.444223500788212,
+      "p95_ms": 2.5216454087058082,
+      "max_ms": 5.027075007092208
+    }
+  },
+  "caveats": [
+    "单个日文件、单一攻击类（Infilteration），不能外推全数据集",
+    "HistGB 与 v0.6 spike 的 GradientBoostingClassifier 不是同一实现；本评测只问数值 flow 特征上的 GBDT 能力上限，不是生产 GBDT 的复现",
+    "标签质量沿用数据集原始标注，未人工复核",
+    "时间切分防泄漏，但同一天内训练/测试分布仍可能高度相关",
+    "只评研判层；引擎检测层输入是文本告警，形态不同，不可比"
+  ],
+  "evidence_level": "E3-（真实数据，单日单类）"
+}
