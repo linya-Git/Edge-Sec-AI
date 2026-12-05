@@ -1,0 +1,153 @@
+{
+  "generated_at": "2026-12-05T11:37:13-0700",
+  "purpose": "CSIC 2010 与引擎 16 类规则的覆盖率对表（非准确率评测）",
+  "rule_count": 16,
+  "engine_categories": {
+    "brute_force": "暴力破解",
+    "sqli": "SQL 注入",
+    "webshell": "WebShell",
+    "xxe": "XXE",
+    "file_inclusion": "文件包含",
+    "xss": "XSS",
+    "ssrf": "SSRF",
+    "path_traversal": "路径遍历",
+    "code_exec": "代码执行",
+    "port_scan": "端口扫描",
+    "malware": "恶意软件",
+    "persistence": "持久化/提权",
+    "exfil": "数据外传",
+    "credentials": "凭证暴露",
+    "lateral": "横向移动",
+    "normal_pubkey": "正常公钥登录"
+  },
+  "files": [
+    {
+      "file": "bench/real/.cache/csic-2010/anomalousTrafficTest.txt",
+      "expected_label": "attack",
+      "requests": 25065,
+      "parse_stats": {
+        "request_lines": 25065,
+        "requests": 25065,
+        "empty_method_lines": 0,
+        "requests_without_version": 0,
+        "with_body": 9977,
+        "methods": {
+          "GET": 15088,
+          "POST": 9580,
+          "PUT": 397
+        }
+      },
+      "hit_requests": 9132,
+      "hit_rate": 0.36433273488928786,
+      "elapsed_s": 4.910536766052246,
+      "per_request_ms": 0.19591209918421087,
+      "by_category": {
+        "XSS": 1504,
+        "凭证暴露": 7434,
+        "路径遍历": 194
+      },
+      "by_rule": {
+        "xss": 1504,
+        "credentials": 7434,
+        "path_traversal": 194
+      },
+      "examples": {
+        "XSS": "/tienda1/publico/autenticar.jsp?modo=entrar&login=bob@<SCRipt>alert(Paros)</scrIPT>.parosproxy.org&pwd=84m3ri156&remember=on&B1=Entrar",
+        "凭证暴露": "/tienda1/publico/autenticar.jsp?modo=entrar&login=grimshaw&pwd=G//lAc,IAr&remember=on&B1=Entrar",
+        "路径遍历": "/tienda1/publico/vaciar.jsp?B2=Vaciar carrito<!--#exec cmd=\"rm -rf /;cat /etc/passwd\" -->"
+      }
+    },
+    {
+      "file": "bench/real/.cache/csic-2010/normalTrafficTest.txt",
+      "expected_label": "benign",
+      "requests": 36000,
+      "parse_stats": {
+        "request_lines": 36000,
+        "requests": 36000,
+        "empty_method_lines": 0,
+        "requests_without_version": 0,
+        "with_body": 8000,
+        "methods": {
+          "GET": 28000,
+          "POST": 8000
+        }
+      },
+      "hit_requests": 6000,
+      "hit_rate": 0.16666666666666666,
+      "elapsed_s": 4.467540740966797,
+      "per_request_ms": 0.12409835391574436,
+      "by_category": {
+        "凭证暴露": 6000
+      },
+      "by_rule": {
+        "credentials": 6000
+      },
+      "examples": {
+        "凭证暴露": "/tienda1/publico/autenticar.jsp?modo=entrar&login=caria&pwd=egipciaca&remember=off&B1=Entrar"
+      }
+    },
+    {
+      "file": "bench/real/.cache/csic-2010/normalTrafficTraining.txt",
+      "expected_label": "benign",
+      "requests": 36000,
+      "parse_stats": {
+        "request_lines": 36000,
+        "requests": 36000,
+        "empty_method_lines": 0,
+        "requests_without_version": 0,
+        "with_body": 8000,
+        "methods": {
+          "GET": 28000,
+          "POST": 8000
+        }
+      },
+      "hit_requests": 6000,
+      "hit_rate": 0.16666666666666666,
+      "elapsed_s": 4.488994359970093,
+      "per_request_ms": 0.12469428777694704,
+      "by_category": {
+        "凭证暴露": 6000
+      },
+      "by_rule": {
+        "credentials": 6000
+      },
+      "examples": {
+        "凭证暴露": "/tienda1/publico/autenticar.jsp?modo=entrar&login=choong&pwd=d1se3ci�n&remember=off&B1=Entrar"
+      }
+    }
+  ],
+  "summary": {
+    "attack_requests": 25065,
+    "attack_hit_rate": 0.36433273488928786,
+    "attack_by_category": {
+      "XSS": 1504,
+      "凭证暴露": 7434,
+      "路径遍历": 194
+    },
+    "benign_requests": 72000,
+    "benign_false_positive_rate": 0.16666666666666666,
+    "uncovered_engine_categories": [
+      "SQL 注入",
+      "SSRF",
+      "WebShell",
+      "XXE",
+      "代码执行",
+      "恶意软件",
+      "持久化/提权",
+      "数据外传",
+      "文件包含",
+      "暴力破解",
+      "横向移动",
+      "正常公钥登录",
+      "端口扫描"
+    ],
+    "uncovered_attack_categories": []
+  },
+  "caveats": [
+    "CSIC 2010 是 2010 年的 Web 攻击样本（ tienda1 商店应用），攻击类型以 SQLi/XSS/path traversal/函数注入为主，不代表引擎 16 类的完整谱系",
+    "本对表只回答'形态与类别覆盖'，不回答生产准确率——正常流量是同靶机生成，不是真实分布",
+    "非官方镜像（msudol/Web-Application-Attack-Datasets），Cookie 已匿名化",
+    "匹配文本是 URL 解码后的 path?query+body；引擎规则在告警原文上匹配，生产入口形态可能不同"
+  ],
+  "evidence_level": "E3-（真实数据，单应用单年代）"
+}

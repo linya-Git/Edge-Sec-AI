@@ -63,7 +63,7 @@
         }
       ],
       "known_quality_issues": [
-        "镜像 README 称 attack 25065，实测 GET/POST 行计数 24668，差 397——原因未查明，评测前必须逐请求解析后重数（可能含非 HTTP 起始的请求或空行）",
+        "镜像 README 称 attack 25065，实测 GET/POST 计数 24668——差额已查明：另有 397 个 PUT 请求，README 的 25065 正确",
         "Cookie 字段被镜像方匿名化为 {{SECRET_*}} 占位符",
         "非官方镜像：与原始数据集可能有差异，结论注明镜像来源"
       ],
@@ -82,6 +82,12 @@
       ],
       "first_result": "Thursday-01-03（单日单类）：默认点 recall 0.478 / FPR 0.034；balanced 点 recall 0.645 / FPR 0.228。不能外推，见报告结论边界"
     },
-    "csic": "先做规则覆盖率对表（引擎 16 类规则 vs 攻击样本类型分布），不直接跑准确率"
+    "csic": {
+      "status": "覆盖率对表已跑，报告 bench/real/csic_rules_report.md",
+      "parser": "bench/real/csic_eval.py（全方法解析；397 差额=PUT 已解释）",
+      "eval": "bench/real/csic_rules_eval.py",
+      "first_result": "攻击命中率 36.4%（9132/25065），其中凭证暴露规则 7434（登录表单 pwd=，语义上是误类）；XSS 1504 / 路径遍历 194。正常文件命中 16.7%（全部为凭证暴露规则）。SQLi 规则 0 命中：CSIC 的 SQLi 是堆叠查询（'; DROP TABLE ...; SELECT），当前规则只有 union select/or 1=1/sqlmap/information_schema，属规则覆盖缺口",
+      "caveat": "正常流量是同靶机生成，不是真实分布；只回答形态与类别覆盖，不是生产准确率"
+    }
   }
 }
