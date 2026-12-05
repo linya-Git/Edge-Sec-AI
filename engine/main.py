@@ -17,7 +17,7 @@ from pathlib import Path
 
 from .adjudicate.adjudicator import RuleFirstAdjudicator, build_backend
 from .audit import build_audit
-from .config import ConfigError, load
+from .config import ConfigError, in_budget, load
 from .detect.detector import Detector
 from .ingest.ingest import Deduper
 from .ingest.tailer import LogFollower
@@ -116,6 +116,7 @@ def _build_pipeline(config, rules_dir):
         model=config.ollama_model,
         num_ctx=config.max_context,
         model_path=str(config.model_path),
+        timeout_s=config.adjudicate_timeout_ms / 1000,  # 把预算真正传给后端
     )
     adjudicator = RuleFirstAdjudicator(
         detector=detector,
@@ -155,7 +156,19 @@ def _run_follow(args, config, pipeline, audit) -> int:
 
     def handle(lines: list[str]) -> None:
         payload = "\n".join(lines)
-        events, suppressed = pipeline.process_deduped(payload, deduper)
+        try:
+            events, suppressed = pipeline.process_deduped(payload, deduper)
+        except Exception as exc:  # 预期外异常不能打断常驻监控
+            print(f"错误：本批研判失败，已跳过（{exc}）", file=sys.stderr)
+            audit.record(
+                "follow_batch",
+                lines=len(lines),
+                events=0,
+                suppressed=0,
+                backend=config.backend,
+                outcome="error",
+            )
+            return
         stats["batches"] += 1
         stats["events"] += len(events)
         stats["suppressed"] += suppressed
@@ -239,13 +252,24 @@ def _run_alert(argv: list[str]) -> int:
     if args.follow:
         return _run_follow(args, config, pipeline, audit)
 
+    t_ingest = time.monotonic()
     payload = _load_input(args.input)
     deduper = Deduper(
         args.dedupe_seconds if args.dedupe_seconds is not None else config.dedupe_seconds
     )
-    events, suppressed = pipeline.process_deduped(payload, deduper)
+    alerts, suppressed = pipeline.prepare_payload(payload, deduper)
+    ingest_ms = int((time.monotonic() - t_ingest) * 1000)
+    if not in_budget("ingest", ingest_ms):
+        print(f"警告：ingest 阶段超预算：{ingest_ms}ms", file=sys.stderr)
+
+    events = pipeline.process_alerts(alerts)
+
+    t_present = time.monotonic()
     for event in events:
         _print_event(event, args.json)
+    present_ms = int((time.monotonic() - t_present) * 1000)
+    if not in_budget("present", present_ms):
+        print(f"警告：present 阶段超预算：{present_ms}ms", file=sys.stderr)
 
     audit.record(
         "triage",
