@@ -71,7 +71,7 @@
     }
   },
   "evaluation_protocol": {
-    "status": "CIC 已实现并跑出首轮基线；LLM 腿与 CSIC 覆盖率对表待做",
+    "status": "CIC 两条腿（监督 GBDT + 零样本 LLM）与 CSIC 覆盖率对表均已跑；均 E3-，不可外推",
     "cic": {
       "script": "bench/real/cic_eval.py（loader: bench/real/cic_data.py）",
       "split": "时间排序 80/20，防同流泄漏",
@@ -80,7 +80,15 @@
         "bench/real/ids_report.md",
         "bench/real/ids_report_balanced.md"
       ],
-      "first_result": "Thursday-01-03（单日单类）：默认点 recall 0.478 / FPR 0.034；balanced 点 recall 0.645 / FPR 0.228。不能外推，见报告结论边界"
+      "first_result": "Thursday-01-03（单日单类）：默认点 recall 0.478 / FPR 0.034；balanced 点 recall 0.645 / FPR 0.228。不能外推，见报告结论边界",
+      "llm_leg": {
+        "script": "bench/real/cic_llm_eval.py",
+        "protocol": "同一 temporal 80/20 的同一 test_idx；测试集分层抽样 400 条（attack 200 / benign 200）",
+        "model": "Qwen2.5-Coder-0.5B-Instruct，零样本，约束式二分类打分（单次前向，ATTACK vs NORMAL token logits，阈值 0.5）",
+        "report": "bench/real/ids_llm_report.md",
+        "first_result": "零样本无可用判别力：AUC 0.616；阈值 0.5 下 400 条全判攻击（recall 1 / FPR 1，退化）；同 FPR 口径 recall 远低于 GBDT（FPR≤0.034：0.015 vs 0.478；FPR≤0.20：0.335 vs 0.645）。结论：现成未微调 LLM 押不过 GBDT，微调后能否反超未验证",
+        "caveat": "LLM 零样本 vs GBDT 监督，训练投入不对等；单日单类；x86 CPU 延迟不代表板端"
+      }
     },
     "csic": {
       "status": "覆盖率对表已跑，报告 bench/real/csic_rules_report.md",

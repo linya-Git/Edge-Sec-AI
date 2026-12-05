@@ -1,0 +1,171 @@
+{
+  "generated_at": "2026-12-05T12:25:50-0700",
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.6.0+cpu",
+    "transformers": "5.8.0",
+    "numpy": "1.26.4",
+    "machine": "x86_64",
+    "device": "cpu"
+  },
+  "model": {
+    "path": "/home/linya/.cache/huggingface/hub/models--Qwen--Qwen2.5-Coder-0.5B-Instruct/snapshots/ea3f2471cf1b1f0db85067f1ef93848e38e88c25",
+    "name": "Qwen2.5-Coder-0.5B-Instruct",
+    "dtype": "float32",
+    "method": "constrained binary scoring (single forward, ATTACK vs NORMAL token logits)",
+    "attack_token": {
+      "text": " ATTACK",
+      "id": 98450
+    },
+    "benign_token": {
+      "text": " NORMAL",
+      "id": 52431
+    },
+    "threshold": 0.5,
+    "tuning": "zero-shot, 未微调"
+  },
+  "data": {
+    "files": [
+      "bench/real/.cache/cic-ids2018/Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv"
+    ],
+    "stats": {
+      "files": [
+        {
+          "path": "bench/real/.cache/cic-ids2018/Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+          "rows": 331100,
+          "header_rows_skipped": 25,
+          "malformed_rows": 0,
+          "nan_cells": 5838
+        }
+      ],
+      "rows_read": 331100,
+      "header_rows_skipped": 25,
+      "malformed_rows": 0,
+      "nan_cells": 5838,
+      "rows_with_nan": 2919,
+      "unparsed_timestamps": 0,
+      "labels": {
+        "Benign": 238037,
+        "Infilteration": 93063
+      }
+    },
+    "load_s": 6.723216533660889
+  },
+  "split": {
+    "protocol": "temporal 0.80/0.20（与 GBDT 腿同一 test_idx）",
+    "test_rows": 66220,
+    "test_attack": 10758,
+    "test_benign": 55462
+  },
+  "sampling": {
+    "seed": 7,
+    "requested": {
+      "attack": 200,
+      "benign": 200
+    },
+    "available": {
+      "attack": 10758,
+      "benign": 55462
+    },
+    "scored": {
+      "total": 400,
+      "attack": 200,
+      "benign": 200
+    },
+    "note": "攻击/正常分类别抽样；recall 与 FPR 为类条件率，抽样比例不影响其期望，只影响方差"
+  },
+  "metrics_test_sample": {
+    "accuracy": 0.5,
+    "precision": 0.5,
+    "recall": 1.0,
+    "f1": 0.6666666666666666,
+    "false_positive_rate": 1.0,
+    "confusion": {
+      "tp": 200,
+      "tn": 0,
+      "fp": 200,
+      "fn": 0
+    },
+    "support": {
+      "attack": 200,
+      "benign": 200
+    }
+  },
+  "score_distribution": {
+    "p_attack_all": {
+      "n": 400,
+      "min": 0.8671352863311768,
+      "p25": 0.8877728134393692,
+      "p50": 0.8982067704200745,
+      "p75": 0.9094877541065216,
+      "max": 0.9275931715965271,
+      "mean": 0.8986241292953491
+    },
+    "p_attack_attack": {
+      "n": 200,
+      "min": 0.8671352863311768,
+      "p25": 0.890342116355896,
+      "p50": 0.9056211411952972,
+      "p75": 0.9105867892503738,
+      "max": 0.9247820973396301,
+      "mean": 0.9010592094063758
+    },
+    "p_attack_benign": {
+      "n": 200,
+      "min": 0.8677800893783569,
+      "p25": 0.8865203261375427,
+      "p50": 0.8935899138450623,
+      "p75": 0.9059834480285645,
+      "max": 0.9275931715965271,
+      "mean": 0.8961890491843224
+    },
+    "pred_positive_rate": 1.0
+  },
+  "discrimination": {
+    "auc": 0.615725,
+    "recall_at_fpr": {
+      "fpr<=0.034": 0.015,
+      "fpr<=0.050": 0.015,
+      "fpr<=0.100": 0.105,
+      "fpr<=0.200": 0.335
+    }
+  },
+  "timing": {
+    "model_load_s": 0.5671443939208984,
+    "infer_all_s": 665.0920519828796,
+    "per_sample_ms": {
+      "n": 400,
+      "p50": 1569.6178330108523,
+      "p95": 2069.49514789303,
+      "max": 3448.0094999889843,
+      "mean": 1662.4594518842787
+    },
+    "prompt_tokens": {
+      "min": 670,
+      "p50": 734.0,
+      "max": 918
+    }
+  },
+  "gbdt_reference": {
+    "default": {
+      "recall": 0.4781,
+      "fpr": 0.0342,
+      "source": "bench/real/ids_report.json"
+    },
+    "balanced": {
+      "recall": 0.6449,
+      "fpr": 0.2277,
+      "source": "bench/real/ids_report_balanced.json"
+    },
+    "note": "GBDT 监督训练于 train 划分，在完整测试集上评测；LLM 为测试集抽样、零样本"
+  },
+  "caveats": [
+    "LLM 为零样本、未微调；GBDT 为监督训练。不是同等训练投入下的对照，只回答「现成 LLM 值不值得押」",
+    "单个日文件、单一攻击类（Infilteration），不能外推全数据集",
+    "测试集抽样评测，样本量有限，指标有抽样方差；recall/FPR 为类条件率",
+    "LLM prompt 里数值特征未归一化、未做特征工程；0.5B 代码模型零样本数值推理能力有限，属预期",
+    "x86 CPU float32 前向，延迟不代表 RK3588 NPU；本评测不评板端性能",
+    "只评研判层（数值 flow 特征 → attack/benign），不喂检测层"
+  ],
+  "evidence_level": "E3-（真实数据，单日单类，测试集抽样，LLM 零样本）"
+}

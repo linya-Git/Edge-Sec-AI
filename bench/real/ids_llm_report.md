@@ -1,0 +1,61 @@
+# CIC-IDS2018 研判层基线（LLM 腿，A4 对照）
+
+> 自动生成于 2026-12-05T12:25:50-0700。证据级别：E3-（真实数据，单日单类，测试集抽样，LLM 零样本）。
+> 零样本 LLM vs 监督 GBDT，同一时间切分的同一测试集（抽样）。不是生产效果。
+
+## 数据
+
+- `bench/real/.cache/cic-ids2018/Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv`
+
+- 行数：331100；标签：{"Benign": 238037, "Infilteration": 93063}
+- 测试集：66220 行（attack 10758 / benign 55462）
+- 抽样评测：攻击 200 + 正常 200 = 400 条（seed=7）
+
+## 模型
+
+`Qwen2.5-Coder-0.5B-Instruct`，float32，zero-shot, 未微调。
+方法：constrained binary scoring (single forward, ATTACK vs NORMAL token logits)；阈值 0.5。
+
+## 测试集抽样指标
+
+| recall | FPR | precision* | accuracy* |
+| --- | --- | --- | --- |
+| 1.0000 | 1.0000 | 0.5000 | 0.5000 |
+
+混淆矩阵（抽样集）：TP=200 TN=0 FP=200 FN=0
+
+注：precision/accuracy 依赖抽样时的类别比例，仅作参考；A4 决策看 **recall 与 FPR**（类条件率）。
+预测为正类（ATTACK）比例：1.0000；P(attack) 中位（全抽样）0.8982。
+
+## 与 GBDT 腿对照（同集同口径）
+
+| 路线 | recall | FPR |
+| --- | --- | --- |
+| GBDT 默认工作点 | 0.4781 | 0.0342 |
+| GBDT balanced 工作点 | 0.6449 | 0.2277 |
+| **LLM 零样本（阈值 0.5）** | **1.0000** | **1.0000** |
+
+> 阈值 0.5 下 LLM 把全部样本判为 ATTACK（recall=1 但 FPR=1），是**退化分类器**；
+> 这条 recall 不能直接和 GBDT 比，A4 必须看**同 FPR 下**的 recall，见下。
+
+排序能力：LLM 的 P(attack) 对 attack/benign 的 ROC **AUC = 0.6157**（0.5=无区分度）。
+在给定 FPR 上限下的最佳 recall（阈值扫描，同口径对照 GBDT 工作点）：
+
+| FPR 上限 | 0.034 | 0.05 | 0.10 | 0.20 |
+| --- | --- | --- | --- | --- |
+| LLM recall | 0.0150 | 0.0150 | 0.1050 | 0.3350 |
+
+## 耗时（x86 CPU，不代表板端）
+
+- 模型加载 0.6s；400 条推理 665.1s
+- 单条前向：P50 1569.6ms，P95 2069.5ms
+- prompt token：P50 734，max 918
+
+## 结论边界
+
+- LLM 为零样本、未微调；GBDT 为监督训练。不是同等训练投入下的对照，只回答「现成 LLM 值不值得押」
+- 单个日文件、单一攻击类（Infilteration），不能外推全数据集
+- 测试集抽样评测，样本量有限，指标有抽样方差；recall/FPR 为类条件率
+- LLM prompt 里数值特征未归一化、未做特征工程；0.5B 代码模型零样本数值推理能力有限，属预期
+- x86 CPU float32 前向，延迟不代表 RK3588 NPU；本评测不评板端性能
+- 只评研判层（数值 flow 特征 → attack/benign），不喂检测层
