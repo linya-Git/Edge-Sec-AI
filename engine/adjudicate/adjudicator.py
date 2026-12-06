@@ -182,6 +182,66 @@ class RknnBackend:
         return _degraded(self.name, "not implemented", 0)
 
 
+class GBDTBackend:
+    """GBDT 低层分类后端（本机适配支线 dev-only）。
+
+    惰性 import `bench.spike.gbdt.classifier`，避免引擎默认路径导入 sklearn。
+    模型文件缺失或加载失败时显式降级 unknown——不崩溃、也不假装判过，与
+    CpuBackend/RknnBackend 的「无模型可用」语义同构。
+
+    约束：sklearn 是 spike/开发机依赖，不进 requirements.txt；L1 阶段需验证能否
+    导出纯 numpy/小树推理，使边缘运行时不含 sklearn（见 docs/本机适配支线-设计参考.md）。
+    """
+
+    name = "gbdt"
+
+    def __init__(self, model_path: str | None = None, *, threshold: float = 0.5,
+                 timeout_s: float = 1.0) -> None:
+        self.model_path = model_path
+        self.threshold = threshold
+        self.timeout_s = timeout_s
+        self._impl = None
+        self._load_error = ""
+
+    def _ensure(self):
+        if self._impl is not None:
+            return self._impl
+        if self._load_error:
+            raise RuntimeError(self._load_error)
+        try:
+            from pathlib import Path
+            from bench.spike.gbdt.classifier import GBDTAdjudicator
+
+            if not self.model_path:
+                raise RuntimeError("未配置 GBDT 模型路径（GBDT_MODEL_PATH）")
+            p = Path(self.model_path)
+            if not p.exists() or p.is_dir():
+                raise RuntimeError(f"GBDT 模型文件不存在：{self.model_path}")
+            impl = GBDTAdjudicator(threshold=self.threshold)
+            impl.load(p)
+            # load() 会用存档里的阈值覆盖构造参数；显式以后端配置的阈值为准，
+            # 让「同一模型、不同工作点」可控（阈值扫描依赖这一点）。
+            impl.threshold = self.threshold
+            self._impl = impl
+            return impl
+        except Exception as exc:  # 缺 sklearn/文件/反序列化失败都走降级
+            self._load_error = str(exc)[:160]
+            raise RuntimeError(self._load_error) from exc
+
+    def adjudicate(self, alert: Alert) -> Adjudication:
+        start = time.monotonic()
+        try:
+            impl = self._ensure()
+        except RuntimeError as exc:
+            return _degraded(self.name, str(exc)[:120], int((time.monotonic() - start) * 1000))
+        result = impl.adjudicate(alert)
+        result.backend = self.name
+        if result.latency_ms > self.timeout_s * 1000:
+            result.degraded = True
+            result.note = (result.note + "；超预算").strip()
+        return result
+
+
 class RuleFirstAdjudicator:
     """规则优先的研判器：规则命中直接出结论，未命中才交模型。
 
@@ -254,6 +314,12 @@ def build_backend(*, backend: str, model_path: str = "models", **kwargs) -> Back
         return RknnBackend(model_path, timeout_s=kwargs.get("timeout_s", 1.0))
     if backend == "cpu":
         return CpuBackend()
+    if backend == "gbdt":
+        return GBDTBackend(
+            kwargs.get("gbdt_model_path"),
+            threshold=kwargs.get("gbdt_threshold", 0.5),
+            timeout_s=kwargs.get("timeout_s", 1.0),
+        )
     raise ValueError(f"未知后端：{backend}")
 
 
@@ -262,6 +328,7 @@ __all__ = [
     "Backend",
     "OllamaBackend",
     "RknnBackend",
+    "GBDTBackend",
     "RuleFirstAdjudicator",
     "VERDICTS",
     "build_backend",

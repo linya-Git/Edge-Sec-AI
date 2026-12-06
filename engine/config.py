@@ -16,7 +16,9 @@ class ConfigError(ValueError):
 
 
 PROFILES = ("dev", "edge", "prod")
-BACKENDS = ("cpu", "ollama", "rknn")
+# gbdt 是「本机适配支线」引入的 dev-only 可选后端：默认 profile 不选它，
+# 只有显式 MODEL_BACKEND=gbdt 才启用；模型缺失时后端自身降级 unknown。
+BACKENDS = ("cpu", "ollama", "rknn", "gbdt")
 PROFILE_BACKEND = {"dev": "ollama", "edge": "rknn", "prod": "rknn"}
 
 # 秒级端到端预算（毫秒）；超出的阶段要在日志里标出来，不悄悄吞掉。
@@ -44,10 +46,13 @@ class Config:
     dedupe_seconds: float = 0.0
     protected_nets: tuple[str, ...] = ()
     dry_run: bool = True
+    # 本机适配支线：gbdt 后端（dev-only）用的模型文件与判定阈值；默认不启用。
+    gbdt_model_path: Path | None = None
+    gbdt_threshold: float = 0.5
 
     @property
     def uses_local_model(self) -> bool:
-        return self.backend in ("rknn", "cpu")
+        return self.backend in ("rknn", "cpu", "gbdt")
 
 
 def _as_int(name: str, raw: str, default: int) -> int:
@@ -104,6 +109,10 @@ def load(env: dict[str, str] | None = None) -> Config:
         dedupe_seconds=_as_float("DEDUPE_SECONDS", source.get("DEDUPE_SECONDS"), 0.0),
         protected_nets=parse_protected(source.get("SECAI_PROTECTED_NETS", "")),
         dry_run=(source.get("SECAI_DRY_RUN", "1").strip() != "0"),
+        gbdt_model_path=(
+            Path(source["GBDT_MODEL_PATH"]) if source.get("GBDT_MODEL_PATH") else None
+        ),
+        gbdt_threshold=_as_float("GBDT_THRESHOLD", source.get("GBDT_THRESHOLD"), 0.5),
     )
 
 

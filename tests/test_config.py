@@ -85,7 +85,7 @@ class ProtectedParseTest(unittest.TestCase):
 class ConstantsTest(unittest.TestCase):
     def test_profiles_and_backends(self):
         self.assertEqual(set(PROFILES), {"dev", "edge", "prod"})
-        self.assertEqual(set(BACKENDS), {"cpu", "ollama", "rknn"})
+        self.assertEqual(set(BACKENDS), {"cpu", "ollama", "rknn", "gbdt"})
         for profile in PROFILES:
             self.assertIn(PROFILE_BACKEND[profile], BACKENDS)
 

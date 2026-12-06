@@ -49,7 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--batch-lines", type=int, help="（--follow）攒够多少行立即研判（默认随 profile）")
     parser.add_argument("--batch-seconds", type=float, help="（--follow）最多等多少秒研判一批（默认随 profile）")
     parser.add_argument("--profile", choices=("dev", "edge", "prod"), help="运行 profile")
-    parser.add_argument("--backend", choices=("cpu", "ollama", "rknn"), help="研判后端")
+    parser.add_argument("--backend", choices=("cpu", "ollama", "rknn", "gbdt"), help="研判后端")
     parser.add_argument("--json", action="store_true", help="输出 NDJSON 事件")
     parser.add_argument("--dedupe-seconds", type=float, default=None, help="窗口内重复告警抑制")
     parser.add_argument("--rules-dir", help="规则目录（*.json）")
@@ -117,6 +117,8 @@ def _build_pipeline(config, rules_dir):
         num_ctx=config.max_context,
         model_path=str(config.model_path),
         timeout_s=config.adjudicate_timeout_ms / 1000,  # 把预算真正传给后端
+        gbdt_model_path=str(config.gbdt_model_path) if config.gbdt_model_path else None,
+        gbdt_threshold=config.gbdt_threshold,
     )
     adjudicator = RuleFirstAdjudicator(
         detector=detector,
