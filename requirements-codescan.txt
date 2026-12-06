@@ -1,10 +1,10 @@
-# D 线代码漏洞发现（codescan/）专用依赖
-# A 线主干（engine/）不依赖本文件；codescan 模块当前未接入主干，仅独立测试时需要。
+# 代码漏洞线（codescan/）专用依赖
+# 防御研判线主干（engine/）不依赖本文件；codescan 已接入统一 CLI（engine/main scan）；独立测试时也需本文件。
 
 # codescan/llm.py 通过 HTTP 调 Ollama 研判后端
 requests>=2.28
 
 # Scanner 的规则引擎与静态检查器，pip 会一并装好 semgrep / bandit 命令；
-# D 线单测（test_codescan_rules 等）缺这两个会抛 ScannerError。
+# 代码漏洞线单测（test_codescan_rules 等）缺这两个会抛 ScannerError。
 semgrep>=1.60
 bandit>=1.7

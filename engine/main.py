@@ -1,8 +1,8 @@
-"""CLI 入口：D 线代码扫描（`scan` 子命令）或 A 线告警研判（默认）。
+"""CLI 入口：代码漏洞线扫描（`scan` 子命令）或防御研判线告警研判（默认）。
 
-A 线：采集→检测→研判→处置（干跑），只读分析，不执行任何处置命令。
+防御研判线：采集→检测→研判→处置（干跑），只读分析，不执行任何处置命令。
       用法不变：python -m engine.main alerts.jsonl [--follow]
-D 线：粗筛→判定→修复模板，输出报告（首个参数为 scan），只读扫描，不执行被扫代码。
+代码漏洞线：粗筛→判定→修复模板，输出报告（首个参数为 scan），只读扫描，不执行被扫代码。
       用法：python -m engine.main scan <目录> [--out ...]
 
 退出码：0 成功；1 有疑似攻击/确认告警；2 参数/IO 错误。
@@ -27,9 +27,9 @@ EXIT_OK = 0
 EXIT_FINDINGS = 1
 EXIT_USAGE = 2
 
-# D 线子命令字面量：argv 首个参数是它时转给 codescan 目录扫描。
-# 用首参分派而不是 argparse subparsers，是为不破坏 A 线既有用法
-# （input 是可选位置参数，subparser 会把 A 线的文件名当成子命令）。
+# 代码漏洞线子命令字面量：argv 首个参数是它时转给 codescan 目录扫描。
+# 用首参分派而不是 argparse subparsers，是为不破坏防御研判线既有用法
+# （input 是可选位置参数，subparser 会把防御研判线的文件名当成子命令）。
 SCAN_SUBCOMMAND = "scan"
 
 
@@ -38,10 +38,10 @@ def _is_scan(argv: list[str]) -> bool:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """A 线告警研判的解析器（无子命令时走这里，保持既有用法）。"""
+    """防御研判线告警研判的解析器（无子命令时走这里，保持既有用法）。"""
     parser = argparse.ArgumentParser(
         prog="edge-secai",
-        description="边缘威胁研判引擎：A 线告警研判（默认）/ D 线代码扫描（scan）。",
+        description="边缘威胁研判引擎：防御研判线告警研判（默认）/ 代码漏洞线扫描（scan）。",
     )
     parser.add_argument("input", nargs="?", help="告警文件（JSON/JSONL/文本），- 表示 stdin")
     parser.add_argument("--follow", action="store_true", help="常驻尾随日志，持续研判新增行（Ctrl-C 退出）")
@@ -57,10 +57,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def build_scan_parser() -> argparse.ArgumentParser:
-    """D 线 `scan` 子命令的解析器；参数与 scripts/scan_dir.py 同步。"""
+    """代码漏洞线 `scan` 子命令的解析器；参数与 scripts/scan_dir.py 同步。"""
     parser = argparse.ArgumentParser(
         prog="edge-secai scan",
-        description="代码漏洞扫描：粗筛→模型判定→修复模板（D 线）。",
+        description="代码漏洞扫描：粗筛→模型判定→修复模板（代码漏洞线）。",
     )
     from scripts.scan_dir import (
         DEFAULT_MAX_FILES,
@@ -221,14 +221,14 @@ def run(argv: list[str] | None = None) -> int:
 
 
 def _run_scan(argv: list[str]) -> int:
-    """D 线：把 scan 子命令参数转给 codescan 的目录扫描。"""
+    """代码漏洞线：把 scan 子命令参数转给 codescan 的目录扫描。"""
     args = build_scan_parser().parse_args(argv)
     from scripts.scan_dir import run as scan_run
     return scan_run(args)
 
 
 def _run_alert(argv: list[str]) -> int:
-    """A 线：告警研判（原有 run() 逻辑，保持既有用法不变）。"""
+    """防御研判线：告警研判（原有 run() 逻辑，保持既有用法不变）。"""
     args = build_parser().parse_args(argv)
 
     overrides: dict[str, str] = {}
