@@ -4,3 +4,6 @@
 # 研判后端走 Ollama HTTP，运行时无 Python 依赖；
 # 以下只列开发/测试/打包需要的库。
 pytest>=7.0
+# bench 线（真实 CVE / CIC-IDS 评测、GBDT spike）单测要 numpy/scikit-learn；仅开发机安装
+numpy>=1.24
+scikit-learn>=1.3

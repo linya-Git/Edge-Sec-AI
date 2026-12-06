@@ -61,7 +61,7 @@ docs/           新蓝图、里程碑、技术调研。legacy/ 是旧项目历�
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt -r requirements-codescan.txt
 
 python3 -m engine.main examples/sample-alerts.jsonl --backend cpu  # A线：单批研判（cpu=纯规则，不需要 Ollama）
 python3 -m engine.main /var/log/app.log --follow                   # A线：常驻盯日志
@@ -81,8 +81,8 @@ EDGE_PROFILE=edge python3 -m engine.main /var/log/app.log --follow
 
 A 线跑通了，详细现状和已知问题看 [docs/新蓝图.md](docs/新蓝图.md) 和 `engine/` 里的模块。
 
-D 线的模块放进了 `codescan/`，依赖已理清（只多一个 `requests`）、semgrep/bandit 调用层有了，
-单测全绿。已接进统一 CLI：`python3 -m engine.main scan <目录>`，跟 A 线共用一套研判后端；
+D 线的模块放进了 `codescan/`，依赖已理清（`requests`，外加 semgrep/bandit 两个扫描器，
+都写在 `requirements-codescan.txt` 里），单测全绿。已接进统一 CLI：`python3 -m engine.main scan <目录>`，跟 A 线共用一套研判后端；
 旧的 `scripts/scan_dir.py` 入口保留，两者走同一份实现。
 
 只在开发机（Linux）上验证过，没上过 RK3588/Jetson 实板。所以文档里所有延迟数字都是设计预算，

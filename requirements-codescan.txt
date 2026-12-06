@@ -3,3 +3,8 @@
 
 # codescan/llm.py 通过 HTTP 调 Ollama 研判后端
 requests>=2.28
+
+# Scanner 的规则引擎与静态检查器，pip 会一并装好 semgrep / bandit 命令；
+# D 线单测（test_codescan_rules 等）缺这两个会抛 ScannerError。
+semgrep>=1.60
+bandit>=1.7
