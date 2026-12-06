@@ -130,7 +130,8 @@ SQL 也符合当前口径。高质量集的标准是：每条候选至少有 **�
 
 数据来自 CSE-CIC-IDS2018（AWS Open Data 匿名 HTTPS 直下）；语料不入库，只留
 [ids-manifest.json](ids-manifest.json)（文件键、大小、SHA-256、标签计数、数据质量坑）。
-缓存目录 `bench/real/.cache/cic-ids2018/` 已在 `.gitignore`。
+缓存目录 `bench/real/.cache/cic-ids2018/` 已在 `.gitignore`。A4 的证据汇总与复现口径见
+[docs/A4-证据汇总.md](../../docs/A4-证据汇总.md)。
 
 | 日文件 | 攻击类 | 现有结论（E3-） |
 | --- | --- | --- |
