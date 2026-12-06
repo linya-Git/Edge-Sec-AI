@@ -69,6 +69,12 @@ def parse_args(argv=None):
                    help="额外按测试集日历日分组报告（多日 pooled temporal 初筛用）")
     p.add_argument("--by-attack-class", action="store_true",
                    help="额外按原始攻击类拆分测试集指标（缺失类显式记为不可计算）")
+    p.add_argument("--dedup", choices=["none", "exact", "near"], default="none",
+                   help="切分前按（标签+签名）去重，用于泄漏敏感性分析；默认不启用")
+    p.add_argument("--dedup-decimals", type=int, default=2,
+                   help="--dedup near 时 log1p 签名保留的小数位（默认 2，约 1%%）")
+    p.add_argument("--near-dup-decimals", default="1,2",
+                   help="泄漏探针的近重复签名小数位，逗号分隔（默认 1,2）")
     p.add_argument("--latency-samples", type=int, default=2000)
     p.add_argument("--out-json", default="bench/real/ids_report.json")
     p.add_argument("--out-md", default="bench/real/ids_report.md")
@@ -335,6 +341,99 @@ def leakage_probe(X, y, train_idx, test_idx):
     return result
 
 
+NEAR_DUP_SENTINEL = -1.0
+
+
+def near_signature(X, decimals=2):
+    """把每行压成“近重复签名”：log1p(max(x,0)) 四舍五入到 decimals 位小数。
+
+    签名相同 ⇒ 所有特征在 log1p 尺度上的差 < 10^-decimals（d=2 时约 1%）。
+    这是工程近似，不是距离度量证明：量纲不同、NaN 位置不同都可能影响判断。
+    NaN/Inf 统一记为哨兵，不参与数值比较。
+    """
+    if not 0 <= decimals <= 6:
+        raise ValueError("decimals 必须在 [0,6]")
+    X = np.asarray(X, dtype=np.float32)
+    if X.ndim != 2:
+        raise ValueError("X 必须是二维数组")
+    scale = 10 ** decimals
+    out = np.empty(X.shape, dtype=np.int32)
+    chunk = 200_000
+    for start in range(0, len(X), chunk):
+        block = X[start:start + chunk]
+        logged = np.log1p(np.maximum(block, 0.0))
+        logged = np.where(np.isfinite(logged), logged, NEAR_DUP_SENTINEL)
+        out[start:start + chunk] = np.rint(logged * scale).astype(np.int32)
+    return out
+
+
+def near_duplicate_probe(X, y, train_idx, test_idx, *, decimals=(1, 2)):
+    """测试集攻击行中有多少条在训练集攻击行里有“近重复签名”。
+
+    近重复签名见 near_signature：log1p 后保留 d 位小数。它比精确字节相同更宽，
+    仍探不到“特征有系统性偏移”的 campaign 级近重复，不能据此断言没有泄漏。
+    """
+    X = np.asarray(X)
+    y = np.asarray(y)
+    attack = y == 1
+    attack_pos = np.full(len(y), -1, dtype=np.int64)
+    attack_pos[attack] = np.arange(int(attack.sum()))
+    train_attack = np.asarray(train_idx)[attack[np.asarray(train_idx)]]
+    test_attack = np.asarray(test_idx)[attack[np.asarray(test_idx)]]
+    X_attack = X[attack]
+    result = {
+        "decimals": list(decimals),
+        "test_attack": int(len(test_attack)),
+        "twin_in_train": {},
+        "unique_signatures": {},
+    }
+    for d in decimals:
+        sig = near_signature(X_attack, d)
+        train_sig = {sig[attack_pos[i]].tobytes() for i in train_attack}
+        result["twin_in_train"][str(d)] = sum(
+            1 for i in test_attack if sig[attack_pos[i]].tobytes() in train_sig
+        )
+        result["unique_signatures"][str(d)] = len({sig[i].tobytes() for i in range(len(sig))})
+    return result
+
+
+def dedup_indices(X, y, *, mode="exact", decimals=2):
+    """按（标签 + 签名）去重，返回 (保留行下标, 统计)。
+
+    mode="exact"：特征向量逐字节相同；mode="near"：near_signature 相同。
+    标签参与签名，避免把“同特征不同标签”的冲突行合并掉；去重只用于泄漏敏感性分析，
+    不是主口径，报告必须同时给出去重前后的行数与攻击类分布。
+    """
+    if mode not in {"exact", "near"}:
+        raise ValueError("mode 必须是 exact 或 near")
+    X = np.asarray(X)
+    y = np.asarray(y)
+    if len(X) != len(y):
+        raise ValueError("X 与 y 长度必须一致")
+    sig = near_signature(X, decimals) if mode == "near" else None
+    seen = set()
+    keep = []
+    dropped_attack = 0
+    for i in range(len(y)):
+        key = (int(y[i]), sig[i].tobytes() if sig is not None else X[i].tobytes())
+        if key in seen:
+            if y[i] == 1:
+                dropped_attack += 1
+            continue
+        seen.add(key)
+        keep.append(i)
+    stats = {
+        "mode": mode,
+        "decimals": decimals if mode == "near" else None,
+        "rows_before": int(len(y)),
+        "rows_after": int(len(keep)),
+        "dropped": int(len(y) - len(keep)),
+        "dropped_attack": int(dropped_attack),
+        "dropped_benign": int(len(y) - len(keep) - dropped_attack),
+    }
+    return np.asarray(keep, dtype=int), stats
+
+
 def sha256_file(path):
     digest = hashlib.sha256()
     with open(path, "rb") as f:
@@ -421,6 +520,24 @@ def main(argv=None):
     if len(y) == 0:
         print("没有读到数据", file=sys.stderr)
         return 2
+
+    try:
+        near_decimals = tuple(
+            int(v) for v in str(args.near_dup_decimals).split(",") if v.strip()
+        )
+    except ValueError as exc:
+        raise SystemExit("--near-dup-decimals 必须是逗号分隔的整数") from exc
+    if not near_decimals or any(not 0 <= d <= 6 for d in near_decimals):
+        raise SystemExit("--near-dup-decimals 取值必须在 [0,6]")
+    if not 0 <= args.dedup_decimals <= 6:
+        raise SystemExit("--dedup-decimals 必须在 [0,6]")
+
+    dedup_stats = None
+    if args.dedup != "none":
+        keep, dedup_stats = dedup_indices(
+            X, y, mode=args.dedup, decimals=args.dedup_decimals
+        )
+        X, y, ts, label_ids = X[keep], y[keep], ts[keep], label_ids[keep]
 
     group_info = None
     if args.split == "stratified":
@@ -517,8 +634,10 @@ def main(argv=None):
             ))
 
     data_files = _file_metadata(csv_paths, stats)
-    probe = (leakage_probe(X, y, train_idx, test_idx)
-             if args.split != "temporal" else None)
+    probe = leakage_probe(X, y, train_idx, test_idx)
+    probe["near_duplicate"] = near_duplicate_probe(
+        X, y, train_idx, test_idx, decimals=near_decimals
+    )
     train_time_min = str(ts[train_idx].min()) if len(train_idx) else None
     train_time_max = str(ts[train_idx].max()) if len(train_idx) else None
     test_time_min = str(ts[test_idx].min()) if len(test_idx) else None
@@ -564,6 +683,7 @@ def main(argv=None):
         "metrics_test": headline_metrics,
         "data_scope": scope,
         "coverage": coverage,
+        "dedup": dedup_stats,
         "timing": {
             "fit_s": fit_s,
             "predict_all_test_s": predict_s,
@@ -634,7 +754,24 @@ def main(argv=None):
     if probe and probe["exact_twin_in_train"]:
         caveats.append(
             f"测试集 {probe['test_attack']} 条攻击中有 {probe['exact_twin_in_train']} 条与训练集逐字节相同；"
-            "精确重复已计入指标，近重复未探明"
+            "精确重复已计入指标"
+        )
+    if probe and probe.get("near_duplicate"):
+        near = probe["near_duplicate"]
+        parts = [
+            f"{d} 位小数签名 {near['twin_in_train'][str(d)]}/{near['test_attack']}"
+            for d in near["decimals"]
+        ]
+        caveats.append(
+            "近重复探针（log1p 签名）显示训练集有同签名的测试攻击："
+            + "、".join(parts)
+            + "；签名相同只说明特征在近似尺度上接近，不能证明完全同源，也不能证明没有其他泄漏"
+        )
+    if dedup_stats:
+        caveats.append(
+            f"已按 {dedup_stats['mode']} 去重：{dedup_stats['rows_before']} → "
+            f"{dedup_stats['rows_after']} 行（丢 {dedup_stats['dropped']}，其中攻击 "
+            f"{dedup_stats['dropped_attack']}）；去重指标只用于泄漏敏感性分析，不是主口径"
         )
     if not headline_metrics["support"]["attack"]:
         caveats.insert(0, "测试集 attack=0，recall 不可计算；不应把 N/A 或占位值解释为模型漏报率")
@@ -769,14 +906,44 @@ def render_md(r):
     probe_md = ""
     probe = r.get("leakage_probe")
     if probe:
-        probe_md = "\n".join([
-            "## 泄漏探针（精确重复）",
+        lines = [
+            "## 泄漏探针（精确重复 + 近重复）",
             "",
             f"- 攻击行 {probe['attack_rows']}，唯一特征向量 {probe['unique_attack_vectors']}；"
             f"测试攻击 {probe['test_attack']} 条，其中与训练集精确同形 "
             f"{probe['exact_twin_in_train']} 条。",
+        ]
+        near = probe.get("near_duplicate")
+        if near:
+            for d in near["decimals"]:
+                lines.append(
+                    f"- {d} 位小数签名（log1p 后约 {10 ** -d:.0%} 尺度）：攻击行唯一签名 "
+                    f"{near['unique_signatures'][str(d)]}；测试攻击中训练集有同签名 "
+                    f"{near['twin_in_train'][str(d)]}/{near['test_attack']} 条。"
+                )
+            lines.append(
+                "> 近重复签名只做逐行近似匹配；特征有系统性偏移、或签名碰撞都会被误判，"
+                "不能据此断言没有泄漏，也不能把“未命中”当成“干净”。"
+            )
+        else:
+            lines.append(
+                "> 只比较逐字节相同的行；改一列或轻微抖动的近重复探不到，不能据此断言没有泄漏。"
+            )
+        lines.extend(["", ""])
+        probe_md = "\n".join(lines)
+    dedup_md = ""
+    dedup = r.get("dedup")
+    if dedup:
+        dedup_md = "\n".join([
+            "## 去重（泄漏敏感性分析，非主口径）",
             "",
-            "> 只比较逐字节相同的行；改一列或轻微抖动的近重复探不到，不能据此断言没有泄漏。",
+            f"- 模式：{dedup['mode']}"
+            + (f"（log1p 签名 {dedup['decimals']} 位小数）" if dedup["mode"] == "near" else "")
+            + f"；行数 {dedup['rows_before']} → {dedup['rows_after']}，"
+            f"丢弃 {dedup['dropped']}（攻击 {dedup['dropped_attack']} / 正常 {dedup['dropped_benign']}）。",
+            "",
+            "> 去重按（标签+签名）执行，避免合并同特征不同标签的行；结果只用于观察重复对指标的贡献，"
+            "不能替代时序或 campaign 隔离。",
             "",
             "",
         ])
@@ -815,7 +982,7 @@ class_weight={r['model']['class_weight']}；headline threshold={r['model']['thre
 | ---: | ---: | ---: | ---: | ---: |
 | {metrics_row} |
 
-{scan_md}{date_group_md}{per_class_md}{probe_md}## 延迟（x86 开发机，不代表板端）
+{scan_md}{date_group_md}{per_class_md}{probe_md}{dedup_md}## 延迟（x86 开发机，不代表板端）
 
 - 模型加载前已完成；单条热路径 `predict_proba`，含 sklearn 调用、不含 CSV 清洗/模型加载；抽样 seed={LATENCY_SEED}，n={lat['n']}。
 - P50 {_metric_text(lat['p50_ms'])} ms；P95 {_metric_text(lat['p95_ms'])} ms；max {_metric_text(lat['max_ms'])} ms。

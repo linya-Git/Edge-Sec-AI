@@ -136,23 +136,26 @@ SQL 也符合当前口径。高质量集的标准是：每条候选至少有 **�
 | 日文件 | 攻击类 | 现有结论（E3-） |
 | --- | --- | --- |
 | Thursday-01-03 | Infilteration | temporal 80/20：默认召回 0.478 / FPR 0.034；balanced 0.645 / 0.228 |
-| Wednesday-14-02 | FTP / SSH 暴力破解 | 测试集只含 FTP（78,270），recall 1.0 属可疑上界；SSH 全在训练侧、未评测 |
-| Thursday-22-02 | Web / XSS / SQLi | temporal 测试无正例；stratified balanced 0.959（73 个正例，乐观上界） |
+| Wednesday-14-02 | FTP / SSH 暴力破解 | temporal 测试只含 FTP（78,270），recall 1.0，但 99.996% 精确重复；2dp 去重 + grouped 后 FTP 193,360→54（全训练，N/A）、SSH 187,589→94,041，测试 20,761 recall 1.0 / FPR 0（1dp 近重复 992） |
+| Thursday-22-02 | Web / XSS / SQLi | temporal 测试无正例；stratified balanced 0.959（73 个正例，乐观上界）；grouped + 2dp 去重后 72 正例，balanced 0.972 / FPR 7e-6（详见下） |
 | Thursday-15-02 | DoS（GoldenEye / Slowloris） | temporal 测试只含 Slowloris（0.968 / FPR 0）；stratified 双类同测但饱和 1.0，Slowloris 14% 精确重复 |
-| Friday-02-03 | Botnet | temporal 80/20：默认 0.9999 / FPR 0.0000（9 FN）；grouped 0.9984 / 0.0000（93 FN），但测试攻击 28,808/57,904（49.7%）在训练集有精确同形，高召回被重复抬高 |
+| Friday-02-03 | Botnet | temporal 80/20：默认 0.9999 / FPR 0.0000（9 FN）；grouped 0.9984 / 0.0000（93 FN）。temporal 测试攻击 37,721/75,651（49.9%）精确同形、1dp 近重复 59,342（78.4%），高召回被重复抬高；2dp 去重 + grouped 后 Bot 143,234、测试 29,067、recall 0.9968 / FPR 0，但 1dp 近重复仍有 53.7% |
 
 脚本与产物：
 
 | 文件 | 说明 |
 | --- | --- |
 | `cic_data.py` | 流式清洗与切分（temporal / stratified）；Infinity→NaN 并计数，不静默丢 |
-| `cic_eval.py` | GBDT 评测：阈值扫描（同模型不重训）、按日分组、按攻击类拆分、按组切分、泄漏探针、延迟 |
-| `cic_llm_eval.py` | 零样本 LLM 对照腿（Qwen2.5-Coder-0.5B，约束式二分类打分） |
+| `cic_eval.py` | GBDT 评测：阈值扫描（同模型不重训）、按日分组、按攻击类拆分、按组切分、精确+近重复泄漏探针、去重敏感性分析、延迟 |
+| `cic_llm_eval.py` | 零样本 / LoRA 微调 LLM 腿（Qwen2.5-Coder-0.5B，约束式二分类打分；`--adapter` 合并 adapter，`--short-names` 用 f1..fN 压缩 token） |
+| `cic_llm_finetune.py` | LoRA 微调腿：只从 temporal 训练侧平衡抽样，prompt/答案 token 与 `cic_llm_eval` 完全一致；adapter 放 `.cache`，不入库 |
 | `cic_eval_config.json` | 固定复现字段：切分、seed、模型参数、阈值网格、漂移复查提案 |
 | `ids_report*.md/.json` | 各日基线与 balanced 变体 |
 | `ids_threshold_report.md` | S1 阈值扫描，none/balanced 逐点相邻并列 |
 | `ids_pooled_report.md` | S2 多日 pooled temporal 初筛（按日分组） |
-| `ids_llm_report.md` | A4 的 LLM 腿结果与同 FPR 对比 |
+| `ids_llm_report.md` | A4 的 LLM 零样本腿结果与同 FPR 对比 |
+| `ids_llm_short_report.md` | 短名（f1..f78）零样本对照腿，给微调腿同格式基线 |
+| `ids_llm_lora_report.md` | LoRA 微调腿结果：AUC、同 FPR 召回、延迟与边界 |
 
 常用命令（仓库根目录）：
 
@@ -168,6 +171,23 @@ python3 -m bench.real.cic_eval --csv <日文件> --split stratified --by-attack-
 # 按（类别×10 分钟）组隔离切分：多类可同时进测试，但不再保持时序
 python3 -m bench.real.cic_eval --csv <日文件> --split grouped --group-window 10 \
   --by-attack-class --out-json bench/real/out.json --out-md bench/real/out.md
+
+# 去重敏感性：切分前按 log1p 2dp 签名去重（Thu-22 泄漏复核用）
+python3 -m bench.real.cic_eval --csv <日文件> --split grouped --by-attack-class \
+  --dedup near --dedup-decimals 2 --class-weight balanced \
+  --out-json bench/real/out.json --out-md bench/real/out.md
+
+# LLM 微调腿（x86 CPU）：训练侧平衡抽样，同格式 prompt；adapter 放 .cache
+.venv-rkllm/bin/python -m bench.real.cic_llm_finetune --short-names \
+  --train-attack 400 --train-benign 400 --epochs 1 \
+  --out bench/real/.cache/cic-llm-adapter-thu01-short
+
+# 微调后评测（同一测试抽样、同一约束式打分）
+.venv-rkllm/bin/python -m bench.real.cic_llm_eval --short-names \
+  --adapter bench/real/.cache/cic-llm-adapter-thu01-short \
+  --attack-samples 200 --benign-samples 200 --seed 7 \
+  --out-json bench/real/ids_llm_lora_report.json \
+  --out-md bench/real/ids_llm_lora_report.md
 ```
 
 口径（强制，违反就不要采信数字）：
@@ -177,8 +197,14 @@ python3 -m bench.real.cic_eval --csv <日文件> --split grouped --group-window 
 - 测试集缺失的攻击类记 N/A 并显式列出，不写 0、不静默省略。
 - balanced 召回不能脱离对应 FPR 单独引用（首日 0.645 对应 FPR 0.228）。
 
-现状：同一测试集、同 FPR 口径下 GBDT 明显强于零样本 LLM（LLM AUC 仅 0.616）；
+现状：同一测试集、同 FPR 口径下 GBDT 明显强于零样本 LLM（完整特征名 AUC 0.616；微调腿用的短名对照 0.568）；
 temporal 口径下五个日文件都无法让多类同时进测试（攻击类时间聚集）。新增 grouped（类别×
 10 分钟组隔离）后多类可同测：Thu-15 两类 DoS 仍 1.0 饱和（组隔离后不变，说明不是随机切分的
-近重复），Thu-22 三类同测且 balanced 下 Web 0.923 / XSS 1.0 / SQLi 1.0（每类仅 20~40 正例）。
-**多类评测可做，但仍不能给 A4 提供区分力**；有信息的点还是 Infilteration（temporal 0.478）。
+近重复）；Thu-22 三类同测且 balanced 下 Web 0.923 / XSS 1.0 / SQLi 1.0。泄漏探针扩到近重复后：
+Wed-14 满分被证实 99.996% 是精确重复，Fri-02-03 为 49.9%（1dp 78.4%）；2dp 去重后 Wed-14 的
+FTP 只剩 54 条（SSH 20,761 正例仍 recall 1.0）、Fri-02-03 剩 29,067 正例 recall 0.9968
+（1dp 近重复 53.7%）；Thu-22 用 2dp 签名
+去重后重跑，测试仍有 72 正例，balanced 0.9722 / FPR 7e-6，精确与 2dp 近重复为 0——**是目前
+唯一在去重 + 组隔离后仍站得住的多类结果**，但每类仅 17~33 正例。有信息的点还是 Infilteration
+（temporal 0.478）。微调后：LLM 零样本 AUC 0.568，LoRA 微调（800 条平衡样本、1 epoch）AUC 0.690、
+FPR≤0.034 召回 0.385，较零样本大幅提升，但仍低于 GBDT 的 0.478——**本预算下 GBDT 仍居首**。

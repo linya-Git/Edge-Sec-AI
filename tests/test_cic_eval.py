@@ -5,10 +5,13 @@ import numpy as np
 from bench.real.cic_eval import (
     EVIDENCE_LEVEL,
     coverage_summary,
+    dedup_indices,
     grouped_metric_ranges,
     grouped_metrics_by_date,
     leakage_probe,
     metrics,
+    near_duplicate_probe,
+    near_signature,
     per_attack_class_metrics,
     render_md,
     scan_thresholds,
@@ -334,6 +337,56 @@ class RenderCoverageTest(unittest.TestCase):
         self.assertIn("按攻击类拆分", md)
         self.assertIn("| B | 0 | N/A |", md)
         self.assertIn("类间混淆不当作误报", md)
+
+
+class NearDuplicateTest(unittest.TestCase):
+    def test_signature_groups_close_values_and_keeps_nan_sentinel(self):
+        X = np.array([
+            [1.0, 1000.0],
+            [1.0001, 1000.2],
+            [0.5, np.nan],
+        ], dtype=np.float32)
+        sig = near_signature(X, 2)
+        self.assertTrue(np.array_equal(sig[0], sig[1]))
+        self.assertFalse(np.array_equal(sig[0], sig[2]))
+        # NaN 统一成哨兵，不同 NaN 位置不会互相“相同”
+        self.assertNotEqual(sig[2][1], sig[0][1])
+
+    def test_probe_finds_near_twin_that_exact_probe_misses(self):
+        X = np.array([[1.0, 1000.0], [1.0001, 1000.2]], dtype=np.float32)
+        y = np.array([1, 1], dtype=np.int8)
+        exact = leakage_probe(X, y, train_idx=[0], test_idx=[1])
+        near = near_duplicate_probe(X, y, [0], [1], decimals=(2,))
+        self.assertEqual(exact["exact_twin_in_train"], 0)
+        self.assertEqual(near["twin_in_train"]["2"], 1)
+        self.assertEqual(near["unique_signatures"]["2"], 1)
+
+    def test_probe_rejects_bad_decimals(self):
+        X = np.array([[1.0, 2.0]], dtype=np.float32)
+        y = np.array([1], dtype=np.int8)
+        with self.assertRaises(ValueError):
+            near_signature(X, -1)
+
+    def test_dedup_exact_keeps_first_and_counts_dropped(self):
+        X = np.array([[1, 2], [1, 2], [3, 4]], dtype=np.float32)
+        y = np.array([1, 1, 0], dtype=np.int8)
+        keep, stats = dedup_indices(X, y, mode="exact")
+        self.assertEqual(keep.tolist(), [0, 2])
+        self.assertEqual(stats["dropped"], 1)
+        self.assertEqual(stats["dropped_attack"], 1)
+        self.assertEqual(stats["dropped_benign"], 0)
+
+    def test_dedup_near_merges_close_rows_but_not_across_labels(self):
+        X = np.array([[1.0, 2.0], [1.0001, 2.0], [1.0001, 2.0]], dtype=np.float32)
+        y = np.array([1, 1, 0], dtype=np.int8)
+        keep, stats = dedup_indices(X, y, mode="near", decimals=2)
+        self.assertEqual(keep.tolist(), [0, 2])
+        self.assertEqual(stats["dropped_attack"], 1)
+        self.assertEqual(stats["dropped_benign"], 0)
+
+    def test_dedup_rejects_bad_mode(self):
+        with self.assertRaises(ValueError):
+            dedup_indices(np.zeros((1, 1)), np.zeros(1), mode="fuzzy")
 
 
 if __name__ == "__main__":

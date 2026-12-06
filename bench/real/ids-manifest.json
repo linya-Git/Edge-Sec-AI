@@ -103,9 +103,11 @@
     },
     "csic-2010": {
       "role": "检测层候选（request-level HTTP，文本形态）——先核验可用性，还没定评测口径",
-      "provenance": "镜像 msudol/Web-Application-Attack-Datasets（GitHub，原 CSIC 官方页 isi.csic.es 已不可达，turing.ac.uk 403）",
+      "provenance": "镜像 msudol/Web-Application-Attack-Datasets（GitHub；原 CSIC 官方页 isi.csic.es 直连超时，Wayback 仅存 2024-03-01 HTML 快照、.rar 本体未存档）；wangf98 镜像三文件字节数逐一相同，作独立旁证",
       "license": "原始数据集 CSIC 2010（西班牙 CSIC），公开研究用途；镜像非官方，需在结论中注明",
       "mirror": "https://github.com/msudol/Web-Application-Attack-Datasets/tree/master/OriginalDataSets/csic_2010",
+      "second_source": "https://github.com/wangf98/CNN-Adversarial-Examples-on-CSIC-2010/tree/master/data（三文件字节数相同，仅作校验旁证）",
+      "mirror_line_endings": "LF（msudol/wangf98）；march0/Kaggle clone 为 CRLF，只差行尾字节",
       "files": [
         {
           "name": "anomalousTrafficTest.txt",
@@ -128,14 +130,14 @@
       ],
       "known_quality_issues": [
         "镜像 README 称 attack 25065，实测 GET/POST 计数 24668——差额已查明：另有 397 个 PUT 请求，README 的 25065 正确",
-        "Cookie 字段被镜像方匿名化为 {{SECRET_*}} 占位符",
+        "Cookie 字段在 msudol/wangf98/march0 三份镜像中共享相同 {{SECRET_*}} 占位符；上游是否匿名化未能核实（原始 .rar 未被 Wayback 存档）",
         "非官方镜像：与原始数据集可能有差异，结论注明镜像来源"
       ],
       "fit_note": "文本 HTTP 请求，与引擎检测层输入形态对得上；但 2010 年的 Web 攻击样本（SQLi/XSS/path traversal）与本引擎 16 类规则的重叠度未评估，先做覆盖率对表再定评测口径"
     }
   },
   "evaluation_protocol": {
-    "status": "CIC 两条腿（监督 GBDT + 零样本 LLM）与 CSIC 覆盖率对表均已跑；S1/S2 已补、五个日文件已跑；S3 多攻击类型验证尚未成立（Friday-02-03 仍为 Botnet 单类）；均 E3-，不可外推",
+    "status": "CIC 两条腿（监督 GBDT + 零样本 LLM）+ LoRA 微调腿与 CSIC 覆盖率对表均已跑；S1/S2 已补、五个日文件已跑；泄漏探针已扩到精确+近重复，并对 Wed-14/Fri-02-03/Thu-22 做 2dp 去重复核：Wed-14 的 FTP 19.3 万→54（满分基本是重复），SSH 去重后仍 20,761 正例 recall 1.0；Fri-02-03 去重后 29,067 正例 recall 0.9968 但 1dp 近重复 53.7%；Thu-22 去重后仍站得住；微调后 AUC 0.690 但仍低于 GBDT（0.385 vs 0.478 @FPR≤0.034）；均 E3-，不可外推",
     "cic": {
       "script": "bench/real/cic_eval.py（loader: bench/real/cic_data.py）",
       "split": "时间排序 80/20，防同流泄漏",
@@ -154,7 +156,18 @@
         ],
         "result": "默认与 balanced 均为 accuracy/precision/recall=1.000、FPR=0.000（测试集 209715 行，attack 78270）",
         "per_class": "按攻击类拆分：FTP-BruteForce 测试 78270 行，recall 1.0000 / FPR 0.0000；SSH-Bruteforce 训练 187589 行、**测试 0 行**，recall/precision/FPR 全部 N/A（缺失，不写成 0）。该日只训练了多类，测试只检验了一类",
-        "caveat": "满分属可疑结果：暴力破解流量高度脚本化、同一 campaign 跨时间切分可能近重复，判为可分性上界/疑似泄漏，不能当生产证据；且 SSH-Bruteforce 未被测试覆盖。与首日 Infilteration（recall 0.478）并列说明单文件单类结果方差极大"
+        "leakage_probe": "temporal 测试 78,270 条攻击中，78,267 条与训练集逐字节相同（99.996%）；2 位小数近重复签名同为 78,267，1 位小数 78,269。只有 3 条测试攻击不是精确重复",
+        "dedup_near": {
+          "reports": [
+            "bench/real/ids_report_wed14_grouped_dedup_near_balanced.md"
+          ],
+          "dedup": {"mode": "near", "decimals": 2, "rows_before": 1048575, "rows_after": 552870, "dropped": 495705, "dropped_attack": 286854, "dropped_benign": 208851},
+          "coverage": "去重后 FTP 193360→54（全在训练侧）、SSH 187589→94041、Benign 667626→458775；grouped test 115154 / attack 20761（全部 SSH；FTP 测试 0，记 N/A）",
+          "result": "balanced recall 1.0000 / FPR 0.0000（TP 20761 / TN 94393 / FP 0 / FN 0）",
+          "leakage_probe": {"attack_rows": 94095, "unique_attack_vectors": 94095, "test_attack": 20761, "exact_twin_in_train": 0, "near_2dp_twin_in_train": 0, "near_1dp_twin_in_train": 992},
+          "reading": "FTP 满分基本由重复构成（19.3 万→54）；SSH 去重后仍有 2.08 万测试正例且 recall 1.0，说明暴力破解 flow 本身可分；但 1dp 仍有 992 条（4.8%）近重复，且测试只覆盖 SSH 单类"
+        },
+        "caveat": "temporal 满分基本由重复流量构成（FTP 78,267/78,270 精确同形）；2dp 去重后 FTP 只剩 54 条、无法评测，SSH 仍有 20,761 测试正例且 recall 1.0。'FTP 满分=重复'成立，但'Wed-14 整日不可分'不成立；SSH 单类结果仍受脚本化流量限制。E3-。"
       },
       "third_day": {
         "file": "Thursday-22-02-2018（Web 攻击）",
@@ -225,7 +238,15 @@
           "protocol": "temporal 80/20",
           "coverage": "test 209715 / attack 75651（Bot 75651 / Benign 134064）",
           "default": {"recall": 0.9999, "fpr": 0.0, "tp": 75642, "fn": 9, "fp_benign": 0},
-          "balanced": {"recall": 0.9999, "fpr": 0.0, "tp": 75642, "fn": 9, "fp_benign": 0}
+          "balanced": {"recall": 0.9999, "fpr": 0.0, "tp": 75642, "fn": 9, "fp_benign": 0},
+          "leakage_probe": {
+            "attack_rows": 286191,
+            "unique_attack_vectors": 144535,
+            "test_attack": 75651,
+            "exact_twin_in_train": 37721,
+            "near_2dp_twin_in_train": 37930,
+            "near_1dp_twin_in_train": 59342
+          }
         },
         "grouped": {
           "protocol": "grouped 80/20, window=10min, seed=42",
@@ -239,15 +260,33 @@
             "exact_twin_in_train": 28808
           }
         },
-        "caveat": "单日单类；Bot 与 Benign 在本文件上近乎线性可分（95%+ recall、0 FPR），但精确重复 28,808/57,904（49.7%）说明高召回被重复抬高，是可疑上界；不代表多类泛化或生产效果。E3-。"
+        "dedup_near": {
+          "reports": [
+            "bench/real/ids_report_fri0203_grouped_dedup_near_balanced.md"
+          ],
+          "dedup": {"mode": "near", "decimals": 2, "rows_before": 1048575, "rows_after": 678936, "dropped": 369639, "dropped_attack": 142957, "dropped_benign": 226682},
+          "coverage": "去重后 Bot 286191→143234、Benign 762384→535702；grouped test 137662 / attack 29067",
+          "result": "balanced recall 0.9968 / FPR 0.0000（TP 28975 / FN 92 / FP 0）",
+          "leakage_probe": {"attack_rows": 143234, "unique_attack_vectors": 143234, "test_attack": 29067, "exact_twin_in_train": 0, "near_2dp_twin_in_train": 0, "near_1dp_twin_in_train": 15621},
+          "reading": "2dp 去重后仍有 2.9 万测试正例且召回 0.997；但 1dp 近重复 15,621/29,067（53.7%），Bot 流量仍高度脚本化，不能当独立可分性证据"
+        },
+        "caveat": "单日单类；Bot 与 Benign 在本文件上近乎线性可分（95%+ recall、0 FPR），但 temporal 测试攻击 37,721/75,651 逐字节同形（49.9%）、1 位小数近重复 59,342（78.4%），高召回被重复抬高；2dp 去重 + grouped 后 Bot 143,234、测试 29,067、recall 0.9968 / FPR 0，但 1dp 近重复仍有 15,621（53.7%），仍高度脚本化，不能当独立可分性证据。E3-。"
       },
       "llm_leg": {
         "script": "bench/real/cic_llm_eval.py",
         "protocol": "同一 temporal 80/20 的同一 test_idx；测试集分层抽样 400 条（attack 200 / benign 200）",
         "model": "Qwen2.5-Coder-0.5B-Instruct，零样本，约束式二分类打分（单次前向，ATTACK vs NORMAL token logits，阈值 0.5）",
         "report": "bench/real/ids_llm_report.md",
-        "first_result": "零样本无可用判别力：AUC 0.616；阈值 0.5 下 400 条全判攻击（recall 1 / FPR 1，退化）；同 FPR 口径 recall 远低于 GBDT（FPR≤0.034：0.015 vs 0.478；LLM 在 FPR≤0.20 上限内 0.335，GBDT balanced 在 FPR 0.228 时 0.645，口径不完全相同、仅作量级参考）。结论：现成未微调 LLM 押不过 GBDT，微调后能否反超未验证",
+        "first_result": "零样本无可用判别力：AUC 0.616；阈值 0.5 下 400 条全判攻击（recall 1 / FPR 1，退化）；同 FPR 口径 recall 远低于 GBDT（FPR≤0.034：0.015 vs 0.478；LLM 在 FPR≤0.20 上限内 0.335，GBDT balanced 在 FPR 0.228 时 0.645，口径不完全相同、仅作量级参考）。结论：现成未微调 LLM 押不过 GBDT；微调腿见 llm_finetune",
         "caveat": "LLM 零样本 vs GBDT 监督，训练投入不对等；单日单类；x86 CPU 延迟不代表板端"
+      },
+      "llm_finetune": {
+        "script": "bench/real/cic_llm_finetune.py（训练）；bench/real/cic_llm_eval.py --adapter（评测）",
+        "protocol": "同一 temporal 80/20 训练侧；800 条平衡样本（attack 400 / benign 400，seed=42）；测试侧不参与训练；同 400 条测试抽样（seed=7）",
+        "model": "Qwen2.5-Coder-0.5B-Instruct，LoRA r=8、alpha=16、1 epoch、lr=2e-4、CPU fp32；prompt 用 f1..f78 短名，与零样本短名对照腿同格式",
+        "report": "bench/real/ids_llm_lora_report.md",
+        "first_result": "AUC 0.690（零样本短名 0.568）；阈值 0.5：recall 0.465 / FPR 0.12；FPR≤0.034 召回 0.385、≤0.05 0.405、≤0.10 0.455、≤0.20 0.485；同口径仍低于 GBDT 默认 0.478",
+        "caveat": "800 条、1 epoch 是有限算力微调，不是无限预算；只能回答本预算下微调能否追上 GBDT，不能当微调无效证据；单日单类"
       },
       "threshold_scan": {
         "script": "bench/real/cic_eval.py --scan-thresholds --scan-both-weights --group-by-date",
@@ -293,15 +332,26 @@
           "coverage": "测试 221023 行 / 攻击 83（Web 39 / XSS 22 / SQLi 22），三类都在测试集",
           "result": "balanced overall recall 0.9639 / FPR 0.0000；按类 Web 0.9231（36/39）、XSS 1.0、SQLi 1.0；none 只有 0.0723 recall",
           "leakage_probe": {"attack_rows": 362, "unique_feature_vectors": 338, "test_attack": 83, "exact_twin_in_train": 7},
+          "dedup_near_2dp": {
+            "reports": [
+              "bench/real/ids_report_thu22_grouped_dedup_near.md",
+              "bench/real/ids_report_thu22_grouped_dedup_near_balanced.md"
+            ],
+            "dedup": {"mode": "near", "decimals": 2, "rows_before": 1048575, "rows_after": 667567, "dropped": 381008, "dropped_attack": 34, "dropped_benign": 380974},
+            "coverage": "测试 141487 行 / 攻击 72（Web 33 / XSS 22 / SQLi 17）；训练 526080 行 / 攻击 256",
+            "result": "balanced recall 0.9722 / FPR 0.000007（1 FP）；按类 Web 0.9394、XSS 1.0、SQLi 1.0；none 只有 0.4861 recall / FPR 0.00047（66 FP）",
+            "leakage_probe": {"attack_rows": 328, "unique_attack_vectors": 328, "test_attack": 72, "exact_twin_in_train": 0, "near_2dp_twin_in_train": 0, "near_1dp_twin_in_train": 12},
+            "reading": "去重后测试集仍有 72 个攻击正例，balanced 指标不崩；0 条精确/2dp 近重复，仅 12 条 1dp 近重复。Thu-22 是目前唯一在去重+组隔离后仍站得住的多类结果，但每类只有 17~33 个正例，CI 仍很宽"
+          },
           "reading": "首次在'多类同测 + 组隔离'下拿到非饱和结果（Web 0.92），但每类仅 22~39 个正例，CI 很宽；仍只能当乐观上界"
         },
-        "caveat": "非时序切分；组隔离只挡同窗近重复，跨时间窗的完全相同行仍有 347（Thu-15）/7（Thu-22），精确重复已计入指标，近重复未探明。E3-。"
+        "caveat": "非时序切分；组隔离只挡同窗近重复，跨时间窗的完全相同行仍有 347（Thu-15）/7（Thu-22）。Thu-22 已用 log1p 2 位小数签名做切分前去重后重跑：测试 72 攻击、精确/2dp 近重复均为 0，balanced 0.9722 / FPR 7e-6，结果不崩；但每类仅 17~33 正例。Thu-15 未做去重，且 DoS 本身饱和。E3-。"
       },
       "multi_attack_coverage": {
         "feature": "cic_eval.py --by-attack-class；报告含《测试集实际覆盖》与《按攻击类拆分》",
         "finding": "temporal 口径五个日文件都没有多类同测（攻击类时间聚集，整类落进训练侧）。stratified 可多类同测但近重复跨两侧；新增 grouped（类别×10min 组隔离）后：Thu-15 两类 DoS 同时进测试且仍 1.0 饱和，Thu-22 三类同测、balanced 下 Web 0.923 / XSS 1.0 / SQLi 1.0（每类 22~39 正例）；Friday-02-03 只含 Botnet 单类，不增加多类覆盖",
-        "reading": "多类评测现在可做，但 DoS/暴力破解类对 GBDT 近乎线性可分，饱和；Web 类样本太小且偏乐观。CIC 基准仍不能为 A4 提供多类区分力，真正有信息的点还是 Infilteration（temporal 0.478）",
-        "next": "扩大 Web/稀有类样本或改用去重后的大样本集；当前不把多类上界当泛化结论",
+        "reading": "多类评测可做：Thu-22 在 log1p 2dp 去重 + 组隔离后仍有 72 个测试正例，balanced 0.9722 / FPR 7e-6，精确与 2dp 近重复均为 0，是目前唯一站得住的多类点；DoS/暴力破解类饱和且重复比例高（Wed-14 测试攻击 99.996% 精确同形）。CIC 仍不能为 A4 提供多类区分力，真正有信息的点还是 Infilteration（temporal 0.478）",
+        "next": "补 1dp 近重复敏感性（Thu-22 为 12/72）；扩大 Web 正例或改用更大 request-level 集；当前不把多类结果外推",
         "evidence_level": "E3-"
       }
     },

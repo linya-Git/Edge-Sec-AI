@@ -119,7 +119,7 @@ codescan/   代码漏洞线与 semgrep 规则库
 bench/      评测台：合成题、真实 CVE 集（real/）、CIC-IDS2018 基准、微调管道（finetune/）
 examples/   可扫示例：漏洞版与修复版成对
 scripts/    离线包、探针、目录扫描、告警研判 CLI
-tests/      单测（当前 643 项，默认 discover 全跑）
+tests/      单测（当前 650 项，默认 discover 全跑）
 docs/       新蓝图、里程碑、技术调研；legacy/ 是旧项目历史，不代表本项目现状
 ```
 
@@ -156,9 +156,6 @@ docs/       新蓝图、里程碑、技术调研；legacy/ 是旧项目历史，
 ## 许可
 
 本项目按 [MIT](LICENSE) 发布。这是研究原型，代码可自由使用、修改、分发。
-
-若后续签了委托合同，**归属和分发的商业条款以合同为准**——MIT 只覆盖代码本身的授权，
-不覆盖合同约定的交付范围、知识产权归属或保密义务。
 
 第三方组件（Ollama、Qwen、semgrep、bandit 等）按各自许可证使用，本仓库不代为重新授权。
 OSV 公告数据来自 [osv.dev](https://osv.dev)，按 CC BY 4.0 使用；引用本仓库的真实 CVE
