@@ -230,11 +230,33 @@
         "caveat": "日期与攻击类型在训练/测试间严重混杂；跨日期分组范围不代表泛化能力；E3- 不因样本量增加自动升级",
         "evidence_level": "E3-"
       },
+      "attack_aware_grouped": {
+        "split": "grouped 80/20：按（类别 × 10 分钟时间窗）分组，整组只进一侧；组在类内随机分配，因此不保持时序先后，只检验跨 campaign 可分性",
+        "reports": [
+          "bench/real/ids_report_thu15_grouped.md",
+          "bench/real/ids_report_thu15_grouped_balanced.md",
+          "bench/real/ids_report_thu22_grouped.md",
+          "bench/real/ids_report_thu22_grouped_balanced.md"
+        ],
+        "thu15": {
+          "coverage": "测试 219749 行 / 攻击 12622（GoldenEye 10027 / Slowloris 2595），两类都在测试集",
+          "result": "none 与 balanced 均 accuracy/precision/recall 1.0000、FPR 0.0000；两个子类分别 1.0",
+          "leakage_probe": {"attack_rows": 52498, "unique_feature_vectors": 51104, "test_attack": 12622, "exact_twin_in_train": 347},
+          "reading": "把同一次 campaign 整组隔离后仍然满分：DoS 流量对 GBDT 近乎线性可分，不是纯靠随机切分的近重复。也说明该类对 A4 没有区分力"
+        },
+        "thu22": {
+          "coverage": "测试 221023 行 / 攻击 83（Web 39 / XSS 22 / SQLi 22），三类都在测试集",
+          "result": "balanced overall recall 0.9639 / FPR 0.0000；按类 Web 0.9231（36/39）、XSS 1.0、SQLi 1.0；none 只有 0.0723 recall",
+          "leakage_probe": {"attack_rows": 362, "unique_feature_vectors": 338, "test_attack": 83, "exact_twin_in_train": 7},
+          "reading": "首次在'多类同测 + 组隔离'下拿到非饱和结果（Web 0.92），但每类仅 22~39 个正例，CI 很宽；仍只能当乐观上界"
+        },
+        "caveat": "非时序切分；组隔离只挡同窗近重复，跨时间窗的完全相同行仍有 347（Thu-15）/7（Thu-22），精确重复已计入指标，近重复未探明。E3-。"
+      },
       "multi_attack_coverage": {
         "feature": "cic_eval.py --by-attack-class；报告含《测试集实际覆盖》与《按攻击类拆分》",
-        "finding": "四个日文件里没有一次在 temporal 口径下做到'多攻击类型同时进入测试'：首日测试只含 Infilteration；Wed-14 训练 FTP/SSH、测试只含 FTP；Thu-15 训练 GoldenEye/Slowloris、测试只含 Slowloris；Thu-22 temporal 测试无正例。stratified 能让双类/多类同时进测试，但 Thu-15 与 Thu-22 都饱和到 ~1.0，且存在精确重复（Thu-15 Slowloris 14%、Thu-22 Web 4/73）",
-        "reading": "多攻击类型验证（S3）在 temporal 口径下尚未成立；stratified 多类同测只能给出乐观上界，不能证明泛化。CIC 这批 DoS/暴力破解/Web 流量对 GBDT 趋向线性可分，A4 的区分信息主要来自 Infilteration（recall 0.478）这一非平凡点",
-        "next": "改用按 campaign/时段分组的攻击感知切分，或选更难的类别（DDoS/Botnet 日文件）；在此之前不把多类上界当验证结论",
+        "finding": "temporal 口径四个日文件都没有多类同测（攻击类时间聚集，整类落进训练侧）。stratified 可多类同测但近重复跨两侧；新增 grouped（类别×10min 组隔离）后：Thu-15 两类 DoS 同时进测试且仍 1.0 饱和，Thu-22 三类同测、balanced 下 Web 0.923 / XSS 1.0 / SQLi 1.0（每类 22~39 正例）",
+        "reading": "多类评测现在可做，但 DoS/暴力破解类对 GBDT 近乎线性可分，饱和；Web 类样本太小且偏乐观。CIC 基准仍不能为 A4 提供多类区分力，真正有信息的点还是 Infilteration（temporal 0.478）",
+        "next": "扩大 Web/稀有类样本或改用去重后的大样本集；当前不把多类上界当泛化结论",
         "evidence_level": "E3-"
       }
     },

@@ -119,7 +119,7 @@ codescan/   代码漏洞发现（D 线）与 semgrep 规则库
 bench/      评测台：合成题、真实 CVE 集（real/）、CIC-IDS2018 基准、微调管道（finetune/）
 examples/   可扫示例：漏洞版与修复版成对
 scripts/    离线包、探针、目录扫描、告警研判 CLI
-tests/      单测（当前 598 项，默认 discover 全跑）
+tests/      单测（当前 605 项，默认 discover 全跑）
 docs/       新蓝图、里程碑、技术调研；legacy/ 是旧项目历史，不代表本项目现状
 ```
 

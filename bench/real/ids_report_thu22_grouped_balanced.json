@@ -1,0 +1,318 @@
+{
+  "generated_at": "2026-12-06T00:40:21-0700",
+  "environment": {
+    "python": "3.12.3",
+    "numpy": "1.26.4",
+    "sklearn": "1.9.1",
+    "machine": "x86_64"
+  },
+  "data": {
+    "files": [
+      {
+        "path": "bench/real/.cache/cic-ids2018/Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv",
+        "name": "Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "da33c927018274f9d49b145baa00e4ce0526c25b3b890b34c489e247b5e24544",
+        "rows": 1048575,
+        "header_rows_skipped": 0,
+        "malformed_rows": 0,
+        "nan_cells": 11220
+      }
+    ],
+    "stats": {
+      "files": [
+        {
+          "path": "bench/real/.cache/cic-ids2018/Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv",
+          "rows": 1048575,
+          "header_rows_skipped": 0,
+          "malformed_rows": 0,
+          "nan_cells": 11220
+        }
+      ],
+      "rows_read": 1048575,
+      "header_rows_skipped": 0,
+      "malformed_rows": 0,
+      "nan_cells": 11220,
+      "rows_with_nan": 5610,
+      "unparsed_timestamps": 0,
+      "labels": {
+        "Benign": 1048213,
+        "Brute Force -Web": 249,
+        "Brute Force -XSS": 79,
+        "SQL Injection": 34
+      },
+      "label_classes": [
+        "Benign",
+        "Brute Force -Web",
+        "Brute Force -XSS",
+        "SQL Injection"
+      ]
+    },
+    "load_s": 32.50000127998646
+  },
+  "split": {
+    "protocol": "grouped 0.80/0.20 (window=10min, seed=42)",
+    "train_rows": 827552,
+    "test_rows": 221023,
+    "train_attack": 279,
+    "test_attack": 83,
+    "train_time": "1970-01-10T03:04:26 .. 2018-02-22T12:59:59",
+    "test_time": "2018-02-22T01:00:00 .. 2018-02-22T12:49:59",
+    "boundary": {
+      "train_min": "1970-01-10T03:04:26",
+      "train_max": "2018-02-22T12:59:59",
+      "test_min": "2018-02-22T01:00:00",
+      "test_max": "2018-02-22T12:49:59"
+    },
+    "grouping": {
+      "window_minutes": 10,
+      "seed": 42,
+      "train_rows": 827552,
+      "test_rows": 221023,
+      "per_class": {
+        "0": {
+          "groups": 64,
+          "train_groups": 53,
+          "test_groups": 11,
+          "train_rows": 827273,
+          "test_rows": 220940
+        },
+        "1": {
+          "groups": 14,
+          "train_groups": 11,
+          "test_groups": 3,
+          "train_rows": 279,
+          "test_rows": 83
+        }
+      }
+    }
+  },
+  "model": {
+    "class": "sklearn.ensemble.HistGradientBoostingClassifier",
+    "max_iter": 200,
+    "learning_rate": 0.1,
+    "random_state": 42,
+    "early_stopping": false,
+    "class_weight": "balanced",
+    "threshold": 0.5
+  },
+  "metrics_test": {
+    "accuracy": 0.999981902335956,
+    "precision": 0.9876543209876543,
+    "recall": 0.963855421686747,
+    "f1": 0.975609756097561,
+    "false_positive_rate": 4.526115687516973e-06,
+    "confusion": {
+      "tp": 80,
+      "tn": 220939,
+      "fp": 1,
+      "fn": 3
+    },
+    "support": {
+      "attack": 83,
+      "benign": 220940
+    }
+  },
+  "data_scope": "Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-02-22 .. 2018-02-22；test attack classes=Brute Force -Web, Brute Force -XSS, SQL Injection（无缺失）；grouped 0.80/0.20",
+  "coverage": {
+    "class_names": [
+      "Benign",
+      "Brute Force -Web",
+      "Brute Force -XSS",
+      "SQL Injection"
+    ],
+    "dataset_class_counts": {
+      "Benign": 1048213,
+      "Brute Force -Web": 249,
+      "Brute Force -XSS": 79,
+      "SQL Injection": 34
+    },
+    "train_class_counts": {
+      "Benign": 827273,
+      "Brute Force -Web": 210,
+      "Brute Force -XSS": 57,
+      "SQL Injection": 12
+    },
+    "test_class_counts": {
+      "Benign": 220940,
+      "Brute Force -Web": 39,
+      "Brute Force -XSS": 22,
+      "SQL Injection": 22
+    },
+    "test_rows": 221023,
+    "test_attack": 83,
+    "test_benign": 220940,
+    "present_attack_classes": [
+      "Brute Force -Web",
+      "Brute Force -XSS",
+      "SQL Injection"
+    ],
+    "absent_attack_classes": [],
+    "test_dates": [
+      "2018-02-22"
+    ],
+    "test_date_range": "2018-02-22 .. 2018-02-22",
+    "test_nat_rows": 0
+  },
+  "timing": {
+    "fit_s": 13.183922127995174,
+    "predict_all_test_s": 0.7178766779834405,
+    "single_row": {
+      "n": 2000,
+      "p50_ms": 4.284157010260969,
+      "p95_ms": 4.70918494684156,
+      "max_ms": 9.444521012483165
+    },
+    "latency_method": "warm-path single-row predict_proba; sample_count=2000; sample_seed=7; includes predict_proba call, excludes preprocessing/model load"
+  },
+  "reproducibility": {
+    "data_files": [
+      {
+        "name": "Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "da33c927018274f9d49b145baa00e4ce0526c25b3b890b34c489e247b5e24544",
+        "rows": 1048575
+      }
+    ],
+    "split": "grouped 0.80/0.20 (window=10min, seed=42)",
+    "split_boundary": {
+      "train_max": "2018-02-22T12:59:59",
+      "test_min": "2018-02-22T01:00:00"
+    },
+    "split_seed": 42,
+    "split_grouping": {
+      "window_minutes": 10,
+      "seed": 42,
+      "train_rows": 827552,
+      "test_rows": 221023,
+      "per_class": {
+        "0": {
+          "groups": 64,
+          "train_groups": 53,
+          "test_groups": 11,
+          "train_rows": 827273,
+          "test_rows": 220940
+        },
+        "1": {
+          "groups": 14,
+          "train_groups": 11,
+          "test_groups": 3,
+          "train_rows": 279,
+          "test_rows": 83
+        }
+      }
+    },
+    "model_random_state": 42,
+    "model_parameters": {
+      "max_iter": 200,
+      "learning_rate": 0.1,
+      "early_stopping": false,
+      "class_weight": "balanced"
+    },
+    "threshold": 0.5,
+    "threshold_scan": {
+      "enabled": false,
+      "step": 0.05,
+      "class_weights": []
+    },
+    "scan_fit_seconds_by_weight": {},
+    "latency": {
+      "sample_count": 2000,
+      "sample_seed": 7,
+      "method": "warm-path single-row predict_proba; excludes preprocessing and model load"
+    },
+    "test_coverage": {
+      "test_dates": [
+        "2018-02-22"
+      ],
+      "test_date_range": "2018-02-22 .. 2018-02-22",
+      "present_attack_classes": [
+        "Brute Force -Web",
+        "Brute Force -XSS",
+        "SQL Injection"
+      ],
+      "absent_attack_classes": [],
+      "train_class_counts": {
+        "Benign": 827273,
+        "Brute Force -Web": 210,
+        "Brute Force -XSS": 57,
+        "SQL Injection": 12
+      },
+      "test_class_counts": {
+        "Benign": 220940,
+        "Brute Force -Web": 39,
+        "Brute Force -XSS": 22,
+        "SQL Injection": 22
+      }
+    }
+  },
+  "threshold_scan": [],
+  "per_attack_class_metrics": [
+    {
+      "attack_class": "Brute Force -Web",
+      "support": 39,
+      "tp": 36,
+      "fn": 3,
+      "false_positives_benign": 1,
+      "true_negatives_benign": 220939,
+      "recall": 0.9230769230769231,
+      "precision": 0.972972972972973,
+      "false_positive_rate": 4.526115687516973e-06,
+      "absent_in_test": false,
+      "class_weight": "balanced",
+      "threshold": 0.5,
+      "data_scope": "attack class=Brute Force -Web；test support=39；test benign=220940；class_weight=balanced；threshold=0.50",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 attack class=Brute Force -Web；test support=39；test benign=220940；class_weight=balanced；threshold=0.50 下取得 recall=0.9231 / FPR=0.0000；不代表其他日期或其他攻击类型下的表现。"
+    },
+    {
+      "attack_class": "Brute Force -XSS",
+      "support": 22,
+      "tp": 22,
+      "fn": 0,
+      "false_positives_benign": 1,
+      "true_negatives_benign": 220939,
+      "recall": 1.0,
+      "precision": 0.9565217391304348,
+      "false_positive_rate": 4.526115687516973e-06,
+      "absent_in_test": false,
+      "class_weight": "balanced",
+      "threshold": 0.5,
+      "data_scope": "attack class=Brute Force -XSS；test support=22；test benign=220940；class_weight=balanced；threshold=0.50",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 attack class=Brute Force -XSS；test support=22；test benign=220940；class_weight=balanced；threshold=0.50 下取得 recall=1.0000 / FPR=0.0000；不代表其他日期或其他攻击类型下的表现。"
+    },
+    {
+      "attack_class": "SQL Injection",
+      "support": 22,
+      "tp": 22,
+      "fn": 0,
+      "false_positives_benign": 1,
+      "true_negatives_benign": 220939,
+      "recall": 1.0,
+      "precision": 0.9565217391304348,
+      "false_positive_rate": 4.526115687516973e-06,
+      "absent_in_test": false,
+      "class_weight": "balanced",
+      "threshold": 0.5,
+      "data_scope": "attack class=SQL Injection；test support=22；test benign=220940；class_weight=balanced；threshold=0.50",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 attack class=SQL Injection；test support=22；test benign=220940；class_weight=balanced；threshold=0.50 下取得 recall=1.0000 / FPR=0.0000；不代表其他日期或其他攻击类型下的表现。"
+    }
+  ],
+  "leakage_probe": {
+    "attack_rows": 362,
+    "unique_attack_vectors": 338,
+    "test_attack": 83,
+    "exact_twin_in_train": 7
+  },
+  "date_group_scan": [],
+  "grouped_metric_ranges": {},
+  "evidence_level": "E3-",
+  "evidence_definition": "E3-：使用真实 CIC-IDS2018 样本，但标签未经逐条人工复核，日期/攻击类型/切分覆盖有限；不能外推至生产、院内流量或未覆盖攻击类型，也不能单独作为部署/A4 通过证据。",
+  "caveats": [
+    "按（类别×时间窗）分组切分：同组整组不跨两侧，但组在类内随机分配，切分不再保持时序先后；只检验跨 campaign 可分性，不代表未来预测能力",
+    "1 个数据文件；数据集含攻击类：Brute Force -Web, Brute Force -XSS, SQL Injection；测试集实际覆盖攻击类：Brute Force -Web, Brute Force -XSS, SQL Injection；不能外推未覆盖日期或攻击类型",
+    "标签沿用数据集原始标注，未逐条人工复核",
+    "只评研判层数值 flow 特征；不代表文本检测层或生产效果",
+    "测试集 83 条攻击中有 7 条与训练集逐字节相同；精确重复已计入指标，近重复未探明"
+  ]
+}

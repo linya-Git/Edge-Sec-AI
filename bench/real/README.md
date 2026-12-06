@@ -144,7 +144,7 @@ SQL 也符合当前口径。高质量集的标准是：每条候选至少有 **�
 | 文件 | 说明 |
 | --- | --- |
 | `cic_data.py` | 流式清洗与切分（temporal / stratified）；Infinity→NaN 并计数，不静默丢 |
-| `cic_eval.py` | GBDT 评测：阈值扫描（同模型不重训）、按日分组、按攻击类拆分、延迟 |
+| `cic_eval.py` | GBDT 评测：阈值扫描（同模型不重训）、按日分组、按攻击类拆分、按组切分、泄漏探针、延迟 |
 | `cic_llm_eval.py` | 零样本 LLM 对照腿（Qwen2.5-Coder-0.5B，约束式二分类打分） |
 | `cic_eval_config.json` | 固定复现字段：切分、seed、模型参数、阈值网格、漂移复查提案 |
 | `ids_report*.md/.json` | 各日基线与 balanced 变体 |
@@ -162,6 +162,10 @@ python3 -m bench.real.cic_eval --scan-thresholds --scan-both-weights --by-attack
 # 稀有类用分层切分（结果只能当乐观上界）
 python3 -m bench.real.cic_eval --csv <日文件> --split stratified --by-attack-class \
   --class-weight balanced --out-json bench/real/out.json --out-md bench/real/out.md
+
+# 按（类别×10 分钟）组隔离切分：多类可同时进测试，但不再保持时序
+python3 -m bench.real.cic_eval --csv <日文件> --split grouped --group-window 10 \
+  --by-attack-class --out-json bench/real/out.json --out-md bench/real/out.md
 ```
 
 口径（强制，违反就不要采信数字）：
@@ -172,6 +176,7 @@ python3 -m bench.real.cic_eval --csv <日文件> --split stratified --by-attack-
 - balanced 召回不能脱离对应 FPR 单独引用（首日 0.645 对应 FPR 0.228）。
 
 现状：同一测试集、同 FPR 口径下 GBDT 明显强于零样本 LLM（LLM AUC 仅 0.616）；
-**temporal 口径下多攻击类型验证仍未成立**——四个日文件的攻击类都是时间聚集的，naive 80/20
-总是把整类推进训练侧；stratified 能让多类同测，但 DoS/暴力破解/Web 都饱和到 ~1.0 且有精确
-重复，只能当乐观上界。下一步按 campaign/时段分组切分。
+temporal 口径下四个日文件都无法让多类同时进测试（攻击类时间聚集）。新增 grouped（类别×
+10 分钟组隔离）后多类可同测：Thu-15 两类 DoS 仍 1.0 饱和（组隔离后不变，说明不是随机切分的
+近重复），Thu-22 三类同测且 balanced 下 Web 0.923 / XSS 1.0 / SQLi 1.0（每类仅 20~40 正例）。
+**多类评测可做，但仍不能给 A4 提供区分力**；有信息的点还是 Infilteration（temporal 0.478）。

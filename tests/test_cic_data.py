@@ -4,7 +4,12 @@ import unittest
 
 import numpy as np
 
-from bench.real.cic_data import build_dataset, stratified_split, temporal_split
+from bench.real.cic_data import (
+    build_dataset,
+    grouped_split,
+    stratified_split,
+    temporal_split,
+)
 
 HEADER = "Dst Port,Protocol,Timestamp,Flow Duration,Flow Byts/s,Label"
 
@@ -176,6 +181,65 @@ class StratifiedSplitTest(unittest.TestCase):
     def test_rejects_bad_fraction(self):
         with self.assertRaises(ValueError):
             stratified_split(self._y(), 0.0)
+
+
+class GroupedSplitTest(unittest.TestCase):
+    """按（类别×时间窗）分组切分：组不跨两侧，每类都要能进测试集。"""
+
+    def setUp(self):
+        # 5 分钟窗口：benign 两组（10:00、10:05），attack 三组（10:00、10:10、10:20）
+        self.ts = np.array([
+            "2018-02-15T10:00:00", "2018-02-15T10:00:30",
+            "2018-02-15T10:05:00", "2018-02-15T10:05:30",
+            "2018-02-15T10:00:00", "2018-02-15T10:00:30",
+            "2018-02-15T10:10:00", "2018-02-15T10:10:30",
+            "2018-02-15T10:20:00",
+        ], dtype="datetime64[s]")
+        self.y = np.array([0, 0, 0, 0, 1, 1, 1, 1, 1], dtype=np.int8)
+
+    def _group_keys(self):
+        seconds = self.ts.astype("datetime64[s]").astype(np.int64)
+        return list(zip(self.y.tolist(), (seconds // 300).tolist()))
+
+    def test_no_group_crosses_train_and_test(self):
+        train, test, info = grouped_split(self.ts, self.y, 0.5, window_minutes=5)
+        self.assertEqual(len(set(train.tolist()) & set(test.tolist())), 0)
+        self.assertEqual(sorted(train.tolist() + test.tolist()), list(range(len(self.y))))
+        keys = self._group_keys()
+        train_keys = {keys[i] for i in train}
+        test_keys = {keys[i] for i in test}
+        self.assertEqual(train_keys & test_keys, set())
+        self.assertEqual(info["window_minutes"], 5)
+
+    def test_each_class_reaches_test(self):
+        train, test, info = grouped_split(self.ts, self.y, 0.5, window_minutes=5)
+        self.assertTrue((self.y[test] == 0).any())
+        self.assertTrue((self.y[test] == 1).any())
+        self.assertEqual(info["per_class"][1]["test_groups"], 2)
+        self.assertEqual(info["per_class"][0]["test_groups"], 1)
+
+    def test_same_seed_is_deterministic(self):
+        first = grouped_split(self.ts, self.y, 0.5, window_minutes=5, seed=7)
+        second = grouped_split(self.ts, self.y, 0.5, window_minutes=5, seed=7)
+        self.assertEqual(sorted(first[0].tolist()), sorted(second[0].tolist()))
+        self.assertEqual(sorted(first[1].tolist()), sorted(second[1].tolist()))
+
+    def test_nat_rows_stay_in_train(self):
+        ts = np.array(["NaT", "2018-02-15T10:00:00", "2018-02-15T10:10:00"],
+                      dtype="datetime64[s]")
+        y = np.array([1, 1, 1], dtype=np.int8)
+        train, test, _ = grouped_split(ts, y, 0.5, window_minutes=5)
+        self.assertIn(0, train.tolist())
+        self.assertNotIn(0, test.tolist())
+
+    def test_rejects_bad_arguments(self):
+        for frac in (0, 1, -0.1):
+            with self.subTest(frac=frac), self.assertRaises(ValueError):
+                grouped_split(self.ts, self.y, frac)
+        with self.assertRaises(ValueError):
+            grouped_split(self.ts, self.y, 0.5, window_minutes=0)
+        with self.assertRaises(ValueError):
+            grouped_split(self.ts, self.y[:-1], 0.5)
 
 
 if __name__ == "__main__":

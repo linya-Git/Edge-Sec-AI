@@ -18,6 +18,7 @@ try:
     from bench.real.cic_data import (
         BENIGN_LABEL,
         build_dataset,
+        grouped_split,
         stratified_split,
         temporal_split,
     )
@@ -26,6 +27,7 @@ except ImportError:  # 直接跑脚本时
     from bench.real.cic_data import (
         BENIGN_LABEL,
         build_dataset,
+        grouped_split,
         stratified_split,
         temporal_split,
     )
@@ -48,10 +50,13 @@ def parse_args(argv=None):
     p.add_argument("--csv", action="append", help="可多次给；默认取缓存里的首个日文件")
     p.add_argument("--train-frac", type=float, default=0.8)
     p.add_argument(
-        "--split", choices=["temporal", "stratified"], default="temporal",
-        help="temporal=按时间切；stratified=按类别分层随机，可能有近重复泄漏",
+        "--split", choices=["temporal", "stratified", "grouped"], default="temporal",
+        help="temporal=按时间切；stratified=按类别分层随机（有近重复泄漏）；"
+             "grouped=按（类别×时间窗）分组后组级分层",
     )
-    p.add_argument("--seed", type=int, default=42, help="stratified 切分随机种子")
+    p.add_argument("--seed", type=int, default=42, help="stratified/grouped 切分随机种子")
+    p.add_argument("--group-window", type=int, default=10,
+                   help="grouped 切分的时间窗（分钟），同窗同类的行整组进出")
     p.add_argument("--max-iter", type=int, default=200)
     p.add_argument("--class-weight", choices=["none", "balanced"], default="none")
     p.add_argument("--threshold", type=float, default=0.5)
@@ -305,6 +310,31 @@ def per_attack_class_metrics(label_ids, class_names, y_true, y_pred, *, class_we
     return rows
 
 
+def leakage_probe(X, y, train_idx, test_idx):
+    """测试集攻击行中有多少条与训练集攻击行逐字节完全相同（精确重复）。
+
+    只探精确重复：改一列或轻微抖动的近重复探不到，因此它只能证伪"全是重复"，
+    不能证明"没有泄漏"。
+    """
+    X = np.asarray(X)
+    y = np.asarray(y)
+    attack = y == 1
+    train_attack = np.asarray(train_idx)[attack[np.asarray(train_idx)]]
+    test_attack = np.asarray(test_idx)[attack[np.asarray(test_idx)]]
+    result = {
+        "attack_rows": int(attack.sum()),
+        "unique_attack_vectors": int(len(np.unique(X[attack], axis=0))) if attack.any() else 0,
+        "test_attack": int(len(test_attack)),
+        "exact_twin_in_train": 0,
+    }
+    if len(train_attack) and len(test_attack):
+        train_set = {X[i].tobytes() for i in train_attack}
+        result["exact_twin_in_train"] = sum(
+            1 for i in test_attack if X[i].tobytes() in train_set
+        )
+    return result
+
+
 def sha256_file(path):
     digest = hashlib.sha256()
     with open(path, "rb") as f:
@@ -392,8 +422,14 @@ def main(argv=None):
         print("没有读到数据", file=sys.stderr)
         return 2
 
+    group_info = None
     if args.split == "stratified":
         train_idx, test_idx = stratified_split(y, args.train_frac, seed=args.seed)
+    elif args.split == "grouped":
+        train_idx, test_idx, group_info = grouped_split(
+            ts, y, args.train_frac,
+            window_minutes=args.group_window, seed=args.seed,
+        )
     else:
         train_idx, test_idx = temporal_split(ts, args.train_frac)
     X_train, y_train = X[train_idx], y[train_idx]
@@ -481,6 +517,8 @@ def main(argv=None):
             ))
 
     data_files = _file_metadata(csv_paths, stats)
+    probe = (leakage_probe(X, y, train_idx, test_idx)
+             if args.split != "temporal" else None)
     train_time_min = str(ts[train_idx].min()) if len(train_idx) else None
     train_time_max = str(ts[train_idx].max()) if len(train_idx) else None
     test_time_min = str(ts[test_idx].min()) if len(test_idx) else None
@@ -488,6 +526,9 @@ def main(argv=None):
     split_protocol = (
         f"stratified {args.train_frac:.2f}/{1 - args.train_frac:.2f} (seed={args.seed})"
         if args.split == "stratified"
+        else f"grouped {args.train_frac:.2f}/{1 - args.train_frac:.2f} "
+             f"(window={args.group_window}min, seed={args.seed})"
+        if args.split == "grouped"
         else f"temporal {args.train_frac:.2f}/{1 - args.train_frac:.2f}"
     )
     report = {
@@ -509,6 +550,7 @@ def main(argv=None):
             "test_time": f"{test_time_min} .. {test_time_max}",
             "boundary": {"train_min": train_time_min, "train_max": train_time_max,
                          "test_min": test_time_min, "test_max": test_time_max},
+            "grouping": group_info,
         },
         "model": {
             "class": "sklearn.ensemble.HistGradientBoostingClassifier",
@@ -536,7 +578,8 @@ def main(argv=None):
                            for f in data_files],
             "split": split_protocol,
             "split_boundary": {"train_max": train_time_max, "test_min": test_time_min},
-            "split_seed": args.seed if args.split == "stratified" else None,
+            "split_seed": args.seed if args.split != "temporal" else None,
+            "split_grouping": group_info,
             "model_random_state": MODEL_RANDOM_STATE,
             "model_parameters": {
                 "max_iter": args.max_iter,
@@ -564,6 +607,7 @@ def main(argv=None):
         },
         "threshold_scan": scan_rows,
         "per_attack_class_metrics": per_class_rows,
+        "leakage_probe": probe,
         "date_group_scan": date_group_scan,
         "grouped_metric_ranges": grouped_ranges,
         "evidence_level": EVIDENCE_LEVEL,
@@ -581,10 +625,17 @@ def main(argv=None):
             f"数据集中有、但测试集缺失的攻击类：{', '.join(absent)}；"
             "这些类的 recall 未在本报告中检验，整体 recall 不能当作它们的效果"
         )
-    if test_time_min and train_time_max and test_time_min < train_time_max:
+    if args.split == "temporal" and test_time_min and train_time_max and test_time_min < train_time_max:
         caveats.append("训练/测试时间范围重叠；该结果存在时序泄漏，不能作为有效 temporal 评测")
     if args.split == "stratified":
         caveats.insert(0, "分层随机切分可能让 campaign 近重复样本跨训练/测试；指标可能偏乐观，不代表真实时序泛化")
+    if args.split == "grouped":
+        caveats.insert(0, "按（类别×时间窗）分组切分：同组整组不跨两侧，但组在类内随机分配，切分不再保持时序先后；只检验跨 campaign 可分性，不代表未来预测能力")
+    if probe and probe["exact_twin_in_train"]:
+        caveats.append(
+            f"测试集 {probe['test_attack']} 条攻击中有 {probe['exact_twin_in_train']} 条与训练集逐字节相同；"
+            "精确重复已计入指标，近重复未探明"
+        )
     if not headline_metrics["support"]["attack"]:
         caveats.insert(0, "测试集 attack=0，recall 不可计算；不应把 N/A 或占位值解释为模型漏报率")
     report["caveats"] = caveats
@@ -715,6 +766,20 @@ def render_md(r):
             "",
             "",
         ])
+    probe_md = ""
+    probe = r.get("leakage_probe")
+    if probe:
+        probe_md = "\n".join([
+            "## 泄漏探针（精确重复）",
+            "",
+            f"- 攻击行 {probe['attack_rows']}，唯一特征向量 {probe['unique_attack_vectors']}；"
+            f"测试攻击 {probe['test_attack']} 条，其中与训练集精确同形 "
+            f"{probe['exact_twin_in_train']} 条。",
+            "",
+            "> 只比较逐字节相同的行；改一列或轻微抖动的近重复探不到，不能据此断言没有泄漏。",
+            "",
+            "",
+        ])
     return f"""# CIC-IDS2018 研判层基线（GBDT 腿）
 
 > 自动生成于 {r['generated_at']}。证据级别：{r['evidence_level']}。
@@ -750,7 +815,7 @@ class_weight={r['model']['class_weight']}；headline threshold={r['model']['thre
 | ---: | ---: | ---: | ---: | ---: |
 | {metrics_row} |
 
-{scan_md}{date_group_md}{per_class_md}## 延迟（x86 开发机，不代表板端）
+{scan_md}{date_group_md}{per_class_md}{probe_md}## 延迟（x86 开发机，不代表板端）
 
 - 模型加载前已完成；单条热路径 `predict_proba`，含 sklearn 调用、不含 CSV 清洗/模型加载；抽样 seed={LATENCY_SEED}，n={lat['n']}。
 - P50 {_metric_text(lat['p50_ms'])} ms；P95 {_metric_text(lat['p95_ms'])} ms；max {_metric_text(lat['max_ms'])} ms。

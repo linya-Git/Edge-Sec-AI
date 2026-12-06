@@ -7,6 +7,7 @@ from bench.real.cic_eval import (
     coverage_summary,
     grouped_metric_ranges,
     grouped_metrics_by_date,
+    leakage_probe,
     metrics,
     per_attack_class_metrics,
     render_md,
@@ -210,6 +211,24 @@ class PerAttackClassTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             per_attack_class_metrics([0], ["Benign"], [0, 1], [0, 1],
                                      class_weight="none", threshold=0.5)
+
+
+class LeakageProbeTest(unittest.TestCase):
+    def test_counts_only_exact_byte_identical_rows(self):
+        X = np.array([[1, 2], [3, 4], [1, 2], [5, 6]], dtype=np.float32)
+        y = np.array([1, 1, 1, 0], dtype=np.int8)
+        probe = leakage_probe(X, y, train_idx=[0], test_idx=[1, 2])
+        self.assertEqual(probe["attack_rows"], 3)
+        self.assertEqual(probe["unique_attack_vectors"], 2)
+        self.assertEqual(probe["test_attack"], 2)
+        self.assertEqual(probe["exact_twin_in_train"], 1)
+
+    def test_no_train_attack_means_zero_twins(self):
+        X = np.array([[1, 2], [3, 4]], dtype=np.float32)
+        y = np.array([0, 1], dtype=np.int8)
+        probe = leakage_probe(X, y, train_idx=[0], test_idx=[1])
+        self.assertEqual(probe["test_attack"], 1)
+        self.assertEqual(probe["exact_twin_in_train"], 0)
 
 
 class DateGroupTest(unittest.TestCase):

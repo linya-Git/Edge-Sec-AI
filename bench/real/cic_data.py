@@ -174,3 +174,79 @@ def stratified_split(y, frac=0.8, seed=42):
     rng.shuffle(train)
     rng.shuffle(test)
     return train.astype(int), test.astype(int)
+
+
+def grouped_split(ts, y, frac=0.8, window_minutes=10, seed=42):
+    """按（类别 × 时间窗）分组、组级分层的切分。返回 (train_idx, test_idx, info)。
+
+    同一类别里落在同一时间窗（默认 10 分钟）的样本视为一个 campaign 组，整组只进训练
+    或只进测试。用途是同时解决两个问题：稀有/时间聚集的类在 temporal 切分下整类落进
+    训练侧；stratified 又会把同一次攻击的近重复流量拆到两侧。
+
+    代价（必须写进结论）：组在类内随机分配，切分**不再保持时序先后**，训练集可能包含
+    比测试集更晚的时段。它检验"跨 campaign 能否分开"，不是"未来能否预测"。NaT 时间戳
+    单独成组并固定进训练侧。
+
+    info 记录每类组数与两侧行数，调用方用它写真实覆盖，不静默丢类。
+    """
+    if not 0.0 < frac < 1.0:
+        raise ValueError("frac 必须在 (0,1)")
+    if window_minutes <= 0:
+        raise ValueError("window_minutes 必须为正")
+    ts = np.asarray(ts)
+    y = np.asarray(y)
+    if len(ts) != len(y):
+        raise ValueError("时间戳与标签长度必须一致")
+    seconds = ts.astype("datetime64[s]").astype(np.int64)
+    valid = ~np.isnat(ts)
+    window_s = int(window_minutes * 60)
+    nat_max = np.iinfo(np.int64).max
+    rng = np.random.default_rng(seed)
+    train_parts, test_parts = [], []
+    per_class = {}
+    for cls in np.unique(y):
+        idx = np.where(y == cls)[0]
+        keys = np.where(valid[idx], seconds[idx] // window_s, -1)
+        groups = {k: idx[keys == k] for k in np.unique(keys)}
+        ordered = sorted(
+            groups,
+            key=lambda k: (int(seconds[groups[k]].min()) if k >= 0 else nat_max, k),
+        )
+        # NaT 行固定进训练侧，避免脏时间戳被随机派到测试集
+        train_groups = [k for k in ordered if k == -1]
+        running = sum(len(groups[k]) for k in train_groups)
+        shuffled = [k for k in ordered if k != -1]
+        rng.shuffle(shuffled)
+        quota = int(round(len(idx) * frac))
+        test_groups = []
+        for key in shuffled:
+            if running + len(groups[key]) <= quota:
+                train_groups.append(key)
+                running += len(groups[key])
+            else:
+                test_groups.append(key)
+        if not test_groups and len(shuffled) > 1:
+            test_groups.append(train_groups.pop())
+        train = (np.concatenate([groups[k] for k in train_groups])
+                 if train_groups else np.empty(0, dtype=int))
+        test = (np.concatenate([groups[k] for k in test_groups])
+                if test_groups else np.empty(0, dtype=int))
+        train_parts.append(train)
+        test_parts.append(test)
+        per_class[int(cls)] = {
+            "groups": int(len(groups)),
+            "train_groups": int(len(train_groups)),
+            "test_groups": int(len(test_groups)),
+            "train_rows": int(len(train)),
+            "test_rows": int(len(test)),
+        }
+    train = np.concatenate(train_parts) if train_parts else np.empty(0, dtype=int)
+    test = np.concatenate(test_parts) if test_parts else np.empty(0, dtype=int)
+    info = {
+        "window_minutes": int(window_minutes),
+        "seed": int(seed),
+        "train_rows": int(len(train)),
+        "test_rows": int(len(test)),
+        "per_class": per_class,
+    }
+    return train.astype(int), test.astype(int), info
