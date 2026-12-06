@@ -4,6 +4,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import tempfile
 import unittest
 from dataclasses import dataclass
@@ -15,6 +16,17 @@ from codescan.scanner import rules_digest
 
 VULN = 'import os\n\n\ndef f(cmd):\n    os.system(cmd)\n'
 SAFE = 'import os\n\n\nos.system("ls")\n'
+
+
+@contextlib.contextmanager
+def _chdir(path):
+    """切目录并保证退出时还原。contextlib.chdir 是 3.11 才加的，CI 还跑 3.10。"""
+    old = os.getcwd()
+    os.chdir(path)
+    try:
+        yield
+    finally:
+        os.chdir(old)
 
 
 @dataclass(frozen=True)
@@ -244,7 +256,7 @@ class ScanDirTest(unittest.TestCase):
     def test_default_output_inside_scanned_tree_is_refused(self):
         stderr = io.StringIO()
         args = build_parser().parse_args([str(self.root)])
-        with contextlib.chdir(self.root), contextlib.redirect_stderr(stderr):
+        with _chdir(self.root), contextlib.redirect_stderr(stderr):
             code = run(args, scanner=FakeScanner(), judge=FakeJudge())
 
         self.assertEqual(code, 2)
