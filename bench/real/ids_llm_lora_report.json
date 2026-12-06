@@ -1,0 +1,178 @@
+{
+  "generated_at": "2026-12-06T05:18:59-0700",
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.6.0+cpu",
+    "transformers": "5.8.0",
+    "numpy": "1.26.4",
+    "machine": "x86_64",
+    "device": "cpu"
+  },
+  "model": {
+    "path": "/home/linya/.cache/huggingface/hub/models--Qwen--Qwen2.5-Coder-0.5B-Instruct/snapshots/ea3f2471cf1b1f0db85067f1ef93848e38e88c25",
+    "name": "Qwen2.5-Coder-0.5B-Instruct",
+    "dtype": "float32",
+    "method": "constrained binary scoring (single forward, ATTACK vs NORMAL token logits)",
+    "attack_token": {
+      "text": " ATTACK",
+      "id": 98450
+    },
+    "benign_token": {
+      "text": " NORMAL",
+      "id": 52431
+    },
+    "threshold": 0.5,
+    "tuning": "LoRA 微调（CIC-IDS2018 temporal 训练侧，见 adapter 的 train_meta.json）",
+    "adapter": "bench/real/.cache/cic-llm-adapter-thu01-short",
+    "feature_names": "short (f1..fN)"
+  },
+  "data": {
+    "files": [
+      "bench/real/.cache/cic-ids2018/Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv"
+    ],
+    "stats": {
+      "files": [
+        {
+          "path": "bench/real/.cache/cic-ids2018/Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+          "rows": 331100,
+          "header_rows_skipped": 25,
+          "malformed_rows": 0,
+          "nan_cells": 5838
+        }
+      ],
+      "rows_read": 331100,
+      "header_rows_skipped": 25,
+      "malformed_rows": 0,
+      "nan_cells": 5838,
+      "rows_with_nan": 2919,
+      "unparsed_timestamps": 0,
+      "labels": {
+        "Benign": 238037,
+        "Infilteration": 93063
+      },
+      "label_classes": [
+        "Benign",
+        "Infilteration"
+      ]
+    },
+    "load_s": 10.422244310379028
+  },
+  "split": {
+    "protocol": "temporal 0.80/0.20（与 GBDT 腿同一 test_idx）",
+    "test_rows": 66220,
+    "test_attack": 10758,
+    "test_benign": 55462
+  },
+  "sampling": {
+    "seed": 7,
+    "requested": {
+      "attack": 200,
+      "benign": 200
+    },
+    "available": {
+      "attack": 10758,
+      "benign": 55462
+    },
+    "scored": {
+      "total": 400,
+      "attack": 200,
+      "benign": 200
+    },
+    "note": "攻击/正常分类别抽样；recall 与 FPR 为类条件率，抽样比例不影响其期望，只影响方差"
+  },
+  "metrics_test_sample": {
+    "accuracy": 0.6725,
+    "precision": 0.7948717948717948,
+    "recall": 0.465,
+    "f1": 0.5867507886435331,
+    "false_positive_rate": 0.12,
+    "confusion": {
+      "tp": 93,
+      "tn": 176,
+      "fp": 24,
+      "fn": 107
+    },
+    "support": {
+      "attack": 200,
+      "benign": 200
+    }
+  },
+  "score_distribution": {
+    "p_attack_all": {
+      "n": 400,
+      "min": 0.34836405515670776,
+      "p25": 0.4174484387040138,
+      "p50": 0.4468836337327957,
+      "p75": 0.51889768242836,
+      "max": 0.6177738904953003,
+      "mean": 0.4676066881418228
+    },
+    "p_attack_attack": {
+      "n": 200,
+      "min": 0.349934846162796,
+      "p25": 0.429192416369915,
+      "p50": 0.4660561829805374,
+      "p75": 0.5944866240024567,
+      "max": 0.6177738904953003,
+      "mean": 0.49685438826680184
+    },
+    "p_attack_benign": {
+      "n": 200,
+      "min": 0.34836405515670776,
+      "p25": 0.3965669944882393,
+      "p50": 0.43873727321624756,
+      "p75": 0.46381043642759323,
+      "max": 0.5616074204444885,
+      "mean": 0.4383589880168438
+    },
+    "pred_positive_rate": 0.2925
+  },
+  "discrimination": {
+    "auc": 0.689625,
+    "recall_at_fpr": {
+      "fpr<=0.034": 0.385,
+      "fpr<=0.050": 0.405,
+      "fpr<=0.100": 0.455,
+      "fpr<=0.200": 0.485
+    }
+  },
+  "timing": {
+    "model_load_s": 2.1375229358673096,
+    "infer_all_s": 721.5294814109802,
+    "per_sample_ms": {
+      "n": 400,
+      "p50": 1403.3118404995548,
+      "p95": 2224.180080801033,
+      "max": 19074.526239999614,
+      "mean": 1803.538116629984
+    },
+    "prompt_tokens": {
+      "min": 524,
+      "p50": 588.0,
+      "max": 772
+    }
+  },
+  "gbdt_reference": {
+    "default": {
+      "recall": 0.4781,
+      "fpr": 0.0342,
+      "source": "bench/real/ids_report.json"
+    },
+    "balanced": {
+      "recall": 0.6449,
+      "fpr": 0.2277,
+      "source": "bench/real/ids_report_balanced.json"
+    },
+    "note": "GBDT 监督训练于 train 划分，在完整测试集上评测；LLM 为测试集抽样、零样本"
+  },
+  "caveats": [
+    "LLM 为 LoRA 微调，训练只用了 CIC temporal 训练侧的平衡抽样子集（规模见 adapter train_meta.json），不是全量训练；属有限算力微调，未验证更大预算",
+    "特征名用 f1..fN，数值与顺序不变；零样本对照腿须用 --short-names 同格式重跑，否则两条 LLM 腿的 prompt 不同",
+    "单个日文件、单一攻击类（Infilteration），不能外推全数据集",
+    "测试集抽样评测，样本量有限，指标有抽样方差；recall/FPR 为类条件率",
+    "LLM prompt 里数值特征未归一化、未做特征工程；0.5B 代码模型零样本数值推理能力有限，属预期",
+    "x86 CPU float32 前向，延迟不代表 RK3588 NPU；本评测不评板端性能",
+    "只评研判层（数值 flow 特征 → attack/benign），不喂检测层"
+  ],
+  "evidence_level": "E3-（真实数据，单日单类，测试集抽样，LLM 零样本）"
+}

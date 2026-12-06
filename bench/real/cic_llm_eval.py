@@ -63,6 +63,12 @@ def parse_args(argv=None):
     p.add_argument("--attack-samples", type=int, default=300, help="测试集中抽多少条攻击样本")
     p.add_argument("--benign-samples", type=int, default=300, help="测试集中抽多少条正常样本")
     p.add_argument("--model", default=DEFAULT_MODEL)
+    p.add_argument("--adapter", default=None, help="LoRA adapter 目录；给了就合并后评测")
+    p.add_argument(
+        "--short-names",
+        action="store_true",
+        help="特征名用 f1..fN（数值不变，token 约减半；微调腿与零样本腿须同格式）",
+    )
     p.add_argument("--seed", type=int, default=7)
     p.add_argument("--threshold", type=float, default=0.5)
     p.add_argument("--out-json", default="bench/real/ids_llm_report.json")
@@ -76,6 +82,11 @@ def read_feature_names(csv_path):
         header = next(csv.reader(f))
     drop = {"Timestamp", "Label"}
     return [name for name in header if name not in drop]
+
+
+def short_feature_names(names):
+    """f1..fN：只换展示名，不改顺序与数值，便于 CPU 微调把 token 压到一半。"""
+    return [f"f{i + 1}" for i in range(len(names))]
 
 
 def _fmt(value):
@@ -204,6 +215,8 @@ def main(argv=None):
         print("没有读到数据", file=sys.stderr)
         return 2
     names = read_feature_names(csv_paths[0])
+    if args.short_names:
+        names = short_feature_names(names)
     if len(names) != X.shape[1]:
         raise SystemExit(f"特征名 {len(names)} 与数据维度 {X.shape[1]} 不一致")
 
@@ -217,6 +230,11 @@ def main(argv=None):
     t1 = time.time()
     tokenizer = AutoTokenizer.from_pretrained(args.model)
     model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.float32)
+    if args.adapter:
+        from peft import PeftModel
+
+        model = PeftModel.from_pretrained(model, args.adapter)
+        model = model.merge_and_unload()
     model.eval()
     model_load_s = time.time() - t1
     attack_id, benign_id = label_token_ids(tokenizer)
@@ -278,7 +296,13 @@ def main(argv=None):
             "attack_token": {"text": ATTACK_LABEL, "id": attack_id},
             "benign_token": {"text": BENIGN_LABEL, "id": benign_id},
             "threshold": args.threshold,
-            "tuning": "zero-shot, 未微调",
+            "tuning": (
+                "LoRA 微调（CIC-IDS2018 temporal 训练侧，见 adapter 的 train_meta.json）"
+                if args.adapter
+                else "zero-shot, 未微调"
+            ),
+            "adapter": args.adapter,
+            "feature_names": "short (f1..fN)" if args.short_names else "full",
         },
         "data": {"files": csv_paths, "stats": stats, "load_s": load_s},
         "split": {
@@ -319,7 +343,19 @@ def main(argv=None):
             "note": "GBDT 监督训练于 train 划分，在完整测试集上评测；LLM 为测试集抽样、零样本",
         },
         "caveats": [
-            "LLM 为零样本、未微调；GBDT 为监督训练。不是同等训练投入下的对照，只回答「现成 LLM 值不值得押」",
+            (
+                "LLM 为 LoRA 微调，训练只用了 CIC temporal 训练侧的平衡抽样子集（规模见 adapter "
+                "train_meta.json），不是全量训练；属有限算力微调，未验证更大预算"
+                if args.adapter
+                else "LLM 为零样本、未微调；GBDT 为监督训练。不是同等训练投入下的对照，"
+                "只回答「现成 LLM 值不值得押」"
+            ),
+            (
+                "特征名用 f1..fN，数值与顺序不变；零样本对照腿须用 --short-names 同格式重跑，"
+                "否则两条 LLM 腿的 prompt 不同"
+                if args.short_names
+                else "特征名用完整列名，prompt 较长（约 700+ token）"
+            ),
             "单个日文件、单一攻击类（Infilteration），不能外推全数据集",
             "测试集抽样评测，样本量有限，指标有抽样方差；recall/FPR 为类条件率",
             "LLM prompt 里数值特征未归一化、未做特征工程；0.5B 代码模型零样本数值推理能力有限，属预期",
@@ -386,10 +422,10 @@ def render_md(r):
 | --- | --- | --- |
 | GBDT 默认工作点 | {g['default']['recall']:.4f} | {g['default']['fpr']:.4f} |
 | GBDT balanced 工作点 | {g['balanced']['recall']:.4f} | {g['balanced']['fpr']:.4f} |
-| **LLM 零样本（阈值 0.5）** | **{m['recall']:.4f}** | **{m['false_positive_rate']:.4f}** |
+| **{r['model']['tuning']}（阈值 {r['model']['threshold']}）** | **{m['recall']:.4f}** | **{m['false_positive_rate']:.4f}** |
 
-> 阈值 0.5 下 LLM 把全部样本判为 ATTACK（recall=1 但 FPR=1），是**退化分类器**；
-> 这条 recall 不能直接和 GBDT 比，A4 必须看**同 FPR 下**的 recall，见下。
+> 阈值 0.5 下的召回若伴随高 FPR，说明该工作点退化；A4 必须看**同 FPR 下**的
+> recall（见下方的阈值扫描），不能拿单点 recall 直接比。
 
 排序能力：LLM 的 P(attack) 对 attack/benign 的 ROC **AUC = {auc:.4f}**（0.5=无区分度）。
 在给定 FPR 上限下的最佳 recall（阈值扫描，同口径对照 GBDT 工作点）：

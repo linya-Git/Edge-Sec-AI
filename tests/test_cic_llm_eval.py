@@ -14,6 +14,7 @@ from bench.real.cic_llm_eval import (
     recall_at_fpr,
     sample_indices,
     serialize_row,
+    short_feature_names,
 )
 
 
@@ -45,6 +46,11 @@ class ReadFeatureNamesTest(unittest.TestCase):
             )
         finally:
             os.unlink(path)
+
+    def test_short_names_keep_order_and_count(self):
+        names = ["Dst Port", "Protocol", "Flow Duration"]
+        self.assertEqual(short_feature_names(names), ["f1", "f2", "f3"])
+        self.assertEqual(len(short_feature_names(names)), len(names))
 
 
 class SampleIndicesTest(unittest.TestCase):
