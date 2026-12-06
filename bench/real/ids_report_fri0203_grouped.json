@@ -1,0 +1,264 @@
+{
+  "generated_at": "2026-12-06T01:36:40-0700",
+  "environment": {
+    "python": "3.12.3",
+    "numpy": "1.26.4",
+    "sklearn": "1.9.1",
+    "machine": "x86_64"
+  },
+  "data": {
+    "files": [
+      {
+        "path": "bench/real/.cache/cic-ids2018/Friday-02-03-2018_TrafficForML_CICFlowMeter.csv",
+        "name": "Friday-02-03-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "d96f38e7496aba83475031e6fb8c6fdf1abf6aa1b71325a917798f3c7de93de1",
+        "rows": 1048575,
+        "header_rows_skipped": 0,
+        "malformed_rows": 0,
+        "nan_cells": 8100
+      }
+    ],
+    "stats": {
+      "files": [
+        {
+          "path": "bench/real/.cache/cic-ids2018/Friday-02-03-2018_TrafficForML_CICFlowMeter.csv",
+          "rows": 1048575,
+          "header_rows_skipped": 0,
+          "malformed_rows": 0,
+          "nan_cells": 8100
+        }
+      ],
+      "rows_read": 1048575,
+      "header_rows_skipped": 0,
+      "malformed_rows": 0,
+      "nan_cells": 8100,
+      "rows_with_nan": 4050,
+      "unparsed_timestamps": 0,
+      "labels": {
+        "Benign": 762384,
+        "Bot": 286191
+      },
+      "label_classes": [
+        "Benign",
+        "Bot"
+      ]
+    },
+    "load_s": 180.7038808479847
+  },
+  "split": {
+    "protocol": "grouped 0.80/0.20 (window=10min, seed=42)",
+    "train_rows": 835985,
+    "test_rows": 212590,
+    "train_attack": 228287,
+    "test_attack": 57904,
+    "train_time": "2018-03-02T01:00:00 .. 2018-03-02T12:59:59",
+    "test_time": "2018-03-02T01:00:00 .. 2018-03-02T12:49:59",
+    "boundary": {
+      "train_min": "2018-03-02T01:00:00",
+      "train_max": "2018-03-02T12:59:59",
+      "test_min": "2018-03-02T01:00:00",
+      "test_max": "2018-03-02T12:49:59"
+    },
+    "grouping": {
+      "window_minutes": 10,
+      "seed": 42,
+      "train_rows": 835985,
+      "test_rows": 212590,
+      "per_class": {
+        "0": {
+          "groups": 54,
+          "train_groups": 42,
+          "test_groups": 12,
+          "train_rows": 607698,
+          "test_rows": 154686
+        },
+        "1": {
+          "groups": 35,
+          "train_groups": 27,
+          "test_groups": 8,
+          "train_rows": 228287,
+          "test_rows": 57904
+        }
+      }
+    }
+  },
+  "model": {
+    "class": "sklearn.ensemble.HistGradientBoostingClassifier",
+    "max_iter": 200,
+    "learning_rate": 0.1,
+    "random_state": 42,
+    "early_stopping": false,
+    "class_weight": "none",
+    "threshold": 0.5
+  },
+  "metrics_test": {
+    "accuracy": 0.9995625382191072,
+    "precision": 1.0,
+    "recall": 0.9983938933407018,
+    "f1": 0.9991963012573997,
+    "false_positive_rate": 0.0,
+    "confusion": {
+      "tp": 57811,
+      "tn": 154686,
+      "fp": 0,
+      "fn": 93
+    },
+    "support": {
+      "attack": 57904,
+      "benign": 154686
+    }
+  },
+  "data_scope": "Friday-02-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-02 .. 2018-03-02；test attack classes=Bot（无缺失）；grouped 0.80/0.20",
+  "coverage": {
+    "class_names": [
+      "Benign",
+      "Bot"
+    ],
+    "dataset_class_counts": {
+      "Benign": 762384,
+      "Bot": 286191
+    },
+    "train_class_counts": {
+      "Benign": 607698,
+      "Bot": 228287
+    },
+    "test_class_counts": {
+      "Benign": 154686,
+      "Bot": 57904
+    },
+    "test_rows": 212590,
+    "test_attack": 57904,
+    "test_benign": 154686,
+    "present_attack_classes": [
+      "Bot"
+    ],
+    "absent_attack_classes": [],
+    "test_dates": [
+      "2018-03-02"
+    ],
+    "test_date_range": "2018-03-02 .. 2018-03-02",
+    "test_nat_rows": 0
+  },
+  "timing": {
+    "fit_s": 12.526461950998055,
+    "predict_all_test_s": 0.8589727240032516,
+    "single_row": {
+      "n": 2000,
+      "p50_ms": 4.016594481072389,
+      "p95_ms": 5.156961301690899,
+      "max_ms": 14.846386009594426
+    },
+    "latency_method": "warm-path single-row predict_proba; sample_count=2000; sample_seed=7; includes predict_proba call, excludes preprocessing/model load"
+  },
+  "reproducibility": {
+    "data_files": [
+      {
+        "name": "Friday-02-03-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "d96f38e7496aba83475031e6fb8c6fdf1abf6aa1b71325a917798f3c7de93de1",
+        "rows": 1048575
+      }
+    ],
+    "split": "grouped 0.80/0.20 (window=10min, seed=42)",
+    "split_boundary": {
+      "train_max": "2018-03-02T12:59:59",
+      "test_min": "2018-03-02T01:00:00"
+    },
+    "split_seed": 42,
+    "split_grouping": {
+      "window_minutes": 10,
+      "seed": 42,
+      "train_rows": 835985,
+      "test_rows": 212590,
+      "per_class": {
+        "0": {
+          "groups": 54,
+          "train_groups": 42,
+          "test_groups": 12,
+          "train_rows": 607698,
+          "test_rows": 154686
+        },
+        "1": {
+          "groups": 35,
+          "train_groups": 27,
+          "test_groups": 8,
+          "train_rows": 228287,
+          "test_rows": 57904
+        }
+      }
+    },
+    "model_random_state": 42,
+    "model_parameters": {
+      "max_iter": 200,
+      "learning_rate": 0.1,
+      "early_stopping": false,
+      "class_weight": "none"
+    },
+    "threshold": 0.5,
+    "threshold_scan": {
+      "enabled": false,
+      "step": 0.05,
+      "class_weights": []
+    },
+    "scan_fit_seconds_by_weight": {},
+    "latency": {
+      "sample_count": 2000,
+      "sample_seed": 7,
+      "method": "warm-path single-row predict_proba; excludes preprocessing and model load"
+    },
+    "test_coverage": {
+      "test_dates": [
+        "2018-03-02"
+      ],
+      "test_date_range": "2018-03-02 .. 2018-03-02",
+      "present_attack_classes": [
+        "Bot"
+      ],
+      "absent_attack_classes": [],
+      "train_class_counts": {
+        "Benign": 607698,
+        "Bot": 228287
+      },
+      "test_class_counts": {
+        "Benign": 154686,
+        "Bot": 57904
+      }
+    }
+  },
+  "threshold_scan": [],
+  "per_attack_class_metrics": [
+    {
+      "attack_class": "Bot",
+      "support": 57904,
+      "tp": 57811,
+      "fn": 93,
+      "false_positives_benign": 0,
+      "true_negatives_benign": 154686,
+      "recall": 0.9983938933407018,
+      "precision": 1.0,
+      "false_positive_rate": 0.0,
+      "absent_in_test": false,
+      "class_weight": "none",
+      "threshold": 0.5,
+      "data_scope": "attack class=Bot；test support=57904；test benign=154686；class_weight=none；threshold=0.50",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 attack class=Bot；test support=57904；test benign=154686；class_weight=none；threshold=0.50 下取得 recall=0.9984 / FPR=0.0000；不代表其他日期或其他攻击类型下的表现。"
+    }
+  ],
+  "leakage_probe": {
+    "attack_rows": 286191,
+    "unique_attack_vectors": 144535,
+    "test_attack": 57904,
+    "exact_twin_in_train": 28808
+  },
+  "date_group_scan": [],
+  "grouped_metric_ranges": {},
+  "evidence_level": "E3-",
+  "evidence_definition": "E3-：使用真实 CIC-IDS2018 样本，但标签未经逐条人工复核，日期/攻击类型/切分覆盖有限；不能外推至生产、院内流量或未覆盖攻击类型，也不能单独作为部署/A4 通过证据。",
+  "caveats": [
+    "按（类别×时间窗）分组切分：同组整组不跨两侧，但组在类内随机分配，切分不再保持时序先后；只检验跨 campaign 可分性，不代表未来预测能力",
+    "1 个数据文件；数据集含攻击类：Bot；测试集实际覆盖攻击类：Bot；不能外推未覆盖日期或攻击类型",
+    "标签沿用数据集原始标注，未逐条人工复核",
+    "只评研判层数值 flow 特征；不代表文本检测层或生产效果",
+    "测试集 57904 条攻击中有 28808 条与训练集逐字节相同；精确重复已计入指标，近重复未探明"
+  ]
+}

@@ -139,6 +139,7 @@ SQL 也符合当前口径。高质量集的标准是：每条候选至少有 **�
 | Wednesday-14-02 | FTP / SSH 暴力破解 | 测试集只含 FTP（78,270），recall 1.0 属可疑上界；SSH 全在训练侧、未评测 |
 | Thursday-22-02 | Web / XSS / SQLi | temporal 测试无正例；stratified balanced 0.959（73 个正例，乐观上界） |
 | Thursday-15-02 | DoS（GoldenEye / Slowloris） | temporal 测试只含 Slowloris（0.968 / FPR 0）；stratified 双类同测但饱和 1.0，Slowloris 14% 精确重复 |
+| Friday-02-03 | Botnet | temporal 80/20：默认 0.9999 / FPR 0.0000（9 FN）；grouped 0.9984 / 0.0000（93 FN），但测试攻击 28,808/57,904（49.7%）在训练集有精确同形，高召回被重复抬高 |
 
 脚本与产物：
 
@@ -177,7 +178,7 @@ python3 -m bench.real.cic_eval --csv <日文件> --split grouped --group-window 
 - balanced 召回不能脱离对应 FPR 单独引用（首日 0.645 对应 FPR 0.228）。
 
 现状：同一测试集、同 FPR 口径下 GBDT 明显强于零样本 LLM（LLM AUC 仅 0.616）；
-temporal 口径下四个日文件都无法让多类同时进测试（攻击类时间聚集）。新增 grouped（类别×
+temporal 口径下五个日文件都无法让多类同时进测试（攻击类时间聚集）。新增 grouped（类别×
 10 分钟组隔离）后多类可同测：Thu-15 两类 DoS 仍 1.0 饱和（组隔离后不变，说明不是随机切分的
 近重复），Thu-22 三类同测且 balanced 下 Web 0.923 / XSS 1.0 / SQLi 1.0（每类仅 20~40 正例）。
 **多类评测可做，但仍不能给 A4 提供区分力**；有信息的点还是 Infilteration（temporal 0.478）。

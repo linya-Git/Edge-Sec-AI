@@ -78,11 +78,27 @@
             "nan_cells=16054；无重复表头、无畸形行、无未解析时间戳",
             "temporal 80/20 把 GoldenEye（41508 行）全部放进训练侧，测试集只含 Slowloris——第三个日文件连续复现同一模式：时间聚集的攻击类无法用 naive temporal split 进入测试"
           ]
+        },
+        {
+          "name": "Friday-02-03-2018_TrafficForML_CICFlowMeter.csv",
+          "key": "Processed Traffic Data for ML Algorithms/Friday-02-03-2018_TrafficForML_CICFlowMeter.csv",
+          "bytes": 352368373,
+          "etag": "2cef2d9c87fc74df84d742f6949f1b3-22",
+          "rows": 1048575,
+          "labels": {"Benign": 762384, "Bot": 286191, "header_dup": 0},
+          "sha256_prefix": "d96f38e7496aba83475031e6fb8c6fdf",
+          "sha256": "d96f38e7496aba83475031e6fb8c6fdf1abf6aa1b71325a917798f3c7de93de1",
+          "local": "bench/real/.cache/cic-ids2018/Friday-02-03-2018_TrafficForML_CICFlowMeter.csv",
+          "quality_notes": [
+            "该日文件只有 Bot 286,191 一个攻击子类；数据集页列出的 DDoS/HOIC 不在本文件，标签以实测为准",
+            "nan_cells=8100；无重复表头、无畸形行、无未解析时间戳",
+            "temporal 80/20 切分：Bot 时间聚集，可能整类落进训练侧，先用 grouped（类别×时间窗）切分验证"
+          ]
         }
       ],
       "not_downloaded_yet": [
-        "其余 6 个日文件（合计 ~4.9 GB）：Friday-02-03 / Friday-16-02 / Friday-23-02 / Thuesday-20-02(4.05GB) / Wednesday-21-02 / Wednesday-28-02",
-        "已扩到四个日文件（Infiltration / 暴力破解 / Web / DoS）；连续三个日文件暴露 naive temporal split 无法把时间聚集的攻击类带进测试，多攻击类型验证需要专门切分"
+        "其余 5 个日文件（合计 ~4.5 GB）：Friday-16-02 / Friday-23-02 / Thuesday-20-02(4.05GB) / Wednesday-21-02 / Wednesday-28-02",
+        "已扩到五个日文件（Infiltration / 暴力破解 / Web / DoS / Botnet）；连续四个日文件暴露 naive temporal split 无法把时间聚集的攻击类带进测试，多攻击类型验证需要专门切分"
       ]
     },
     "csic-2010": {
@@ -119,7 +135,7 @@
     }
   },
   "evaluation_protocol": {
-    "status": "CIC 两条腿（监督 GBDT + 零样本 LLM）与 CSIC 覆盖率对表均已跑；S1/S2 已补、S3 多攻击类型验证尚未成立；均 E3-，不可外推",
+    "status": "CIC 两条腿（监督 GBDT + 零样本 LLM）与 CSIC 覆盖率对表均已跑；S1/S2 已补、五个日文件已跑；S3 多攻击类型验证尚未成立（Friday-02-03 仍为 Botnet 单类）；均 E3-，不可外推",
     "cic": {
       "script": "bench/real/cic_eval.py（loader: bench/real/cic_data.py）",
       "split": "时间排序 80/20，防同流泄漏",
@@ -196,6 +212,35 @@
         },
         "caveat": "stratified 是唯一让两类同时进入测试的口径，但指标饱和到 1.0 且存在精确重复，不能当多类泛化证据；temporal 口径只覆盖 Slowloris。E3-。"
       },
+      "fifth_day": {
+        "file": "Friday-02-03-2018（Botnet）",
+        "classes": "Bot 286,191 / Benign 762,384；数据集页列的 DDoS/HOIC 不在本文件",
+        "reports": [
+          "bench/real/ids_report_fri0203.md",
+          "bench/real/ids_report_fri0203_balanced.md",
+          "bench/real/ids_report_fri0203_grouped.md",
+          "bench/real/ids_report_fri0203_grouped_balanced.md"
+        ],
+        "temporal": {
+          "protocol": "temporal 80/20",
+          "coverage": "test 209715 / attack 75651（Bot 75651 / Benign 134064）",
+          "default": {"recall": 0.9999, "fpr": 0.0, "tp": 75642, "fn": 9, "fp_benign": 0},
+          "balanced": {"recall": 0.9999, "fpr": 0.0, "tp": 75642, "fn": 9, "fp_benign": 0}
+        },
+        "grouped": {
+          "protocol": "grouped 80/20, window=10min, seed=42",
+          "coverage": "test 212590 / attack 57904",
+          "default": {"recall": 0.9984, "fpr": 0.0, "tp": 57811, "fn": 93, "fp_benign": 0},
+          "balanced": {"recall": 0.9984, "fpr": 0.0, "tp": 57812, "fn": 92, "fp_benign": 0},
+          "leakage_probe": {
+            "attack_rows": 286191,
+            "unique_feature_vectors": 144535,
+            "test_attack": 57904,
+            "exact_twin_in_train": 28808
+          }
+        },
+        "caveat": "单日单类；Bot 与 Benign 在本文件上近乎线性可分（95%+ recall、0 FPR），但精确重复 28,808/57,904（49.7%）说明高召回被重复抬高，是可疑上界；不代表多类泛化或生产效果。E3-。"
+      },
       "llm_leg": {
         "script": "bench/real/cic_llm_eval.py",
         "protocol": "同一 temporal 80/20 的同一 test_idx；测试集分层抽样 400 条（attack 200 / benign 200）",
@@ -254,7 +299,7 @@
       },
       "multi_attack_coverage": {
         "feature": "cic_eval.py --by-attack-class；报告含《测试集实际覆盖》与《按攻击类拆分》",
-        "finding": "temporal 口径四个日文件都没有多类同测（攻击类时间聚集，整类落进训练侧）。stratified 可多类同测但近重复跨两侧；新增 grouped（类别×10min 组隔离）后：Thu-15 两类 DoS 同时进测试且仍 1.0 饱和，Thu-22 三类同测、balanced 下 Web 0.923 / XSS 1.0 / SQLi 1.0（每类 22~39 正例）",
+        "finding": "temporal 口径五个日文件都没有多类同测（攻击类时间聚集，整类落进训练侧）。stratified 可多类同测但近重复跨两侧；新增 grouped（类别×10min 组隔离）后：Thu-15 两类 DoS 同时进测试且仍 1.0 饱和，Thu-22 三类同测、balanced 下 Web 0.923 / XSS 1.0 / SQLi 1.0（每类 22~39 正例）；Friday-02-03 只含 Botnet 单类，不增加多类覆盖",
         "reading": "多类评测现在可做，但 DoS/暴力破解类对 GBDT 近乎线性可分，饱和；Web 类样本太小且偏乐观。CIC 基准仍不能为 A4 提供多类区分力，真正有信息的点还是 Infilteration（temporal 0.478）",
         "next": "扩大 Web/稀有类样本或改用去重后的大样本集；当前不把多类上界当泛化结论",
         "evidence_level": "E3-"
