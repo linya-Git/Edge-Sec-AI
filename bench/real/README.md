@@ -136,10 +136,10 @@ SQL 也符合当前口径。高质量集的标准是：每条候选至少有 **�
 | 日文件 | 攻击类 | 现有结论（E3-） |
 | --- | --- | --- |
 | Thursday-01-03 | Infilteration | temporal 80/20：默认召回 0.478 / FPR 0.034；balanced 0.645 / 0.228 |
-| Wednesday-14-02 | FTP / SSH 暴力破解 | 测试集只含 FTP（78,270），recall 1.0；但 78,267/78,270（99.996%）测试攻击与训练集逐字节相同，满分基本是重复泄漏；SSH 全在训练侧、未评测 |
+| Wednesday-14-02 | FTP / SSH 暴力破解 | temporal 测试只含 FTP（78,270），recall 1.0，但 99.996% 精确重复；2dp 去重 + grouped 后 FTP 193,360→54（全训练，N/A）、SSH 187,589→94,041，测试 20,761 recall 1.0 / FPR 0（1dp 近重复 992） |
 | Thursday-22-02 | Web / XSS / SQLi | temporal 测试无正例；stratified balanced 0.959（73 个正例，乐观上界）；grouped + 2dp 去重后 72 正例，balanced 0.972 / FPR 7e-6（详见下） |
 | Thursday-15-02 | DoS（GoldenEye / Slowloris） | temporal 测试只含 Slowloris（0.968 / FPR 0）；stratified 双类同测但饱和 1.0，Slowloris 14% 精确重复 |
-| Friday-02-03 | Botnet | temporal 80/20：默认 0.9999 / FPR 0.0000（9 FN）；grouped 0.9984 / 0.0000（93 FN）。temporal 测试攻击 37,721/75,651（49.9%）精确同形、1dp 近重复 59,342（78.4%），高召回被重复抬高 |
+| Friday-02-03 | Botnet | temporal 80/20：默认 0.9999 / FPR 0.0000（9 FN）；grouped 0.9984 / 0.0000（93 FN）。temporal 测试攻击 37,721/75,651（49.9%）精确同形、1dp 近重复 59,342（78.4%），高召回被重复抬高；2dp 去重 + grouped 后 Bot 143,234、测试 29,067、recall 0.9968 / FPR 0，但 1dp 近重复仍有 53.7% |
 
 脚本与产物：
 
@@ -201,7 +201,9 @@ python3 -m bench.real.cic_eval --csv <日文件> --split grouped --by-attack-cla
 temporal 口径下五个日文件都无法让多类同时进测试（攻击类时间聚集）。新增 grouped（类别×
 10 分钟组隔离）后多类可同测：Thu-15 两类 DoS 仍 1.0 饱和（组隔离后不变，说明不是随机切分的
 近重复）；Thu-22 三类同测且 balanced 下 Web 0.923 / XSS 1.0 / SQLi 1.0。泄漏探针扩到近重复后：
-Wed-14 满分被证实 99.996% 是精确重复，Fri-02-03 为 49.9%（1dp 78.4%）；Thu-22 用 2dp 签名
+Wed-14 满分被证实 99.996% 是精确重复，Fri-02-03 为 49.9%（1dp 78.4%）；2dp 去重后 Wed-14 的
+FTP 只剩 54 条（SSH 20,761 正例仍 recall 1.0）、Fri-02-03 剩 29,067 正例 recall 0.9968
+（1dp 近重复 53.7%）；Thu-22 用 2dp 签名
 去重后重跑，测试仍有 72 正例，balanced 0.9722 / FPR 7e-6，精确与 2dp 近重复为 0——**是目前
 唯一在去重 + 组隔离后仍站得住的多类结果**，但每类仅 17~33 正例。有信息的点还是 Infilteration
 （temporal 0.478）。微调后：LLM 零样本 AUC 0.568，LoRA 微调（800 条平衡样本、1 epoch）AUC 0.690、
