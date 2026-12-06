@@ -84,6 +84,7 @@ class GBDTAdjudicator:
             latency_ms=_now_ms() - start,
             degraded=False,
             note="GBDT 分类器（亚毫秒推理，无注入通道）；合成数据训练，需真实告警重训",
+            score=float(proba),
         )
 
     # ---- 持久化（离线包可打包）----

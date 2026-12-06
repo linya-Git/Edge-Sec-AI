@@ -33,6 +33,7 @@ class Adjudication:
     latency_ms: int
     degraded: bool = False
     note: str = ""
+    score: Optional[float] = None  # 结构化置信分（如 P(attack)）；无则 None，供路由层按置信带分流
 
     def to_dict(self) -> dict:
         return {
@@ -44,6 +45,7 @@ class Adjudication:
             "latency_ms": self.latency_ms,
             "degraded": self.degraded,
             "note": self.note,
+            "score": self.score,
         }
 
 
@@ -249,40 +251,6 @@ class GBDTBackend:
         return result
 
 
-class RuleFirstAdjudicator:
-    """规则优先的研判器：规则命中直接出结论，未命中才交模型。
-
-    这样既保住秒级预算（多数告警规则即判），也让模型只处理规则未覆盖的部分。
-    """
-
-    def __init__(self, detector, backend: Backend, *, timeout_ms: int = 600) -> None:
-        self.detector = detector
-        self.backend = backend
-        self.timeout_ms = timeout_ms
-
-    def adjudicate(self, alert: Alert) -> Adjudication:
-        return self.adjudicate_detected(alert, self.detector.detect(alert))
-
-    def adjudicate_detected(self, alert: Alert, hit) -> Adjudication:
-        """复用管线已完成的检测结果，避免重复跑规则并保持批次规则快照。"""
-        if hit is not None:
-            verdict = "benign" if hit.category == "正常公钥登录" else "attack"
-            return Adjudication(
-                verdict=verdict,
-                confidence="medium",
-                category=hit.category,
-                summary=f"规则命中：{hit.reason}",
-                backend="rule",
-                latency_ms=0,
-                note="确定性规则命中，仅供参考，需人工复核",
-            )
-        result = self.backend.adjudicate(alert)
-        if result.latency_ms > self.timeout_ms:
-            result.degraded = True
-            result.note = (result.note + "；超预算").strip()
-        return result
-
-
 class CpuBackend:
     """纯规则/CPU 后端：规则未命中时不调任何模型服务，直接降级 unknown 供人工复核。
 
@@ -309,25 +277,14 @@ class CpuBackend:
 
 
 def build_backend(*, backend: str, model_path: str = "models", **kwargs) -> Backend:
-    """按配置装配后端；rknn 未到板时降级为 unknown 而不是崩溃。"""
-    if backend == "ollama":
-        return OllamaBackend(
-            base_url=kwargs.get("base_url", "http://127.0.0.1:11434"),
-            model=kwargs.get("model", "qwen2.5-coder:1.5b"),
-            num_ctx=kwargs.get("num_ctx", 1024),
-            timeout_s=kwargs.get("timeout_s", 3.0),  # 已支持，之前没人传
-        )
-    if backend == "rknn":
-        return RknnBackend(model_path, timeout_s=kwargs.get("timeout_s", 1.0))
-    if backend == "cpu":
-        return CpuBackend()
-    if backend == "gbdt":
-        return GBDTBackend(
-            kwargs.get("gbdt_model_path"),
-            threshold=kwargs.get("gbdt_threshold", 0.5),
-            timeout_s=kwargs.get("timeout_s", 1.0),
-        )
-    raise ValueError(f"未知后端：{backend}")
+    """按配置装配后端（委托 registry；未知后端抛 ValueError，行为与旧版一致）。"""
+    from engine.adjudicate.registry import build_backend as _registry_build
+
+    return _registry_build(backend=backend, model_path=model_path, **kwargs)
+
+
+# 路由层已迁到 engine/adjudicate/router.py；此处保留旧名以兼容既有 import/调用方。
+from engine.adjudicate.router import RuleFirstAdjudicator  # noqa: E402  (类定义之后再导入，避免循环)
 
 
 __all__ = [

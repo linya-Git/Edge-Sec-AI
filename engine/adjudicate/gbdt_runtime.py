@@ -139,6 +139,7 @@ class PortableGBDT:
             latency_ms=latency,
             degraded=False,
             note="纯 numpy 推理（无 sklearn），需真实告警重训",
+            score=float(proba),
         )
 
 
