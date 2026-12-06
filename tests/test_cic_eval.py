@@ -4,9 +4,11 @@ import numpy as np
 
 from bench.real.cic_eval import (
     EVIDENCE_LEVEL,
+    coverage_summary,
     grouped_metric_ranges,
     grouped_metrics_by_date,
     metrics,
+    per_attack_class_metrics,
     render_md,
     scan_thresholds,
     threshold_grid,
@@ -129,6 +131,74 @@ class ThresholdScanTest(unittest.TestCase):
         self.assertIn("不可省略声明", md)
 
 
+class CoverageTest(unittest.TestCase):
+    def test_absent_attack_class_is_listed_not_dropped(self):
+        classes = ["Benign", "Infilteration", "FTP-BruteForce"]
+        ids = np.array([0, 1, 0, 2], dtype=np.int16)
+        ts = np.array([
+            "2018-02-22T10:00:00", "2018-03-01T09:00:00",
+            "2018-02-22T11:00:00", "2018-02-22T12:00:00",
+        ], dtype="datetime64[s]")
+        cov = coverage_summary(ids, classes, ts, train_idx=[0, 3], test_idx=[1, 2])
+        self.assertEqual(cov["test_class_counts"]["FTP-BruteForce"], 0)
+        self.assertEqual(cov["train_class_counts"]["FTP-BruteForce"], 1)
+        self.assertEqual(cov["present_attack_classes"], ["Infilteration"])
+        self.assertEqual(cov["absent_attack_classes"], ["FTP-BruteForce"])
+        self.assertEqual(cov["test_dates"], ["2018-02-22", "2018-03-01"])
+        self.assertEqual(cov["test_date_range"], "2018-02-22 .. 2018-03-01")
+        self.assertEqual(cov["test_benign"], 1)
+        self.assertEqual(cov["test_attack"], 1)
+
+    def test_nat_rows_are_surfaced_not_silently_dated(self):
+        classes = ["Benign", "A"]
+        ids = np.array([0, 1], dtype=np.int16)
+        ts = np.array(["NaT", "2018-03-01T09:00:00"], dtype="datetime64[s]")
+        cov = coverage_summary(ids, classes, ts, train_idx=[], test_idx=[0, 1])
+        self.assertIn("NaT", cov["test_dates"])
+        self.assertEqual(cov["test_nat_rows"], 1)
+
+
+class PerAttackClassTest(unittest.TestCase):
+    def test_class_level_tp_fn_and_shared_benign_fpr(self):
+        rows = per_attack_class_metrics(
+            np.array([0, 1, 1, 0, 2], dtype=np.int16),
+            ["Benign", "A", "B"],
+            np.array([0, 1, 1, 0, 1], dtype=np.int8),
+            np.array([0, 1, 0, 1, 1], dtype=np.int8),
+            class_weight="none", threshold=0.5,
+        )
+        by_class = {row["attack_class"]: row for row in rows}
+        self.assertEqual(by_class["A"]["tp"], 1)
+        self.assertEqual(by_class["A"]["fn"], 1)
+        self.assertEqual(by_class["A"]["recall"], 0.5)
+        self.assertEqual(by_class["A"]["false_positives_benign"], 1)
+        self.assertEqual(by_class["A"]["false_positive_rate"], 0.5)
+        self.assertEqual(by_class["B"]["recall"], 1.0)
+        self.assertEqual(by_class["B"]["precision"], 0.5)
+        self.assertFalse(by_class["A"]["absent_in_test"])
+
+    def test_class_missing_from_test_is_none_not_zero(self):
+        rows = per_attack_class_metrics(
+            np.array([0, 1], dtype=np.int16),
+            ["Benign", "A", "B"],
+            np.array([0, 1], dtype=np.int8),
+            np.array([0, 1], dtype=np.int8),
+            class_weight="balanced", threshold=0.5,
+        )
+        by_class = {row["attack_class"]: row for row in rows}
+        self.assertTrue(by_class["B"]["absent_in_test"])
+        self.assertIsNone(by_class["B"]["recall"])
+        self.assertIsNone(by_class["B"]["precision"])
+        self.assertIsNone(by_class["B"]["false_positive_rate"])
+        self.assertEqual(by_class["B"]["support"], 0)
+        self.assertIn("测试集无该类样本", by_class["B"]["non_extrapolation_statement"])
+
+    def test_rejects_length_mismatch(self):
+        with self.assertRaises(ValueError):
+            per_attack_class_metrics([0], ["Benign"], [0, 1], [0, 1],
+                                     class_weight="none", threshold=0.5)
+
+
 class DateGroupTest(unittest.TestCase):
     def test_groups_by_day_and_keeps_undefined_recall_as_none(self):
         timestamps = [
@@ -195,6 +265,43 @@ class DateGroupTest(unittest.TestCase):
         self.assertIn("按测试日分组", md)
         self.assertIn("| 2018-02-22 | none | 0.50 | 1 | 1 |", md)
         self.assertIn("recall 记为 N/A", md)
+
+
+class RenderCoverageTest(unittest.TestCase):
+    def test_report_renders_coverage_and_per_class_sections(self):
+        classes = ["Benign", "A", "B"]
+        ids = np.array([0, 1, 1, 0, 2], dtype=np.int16)
+        ts = np.array(["2018-02-22 10:00:00"] * 5, dtype="datetime64[s]")
+        cov = coverage_summary(ids, classes, ts, train_idx=[0, 2, 4], test_idx=[1, 3])
+        per_class = per_attack_class_metrics(
+            ids[[1, 3]], classes, np.array([1, 0]), np.array([1, 0]),
+            class_weight="none", threshold=0.5,
+        )
+        report = {
+            "generated_at": "2026-12-06", "evidence_level": EVIDENCE_LEVEL,
+            "evidence_definition": "E3- fixture definition",
+            "data": {"files": [{"name": "fixture.csv", "rows": 5, "sha256": "abc"}],
+                     "stats": {"labels": {"Benign": 2, "A": 2, "B": 1}, "nan_cells": 0}},
+            "split": {"protocol": "temporal", "train_rows": 3, "test_rows": 2,
+                      "train_attack": 2, "test_attack": 1, "train_time": "a",
+                      "test_time": "b", "boundary": {"train_max": "a", "test_min": "b"}},
+            "model": {"class": "HistGB", "max_iter": 200, "learning_rate": 0.1,
+                      "random_state": 42, "early_stopping": False, "class_weight": "none",
+                      "threshold": 0.5},
+            "metrics_test": {"accuracy": 1.0, "precision": 1.0, "recall": 1.0, "f1": 1.0,
+                             "false_positive_rate": 0.0,
+                             "confusion": {"tp": 1, "tn": 1, "fp": 0, "fn": 0}},
+            "timing": {"single_row": {"n": 1, "p50_ms": 1.0, "p95_ms": 1.0, "max_ms": 1.0}},
+            "threshold_scan": [], "coverage": cov, "per_attack_class_metrics": per_class,
+            "caveats": ["fixture only"],
+        }
+        md = render_md(report)
+        self.assertIn("测试集实际覆盖", md)
+        self.assertIn("| B | 1 | 0 |", md)
+        self.assertIn("数据集中有、但测试集缺失的攻击类：B", md)
+        self.assertIn("按攻击类拆分", md)
+        self.assertIn("| B | 0 | N/A |", md)
+        self.assertIn("类间混淆不当作误报", md)
 
 
 if __name__ == "__main__":

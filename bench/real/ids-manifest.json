@@ -104,7 +104,7 @@
     }
   },
   "evaluation_protocol": {
-    "status": "CIC 两条腿（监督 GBDT + 零样本 LLM）与 CSIC 覆盖率对表均已跑；均 E3-，不可外推",
+    "status": "CIC 两条腿（监督 GBDT + 零样本 LLM）与 CSIC 覆盖率对表均已跑；S1/S2 已补、S3 多攻击类型验证尚未成立；均 E3-，不可外推",
     "cic": {
       "script": "bench/real/cic_eval.py（loader: bench/real/cic_data.py）",
       "split": "时间排序 80/20，防同流泄漏",
@@ -122,7 +122,8 @@
           "bench/real/ids_report_wed14_balanced.md"
         ],
         "result": "默认与 balanced 均为 accuracy/precision/recall=1.000、FPR=0.000（测试集 209715 行，attack 78270）",
-        "caveat": "满分属可疑结果：暴力破解流量高度脚本化、同一 campaign 跨时间切分可能近重复，判为可分性上界/疑似泄漏，不能当生产证据；与首日 Infilteration（recall 0.478）并列说明单文件单类结果方差极大"
+        "per_class": "按攻击类拆分：FTP-BruteForce 测试 78270 行，recall 1.0000 / FPR 0.0000；SSH-Bruteforce 训练 187589 行、**测试 0 行**，recall/precision/FPR 全部 N/A（缺失，不写成 0）。该日只训练了多类，测试只检验了一类",
+        "caveat": "满分属可疑结果：暴力破解流量高度脚本化、同一 campaign 跨时间切分可能近重复，判为可分性上界/疑似泄漏，不能当生产证据；且 SSH-Bruteforce 未被测试覆盖。与首日 Infilteration（recall 0.478）并列说明单文件单类结果方差极大"
       },
       "third_day": {
         "file": "Thursday-22-02-2018（Web 攻击）",
@@ -141,6 +142,11 @@
           ],
           "default": {"recall": 0.0274, "precision": 0.0339, "fpr": 0.0003, "note": "类别极不平衡(0.035%)，默认 GBDT 几乎漏光稀有攻击：73 个测试正例只抓到 2 个"},
           "balanced": {"recall": 0.9589, "precision": 0.9589, "fpr": 0.0, "note": "class_weight=balanced 后 70/73 召回、3 个误报；但仅 73 个测试正例，CI 很宽，且 random 切分有近重复泄漏风险，按偏乐观上界对待"},
+          "per_class_balanced": {
+            "Brute Force -Web": {"support": 50, "recall": 0.94, "precision": 0.94},
+            "Brute Force -XSS": {"support": 16, "recall": 1.0, "precision": 0.8421},
+            "SQL Injection": {"support": 7, "recall": 1.0, "precision": 0.7}
+          },
           "leakage_probe": {"attack_rows": 362, "unique_feature_vectors": 338, "test_attack": 73, "exact_twin_in_train": 4, "reading": "精确重复仅 4/73，不足以解释 balanced 0.96 recall；但近重复(非精确)未排除，仍不能当生产证据"}
         }
       },
@@ -159,6 +165,7 @@
         "protocol": "Thursday-01-03 单日单类，temporal 80/20（test 66220 行 / attack 10758）；对同一拟合模型按 0.05 步长扫阈值 0.0-1.0，不为每个阈值重训；none 与 balanced 各拟合一次、结果相邻并列",
         "result": "默认点(0.50,none)：recall 0.4781 / FPR 0.0342；balanced(0.50)：recall 0.6449 / FPR 0.2277。随阈值升高 FPR 下降、recall 也下降（0.60 none 0.4553/0.0087；0.70 none 0.4451/0.0032；0.90 none 0.4058/0.0010），低阈值 recall≈1 伴随 FPR≈1。balanced 曲线在同阈值下 recall 更高但 FPR 也更高",
         "caveat": "单日单类、标签未逐条人工复核；曲线形状只对该文件/该模型/该切分成立，不可外推其他日期或攻击类型；不构成上线阈值建议",
+        "data_scope_note": "每个扫描点的 data_scope 由测试集实际覆盖生成（日期 + 测试集内的攻击类）；首日测试集只有 Infilteration",
         "evidence_level": "E3-"
       },
       "pooled_temporal": {
@@ -173,7 +180,15 @@
         "protocol": "三文件合并后按时间排序 temporal 80/20，按测试日历日分组报告；仅作多日 pooled 初筛，不是多日多类验证",
         "result": "合并后 test 485,650 行；按日分组：2018-02-22 仅 benign 154,550 行（attack=0，recall=N/A），2018-03-01 331,100 行 / attack 93,063（Infilteration）。默认点(0.50,none) 该日 recall 0.0211 / FPR 0.0280；balanced 0.0216 / 0.0284。三类混合训练后 Infilteration 的 recall 由单日的 0.478 跌到 0.021",
         "coverage_limit": "Feb-14 暴力破解与 Feb-22 Web 攻击全部落入训练侧，测试集只覆盖 Infilteration；train 侧含 1970 年脏时间戳（Feb-14 文件 5 行）。因此不能当作多日/多类泛化证据，只能说明 naive pooled 训练会显著改变同一类的判定",
+        "per_class": "测试集按攻击类拆分：Infilteration 93063 行（recall 0.0211 / FPR 0.0170，none）；FTP-BruteForce / SSH-Bruteforce / Brute Force -Web / Brute Force -XSS / SQL Injection 测试行数均为 0，显式标为缺失、不可计算",
         "caveat": "日期与攻击类型在训练/测试间严重混杂；跨日期分组范围不代表泛化能力；E3- 不因样本量增加自动升级",
+        "evidence_level": "E3-"
+      },
+      "multi_attack_coverage": {
+        "feature": "cic_eval.py --by-attack-class；报告含《测试集实际覆盖》与《按攻击类拆分》",
+        "finding": "三个日文件里没有一次是'多攻击类型同时进入测试集且样本足够'：首日与 pooled 测试只含 Infilteration；Wed-14 训练含 FTP/SSH 但测试只含 FTP（SSH 0 行）；Thu-22 stratified 是唯一测试集内多类并存，但每类仅 7~50 个正例",
+        "reading": "多攻击类型验证（S3）尚未成立；不能把单类 recall 当作多类表现。阈值扫描的 data_scope 已改为按测试集实际覆盖生成，避免把数据集全部标签写进每个点",
+        "next": "新增日文件（如 Friday-02-03 的 DDoS / Botnet）或攻击感知切分后再做 S3",
         "evidence_level": "E3-"
       }
     },

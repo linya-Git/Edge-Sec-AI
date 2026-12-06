@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T13:33:47-0700",
+  "generated_at": "2026-12-05T23:26:55-0700",
   "environment": {
     "python": "3.12.3",
     "numpy": "1.26.4",
@@ -8,7 +8,15 @@
   },
   "data": {
     "files": [
-      "bench/real/.cache/cic-ids2018/Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv"
+      {
+        "path": "bench/real/.cache/cic-ids2018/Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv",
+        "name": "Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "acff8bc61376ee031d80878ee6099e0b1a87a1bd711d8068298421418c9f8147",
+        "rows": 1048575,
+        "header_rows_skipped": 0,
+        "malformed_rows": 0,
+        "nan_cells": 7648
+      }
     ],
     "stats": {
       "files": [
@@ -30,9 +38,14 @@
         "Benign": 667626,
         "FTP-BruteForce": 193360,
         "SSH-Bruteforce": 187589
-      }
+      },
+      "label_classes": [
+        "Benign",
+        "FTP-BruteForce",
+        "SSH-Bruteforce"
+      ]
     },
-    "load_s": 21.199768543243408
+    "load_s": 44.46449486998608
   },
   "split": {
     "protocol": "temporal 0.80/0.20",
@@ -41,10 +54,16 @@
     "train_attack": 302679,
     "test_attack": 78270,
     "train_time": "1970-01-05T03:01:17 .. 2018-02-14T11:31:13",
-    "test_time": "2018-02-14T11:31:13 .. 2018-02-14T12:59:59"
+    "test_time": "2018-02-14T11:31:13 .. 2018-02-14T12:59:59",
+    "boundary": {
+      "train_min": "1970-01-05T03:01:17",
+      "train_max": "2018-02-14T11:31:13",
+      "test_min": "2018-02-14T11:31:13",
+      "test_max": "2018-02-14T12:59:59"
+    }
   },
   "model": {
-    "class": "HistGradientBoostingClassifier",
+    "class": "sklearn.ensemble.HistGradientBoostingClassifier",
     "max_iter": 200,
     "learning_rate": 0.1,
     "random_state": 42,
@@ -69,22 +88,155 @@
       "benign": 131445
     }
   },
+  "data_scope": "Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-02-14 .. 2018-02-14；test attack classes=FTP-BruteForce（缺 1 类：SSH-Bruteforce）；temporal 0.80/0.20",
+  "coverage": {
+    "class_names": [
+      "Benign",
+      "FTP-BruteForce",
+      "SSH-Bruteforce"
+    ],
+    "dataset_class_counts": {
+      "Benign": 667626,
+      "FTP-BruteForce": 193360,
+      "SSH-Bruteforce": 187589
+    },
+    "train_class_counts": {
+      "Benign": 536181,
+      "FTP-BruteForce": 115090,
+      "SSH-Bruteforce": 187589
+    },
+    "test_class_counts": {
+      "Benign": 131445,
+      "FTP-BruteForce": 78270,
+      "SSH-Bruteforce": 0
+    },
+    "test_rows": 209715,
+    "test_attack": 78270,
+    "test_benign": 131445,
+    "present_attack_classes": [
+      "FTP-BruteForce"
+    ],
+    "absent_attack_classes": [
+      "SSH-Bruteforce"
+    ],
+    "test_dates": [
+      "2018-02-14"
+    ],
+    "test_date_range": "2018-02-14 .. 2018-02-14",
+    "test_nat_rows": 0
+  },
   "timing": {
-    "fit_s": 11.618963479995728,
-    "predict_all_test_s": 0.5962066650390625,
+    "fit_s": 15.831596338015515,
+    "predict_all_test_s": 0.9663550670084078,
     "single_row": {
       "n": 2000,
-      "p50_ms": 3.6841969995293766,
-      "p95_ms": 3.8748412538552657,
-      "max_ms": 6.294745980994776
+      "p50_ms": 3.7591220025205985,
+      "p95_ms": 5.066874802287202,
+      "max_ms": 11.684707016684115
+    },
+    "latency_method": "warm-path single-row predict_proba; sample_count=2000; sample_seed=7; includes predict_proba call, excludes preprocessing/model load"
+  },
+  "reproducibility": {
+    "data_files": [
+      {
+        "name": "Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "acff8bc61376ee031d80878ee6099e0b1a87a1bd711d8068298421418c9f8147",
+        "rows": 1048575
+      }
+    ],
+    "split": "temporal 0.80/0.20",
+    "split_boundary": {
+      "train_max": "2018-02-14T11:31:13",
+      "test_min": "2018-02-14T11:31:13"
+    },
+    "split_seed": null,
+    "model_random_state": 42,
+    "model_parameters": {
+      "max_iter": 200,
+      "learning_rate": 0.1,
+      "early_stopping": false,
+      "class_weight": "none"
+    },
+    "threshold": 0.5,
+    "threshold_scan": {
+      "enabled": false,
+      "step": 0.05,
+      "class_weights": []
+    },
+    "scan_fit_seconds_by_weight": {},
+    "latency": {
+      "sample_count": 2000,
+      "sample_seed": 7,
+      "method": "warm-path single-row predict_proba; excludes preprocessing and model load"
+    },
+    "test_coverage": {
+      "test_dates": [
+        "2018-02-14"
+      ],
+      "test_date_range": "2018-02-14 .. 2018-02-14",
+      "present_attack_classes": [
+        "FTP-BruteForce"
+      ],
+      "absent_attack_classes": [
+        "SSH-Bruteforce"
+      ],
+      "train_class_counts": {
+        "Benign": 536181,
+        "FTP-BruteForce": 115090,
+        "SSH-Bruteforce": 187589
+      },
+      "test_class_counts": {
+        "Benign": 131445,
+        "FTP-BruteForce": 78270,
+        "SSH-Bruteforce": 0
+      }
     }
   },
-  "caveats": [
-    "单个日文件，攻击类：FTP-BruteForce, SSH-Bruteforce；不能外推全数据集",
-    "HistGB 与 v0.6 spike 的 GradientBoostingClassifier 不是同一实现；本评测只问数值 flow 特征上的 GBDT 能力上限，不是生产 GBDT 的复现",
-    "标签质量沿用数据集原始标注，未人工复核",
-    "时间切分防泄漏，但同一天内训练/测试分布仍可能高度相关",
-    "只评研判层；引擎检测层输入是文本告警，形态不同，不可比"
+  "threshold_scan": [],
+  "per_attack_class_metrics": [
+    {
+      "attack_class": "FTP-BruteForce",
+      "support": 78270,
+      "tp": 78270,
+      "fn": 0,
+      "false_positives_benign": 0,
+      "true_negatives_benign": 131445,
+      "recall": 1.0,
+      "precision": 1.0,
+      "false_positive_rate": 0.0,
+      "absent_in_test": false,
+      "class_weight": "none",
+      "threshold": 0.5,
+      "data_scope": "attack class=FTP-BruteForce；test support=78270；test benign=131445；class_weight=none；threshold=0.50",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 attack class=FTP-BruteForce；test support=78270；test benign=131445；class_weight=none；threshold=0.50 下取得 recall=1.0000 / FPR=0.0000；不代表其他日期或其他攻击类型下的表现。"
+    },
+    {
+      "attack_class": "SSH-Bruteforce",
+      "support": 0,
+      "tp": 0,
+      "fn": 0,
+      "false_positives_benign": 0,
+      "true_negatives_benign": 131445,
+      "recall": null,
+      "precision": null,
+      "false_positive_rate": null,
+      "absent_in_test": true,
+      "class_weight": "none",
+      "threshold": 0.5,
+      "data_scope": "attack class=SSH-Bruteforce；test support=0；test benign=131445；class_weight=none；threshold=0.50",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 attack class=SSH-Bruteforce；test support=0；test benign=131445；class_weight=none；threshold=0.50 下：测试集无该类样本，recall/precision/FPR 均不可计算（测试集整体 benign 误报见混淆列），不代表模型不会漏报该类。"
+    }
   ],
-  "evidence_level": "E3-（真实数据，单日单类）"
+  "date_group_scan": [],
+  "grouped_metric_ranges": {},
+  "evidence_level": "E3-",
+  "evidence_definition": "E3-：使用真实 CIC-IDS2018 样本，但标签未经逐条人工复核，日期/攻击类型/切分覆盖有限；不能外推至生产、院内流量或未覆盖攻击类型，也不能单独作为部署/A4 通过证据。",
+  "caveats": [
+    "1 个数据文件；数据集含攻击类：FTP-BruteForce, SSH-Bruteforce；测试集实际覆盖攻击类：FTP-BruteForce；不能外推未覆盖日期或攻击类型",
+    "标签沿用数据集原始标注，未逐条人工复核",
+    "只评研判层数值 flow 特征；不代表文本检测层或生产效果",
+    "数据集中有、但测试集缺失的攻击类：SSH-Bruteforce；这些类的 recall 未在本报告中检验，整体 recall 不能当作它们的效果"
+  ]
 }

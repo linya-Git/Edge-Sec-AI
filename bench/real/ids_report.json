@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T13:37:03-0700",
+  "generated_at": "2026-12-05T23:16:10-0700",
   "environment": {
     "python": "3.12.3",
     "numpy": "1.26.4",
@@ -8,7 +8,15 @@
   },
   "data": {
     "files": [
-      "bench/real/.cache/cic-ids2018/Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv"
+      {
+        "path": "bench/real/.cache/cic-ids2018/Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+        "name": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "b0534c5d7d8b41e03df71c6966c995d116a8ed28e61f377c8b14cdf5d28f4edf",
+        "rows": 331100,
+        "header_rows_skipped": 25,
+        "malformed_rows": 0,
+        "nan_cells": 5838
+      }
     ],
     "stats": {
       "files": [
@@ -29,9 +37,13 @@
       "labels": {
         "Benign": 238037,
         "Infilteration": 93063
-      }
+      },
+      "label_classes": [
+        "Benign",
+        "Infilteration"
+      ]
     },
-    "load_s": 6.798637866973877
+    "load_s": 7.526500774023589
   },
   "split": {
     "protocol": "temporal 0.80/0.20",
@@ -40,10 +52,16 @@
     "train_attack": 82305,
     "test_attack": 10758,
     "train_time": "2018-03-01T01:00:00 .. 2018-03-01T10:43:52",
-    "test_time": "2018-03-01T10:43:52 .. 2018-03-01T12:59:59"
+    "test_time": "2018-03-01T10:43:52 .. 2018-03-01T12:59:59",
+    "boundary": {
+      "train_min": "2018-03-01T01:00:00",
+      "train_max": "2018-03-01T10:43:52",
+      "test_min": "2018-03-01T10:43:52",
+      "test_max": "2018-03-01T12:59:59"
+    }
   },
   "model": {
-    "class": "HistGradientBoostingClassifier",
+    "class": "sklearn.ensemble.HistGradientBoostingClassifier",
     "max_iter": 200,
     "learning_rate": 0.1,
     "random_state": 42,
@@ -68,22 +86,127 @@
       "benign": 55462
     }
   },
+  "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
+  "coverage": {
+    "class_names": [
+      "Benign",
+      "Infilteration"
+    ],
+    "dataset_class_counts": {
+      "Benign": 238037,
+      "Infilteration": 93063
+    },
+    "train_class_counts": {
+      "Benign": 182575,
+      "Infilteration": 82305
+    },
+    "test_class_counts": {
+      "Benign": 55462,
+      "Infilteration": 10758
+    },
+    "test_rows": 66220,
+    "test_attack": 10758,
+    "test_benign": 55462,
+    "present_attack_classes": [
+      "Infilteration"
+    ],
+    "absent_attack_classes": [],
+    "test_dates": [
+      "2018-03-01"
+    ],
+    "test_date_range": "2018-03-01 .. 2018-03-01",
+    "test_nat_rows": 0
+  },
   "timing": {
-    "fit_s": 2.4045701026916504,
-    "predict_all_test_s": 0.09445357322692871,
+    "fit_s": 2.6014408039918635,
+    "predict_all_test_s": 0.11662489900481887,
     "single_row": {
       "n": 2000,
-      "p50_ms": 1.8393179925624281,
-      "p95_ms": 2.0518038058071397,
-      "max_ms": 4.233598010614514
+      "p50_ms": 2.6166295137954876,
+      "p95_ms": 3.1688992676208727,
+      "max_ms": 13.96498698159121
+    },
+    "latency_method": "warm-path single-row predict_proba; sample_count=2000; sample_seed=7; includes predict_proba call, excludes preprocessing/model load"
+  },
+  "reproducibility": {
+    "data_files": [
+      {
+        "name": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "b0534c5d7d8b41e03df71c6966c995d116a8ed28e61f377c8b14cdf5d28f4edf",
+        "rows": 331100
+      }
+    ],
+    "split": "temporal 0.80/0.20",
+    "split_boundary": {
+      "train_max": "2018-03-01T10:43:52",
+      "test_min": "2018-03-01T10:43:52"
+    },
+    "split_seed": null,
+    "model_random_state": 42,
+    "model_parameters": {
+      "max_iter": 200,
+      "learning_rate": 0.1,
+      "early_stopping": false,
+      "class_weight": "none"
+    },
+    "threshold": 0.5,
+    "threshold_scan": {
+      "enabled": false,
+      "step": 0.05,
+      "class_weights": []
+    },
+    "scan_fit_seconds_by_weight": {},
+    "latency": {
+      "sample_count": 2000,
+      "sample_seed": 7,
+      "method": "warm-path single-row predict_proba; excludes preprocessing and model load"
+    },
+    "test_coverage": {
+      "test_dates": [
+        "2018-03-01"
+      ],
+      "test_date_range": "2018-03-01 .. 2018-03-01",
+      "present_attack_classes": [
+        "Infilteration"
+      ],
+      "absent_attack_classes": [],
+      "train_class_counts": {
+        "Benign": 182575,
+        "Infilteration": 82305
+      },
+      "test_class_counts": {
+        "Benign": 55462,
+        "Infilteration": 10758
+      }
     }
   },
-  "caveats": [
-    "单个日文件，攻击类：Infilteration；不能外推全数据集",
-    "HistGB 与 v0.6 spike 的 GradientBoostingClassifier 不是同一实现；本评测只问数值 flow 特征上的 GBDT 能力上限，不是生产 GBDT 的复现",
-    "标签质量沿用数据集原始标注，未人工复核",
-    "时间切分防泄漏，但同一天内训练/测试分布仍可能高度相关",
-    "只评研判层；引擎检测层输入是文本告警，形态不同，不可比"
+  "threshold_scan": [],
+  "per_attack_class_metrics": [
+    {
+      "attack_class": "Infilteration",
+      "support": 10758,
+      "tp": 5143,
+      "fn": 5615,
+      "false_positives_benign": 1899,
+      "true_negatives_benign": 53563,
+      "recall": 0.47806283695854246,
+      "precision": 0.7303322919625107,
+      "false_positive_rate": 0.034239659586744076,
+      "absent_in_test": false,
+      "class_weight": "none",
+      "threshold": 0.5,
+      "data_scope": "attack class=Infilteration；test support=10758；test benign=55462；class_weight=none；threshold=0.50",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 attack class=Infilteration；test support=10758；test benign=55462；class_weight=none；threshold=0.50 下取得 recall=0.4781 / FPR=0.0342；不代表其他日期或其他攻击类型下的表现。"
+    }
   ],
-  "evidence_level": "E3-（真实数据，单日单类）"
+  "date_group_scan": [],
+  "grouped_metric_ranges": {},
+  "evidence_level": "E3-",
+  "evidence_definition": "E3-：使用真实 CIC-IDS2018 样本，但标签未经逐条人工复核，日期/攻击类型/切分覆盖有限；不能外推至生产、院内流量或未覆盖攻击类型，也不能单独作为部署/A4 通过证据。",
+  "caveats": [
+    "1 个数据文件；数据集含攻击类：Infilteration；测试集实际覆盖攻击类：Infilteration；不能外推未覆盖日期或攻击类型",
+    "标签沿用数据集原始标注，未逐条人工复核",
+    "只评研判层数值 flow 特征；不代表文本检测层或生产效果"
+  ]
 }

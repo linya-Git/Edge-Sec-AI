@@ -94,6 +94,24 @@ class BuildDatasetTest(unittest.TestCase):
         self.assertEqual(stats["unparsed_timestamps"], 1)
         self.assertTrue(np.isnat(ts[0]))
 
+    def test_with_labels_returns_class_ids_and_names(self):
+        text = "\n".join([
+            HEADER,
+            "80,6,01/03/2018 08:00:00,1,2,Benign",
+            "81,6,01/03/2018 08:00:01,3,4,Infilteration",
+            "82,6,01/03/2018 08:00:02,5,6,Benign",
+        ]) + "\n"
+        p = self._write(text)
+        X, y, ts, stats, label_ids = build_dataset([p], with_labels=True)
+        self.assertEqual(stats["label_classes"], ["Benign", "Infilteration"])
+        self.assertEqual(label_ids.tolist(), [0, 1, 0])
+        self.assertEqual(y.tolist(), [0, 1, 0])
+
+    def test_default_call_keeps_four_tuple(self):
+        text = HEADER + "\n80,6,01/03/2018 08:00:00,1,2,Benign\n"
+        p = self._write(text)
+        self.assertEqual(len(build_dataset([p])), 4)
+
 
 class TemporalSplitTest(unittest.TestCase):
     def test_splits_by_time_and_has_no_overlap(self):

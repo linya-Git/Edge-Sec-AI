@@ -43,13 +43,16 @@ def read_layout(path):
     return feat_idx, label_idx, ts_idx, len(header)
 
 
-def build_dataset(paths):
+def build_dataset(paths, *, with_labels=False):
     """流式读取多个 CSV，返回 (X float32, y int8, ts datetime64[s], stats dict)。
 
     y: 0=Benign，1=攻击（CIC 该文件为 Infilteration）。
     NaN 保留，交给 HistGradientBoosting 原生处理；只把 Infinity/空串归一为 NaN。
+
+    with_labels=True 时额外返回每行的类别 id（int16），类别名按首次出现顺序记在
+    stats["label_classes"]。用于按攻击类拆分评测，避免把 3 百万行字符串逐行驻留内存。
     """
-    X_parts, y_parts, ts_parts = [], [], []
+    X_parts, y_parts, ts_parts, label_parts = [], [], [], []
     stats = {
         "files": [],
         "rows_read": 0,
@@ -60,9 +63,10 @@ def build_dataset(paths):
         "unparsed_timestamps": 0,
         "labels": {},
     }
+    class_index = {}
     for path in paths:
         feat_idx, label_idx, ts_idx, width = read_layout(path)
-        feats, labels, stamps = [], [], []
+        feats, labels, stamps, label_ids = [], [], [], []
         file_stats = {
             "path": str(path),
             "rows": 0,
@@ -98,6 +102,7 @@ def build_dataset(paths):
 
                 label = row[label_idx]
                 labels.append(0 if label == BENIGN_LABEL else 1)
+                label_ids.append(class_index.setdefault(label, len(class_index)))
                 stats["labels"][label] = stats["labels"].get(label, 0) + 1
 
                 try:
@@ -111,15 +116,24 @@ def build_dataset(paths):
         X_parts.append(np.asarray(feats, dtype=np.float32))
         y_parts.append(np.asarray(labels, dtype=np.int8))
         ts_parts.append(np.asarray(stamps, dtype="datetime64[s]"))
+        label_parts.append(np.asarray(label_ids, dtype=np.int16))
         stats["files"].append(file_stats)
+    stats["label_classes"] = list(class_index)
     if not X_parts:
-        return np.empty((0, 0), np.float32), np.empty(0, np.int8), np.empty(0, "datetime64[s]"), stats
-    return (
+        empty = (
+            np.empty((0, 0), np.float32), np.empty(0, np.int8),
+            np.empty(0, "datetime64[s]"), stats,
+        )
+        return (*empty, np.empty(0, np.int16)) if with_labels else empty
+    result = (
         np.vstack(X_parts),
         np.concatenate(y_parts),
         np.concatenate(ts_parts),
         stats,
     )
+    if with_labels:
+        return (*result, np.concatenate(label_parts))
+    return result
 
 
 def temporal_split(ts, frac=0.8):

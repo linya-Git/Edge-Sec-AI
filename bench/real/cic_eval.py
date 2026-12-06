@@ -15,10 +15,20 @@ from pathlib import Path
 import numpy as np
 
 try:
-    from bench.real.cic_data import build_dataset, stratified_split, temporal_split
+    from bench.real.cic_data import (
+        BENIGN_LABEL,
+        build_dataset,
+        stratified_split,
+        temporal_split,
+    )
 except ImportError:  # 直接跑脚本时
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    from bench.real.cic_data import build_dataset, stratified_split, temporal_split
+    from bench.real.cic_data import (
+        BENIGN_LABEL,
+        build_dataset,
+        stratified_split,
+        temporal_split,
+    )
 
 DEFAULT_CSV = (
     "bench/real/.cache/cic-ids2018/"
@@ -52,6 +62,8 @@ def parse_args(argv=None):
     p.add_argument("--threshold-step", type=float, default=0.05)
     p.add_argument("--group-by-date", action="store_true",
                    help="额外按测试集日历日分组报告（多日 pooled temporal 初筛用）")
+    p.add_argument("--by-attack-class", action="store_true",
+                   help="额外按原始攻击类拆分测试集指标（缺失类显式记为不可计算）")
     p.add_argument("--latency-samples", type=int, default=2000)
     p.add_argument("--out-json", default="bench/real/ids_report.json")
     p.add_argument("--out-md", default="bench/real/ids_report.md")
@@ -188,6 +200,110 @@ def grouped_metric_ranges(rows):
     return result
 
 
+def coverage_summary(label_ids, class_names, timestamps, *, train_idx, test_idx):
+    """训练/测试各自的类别分布与测试日期覆盖；缺失的类显式列出，不静默当作不存在。"""
+    ids = np.asarray(label_ids)
+    ts = np.asarray(timestamps)
+    train_idx = np.asarray(train_idx)
+    test_idx = np.asarray(test_idx)
+    if len(ids) != len(ts):
+        raise ValueError("label ids and timestamps must have identical lengths")
+
+    def counts(index):
+        selected = ids[index] if len(index) else np.empty(0, np.int16)
+        return {name: int((selected == i).sum()) for i, name in enumerate(class_names)}
+
+    dataset_counts = counts(np.arange(len(ids)))
+    train_counts = counts(train_idx)
+    test_counts = counts(test_idx)
+    attack_names = [n for n in class_names if n.lower() != BENIGN_LABEL.lower()]
+    present = [n for n in attack_names if test_counts.get(n, 0) > 0]
+    absent = [n for n in attack_names if test_counts.get(n, 0) == 0]
+    days = (ts[test_idx].astype("datetime64[D]") if len(test_idx)
+            else np.empty(0, "datetime64[D]"))
+    dates = [str(d) for d in np.unique(days) if not np.isnat(d)]
+    nat_rows = int(np.isnat(days).sum()) if len(days) else 0
+    if nat_rows:
+        dates.append("NaT")
+    return {
+        "class_names": list(class_names),
+        "dataset_class_counts": dataset_counts,
+        "train_class_counts": train_counts,
+        "test_class_counts": test_counts,
+        "test_rows": int(len(test_idx)),
+        "test_attack": int(sum(test_counts[n] for n in attack_names)),
+        "test_benign": int(test_counts.get(BENIGN_LABEL, 0)),
+        "present_attack_classes": present,
+        "absent_attack_classes": absent,
+        "test_dates": dates,
+        "test_date_range": f"{dates[0]} .. {dates[-1]}" if dates else "无",
+        "test_nat_rows": nat_rows,
+    }
+
+
+def per_attack_class_metrics(label_ids, class_names, y_true, y_pred, *, class_weight,
+                             threshold, evidence_level=EVIDENCE_LEVEL):
+    """按原始攻击类拆分同一测试集的判定结果。
+
+    TP/FN 只统计该类样本；FP/TN 用测试集全部 benign。其他攻击类的样本既不计入本类
+    TP，也不计入本类 FP（类间混淆不当作误报），因此这不是完整的 one-vs-rest 混淆矩阵。
+    测试集无该类样本时 recall 为 None，并显式标注，不写成 0。
+    """
+    ids = np.asarray(label_ids)
+    y_true = np.asarray(y_true)
+    y_pred = np.asarray(y_pred)
+    if not (len(ids) == len(y_true) == len(y_pred)):
+        raise ValueError("label ids, labels and predictions must have identical lengths")
+    benign_mask = y_true == 0
+    fp = int(((y_pred == 1) & benign_mask).sum())
+    tn = int(((y_pred == 0) & benign_mask).sum())
+    benign_support = fp + tn
+    fpr = fp / benign_support if benign_support else None
+    rows = []
+    for class_id, name in enumerate(class_names):
+        if name.lower() == BENIGN_LABEL.lower():
+            continue
+        mask = ids == class_id
+        support = int(mask.sum())
+        tp = int((mask & (y_pred == 1)).sum())
+        fn = support - tp
+        if support == 0:
+            # 该类的 recall/precision/FPR 都无从谈起：没有正例，也无该类专属的误报口径。
+            recall = precision = fpr = None
+        else:
+            recall = tp / support
+            precision = tp / (tp + fp) if (tp + fp) else None
+        scope = (
+            f"attack class={name}；test support={support}；test benign={benign_support}；"
+            f"class_weight={class_weight}；threshold={threshold:.2f}"
+        )
+        statement = (
+            (f"在 {scope} 下取得 recall={_metric_text(recall)} / FPR={_metric_text(fpr)}；"
+             "不代表其他日期或其他攻击类型下的表现。")
+            if support else
+            (f"在 {scope} 下：测试集无该类样本，recall/precision/FPR 均不可计算"
+             "（测试集整体 benign 误报见混淆列），不代表模型不会漏报该类。")
+        )
+        rows.append({
+            "attack_class": name,
+            "support": support,
+            "tp": tp,
+            "fn": fn,
+            "false_positives_benign": fp,
+            "true_negatives_benign": tn,
+            "recall": recall,
+            "precision": precision,
+            "false_positive_rate": fpr,
+            "absent_in_test": support == 0,
+            "class_weight": class_weight,
+            "threshold": float(threshold),
+            "data_scope": scope,
+            "evidence_level": evidence_level,
+            "non_extrapolation_statement": statement,
+        })
+    return rows
+
+
 def sha256_file(path):
     digest = hashlib.sha256()
     with open(path, "rb") as f:
@@ -269,7 +385,7 @@ def main(argv=None):
 
     csv_paths = args.csv or [DEFAULT_CSV]
     t0 = time.perf_counter()
-    X, y, ts, stats = build_dataset(csv_paths)
+    X, y, ts, stats, label_ids = build_dataset(csv_paths, with_labels=True)
     load_s = time.perf_counter() - t0
     if len(y) == 0:
         print("没有读到数据", file=sys.stderr)
@@ -283,8 +399,19 @@ def main(argv=None):
     X_test, y_test = X[test_idx], y[test_idx]
 
     attack_labels = sorted(k for k in stats["labels"] if k.lower() != "benign")
+    class_names = stats["label_classes"]
+    coverage = coverage_summary(
+        label_ids, class_names, ts, train_idx=train_idx, test_idx=test_idx
+    )
+    present = coverage["present_attack_classes"]
+    absent = coverage["absent_attack_classes"]
+    coverage_text = (
+        f"test dates={coverage['test_date_range']}；"
+        f"test attack classes={', '.join(present) or 'none'}"
+        + (f"（缺 {len(absent)} 类：{', '.join(absent)}）" if absent else "（无缺失）")
+    )
     scope = (
-        f"{_date_scope(csv_paths)}；attack labels={', '.join(attack_labels) or 'none'}；"
+        f"{_date_scope(csv_paths)}；{coverage_text}；"
         f"{args.split} {args.train_frac:.2f}/{1 - args.train_frac:.2f}"
     )
     base_model, base_scores, fit_s, predict_s = _fit_model(
@@ -341,6 +468,17 @@ def main(argv=None):
             ))
         grouped_ranges = grouped_metric_ranges(date_group_scan)
 
+    per_class_rows = []
+    if args.by_attack_class:
+        class_weights = scan_weights or [args.class_weight]
+        class_scores = scan_score_by_weight or {args.class_weight: base_scores}
+        for weight in class_weights:
+            per_class_rows.extend(per_attack_class_metrics(
+                label_ids[test_idx], class_names, y_test,
+                class_scores[weight] >= args.threshold,
+                class_weight=weight, threshold=args.threshold,
+            ))
+
     data_files = _file_metadata(csv_paths, stats)
     train_time_min = str(ts[train_idx].min()) if len(train_idx) else None
     train_time_max = str(ts[train_idx].max()) if len(train_idx) else None
@@ -381,6 +519,8 @@ def main(argv=None):
             "threshold": args.threshold,
         },
         "metrics_test": headline_metrics,
+        "data_scope": scope,
+        "coverage": coverage,
         "timing": {
             "fit_s": fit_s,
             "predict_all_test_s": predict_s,
@@ -412,8 +552,17 @@ def main(argv=None):
             },
             "latency": {"sample_count": latency["n"], "sample_seed": LATENCY_SEED,
                         "method": "warm-path single-row predict_proba; excludes preprocessing and model load"},
+            "test_coverage": {
+                "test_dates": coverage["test_dates"],
+                "test_date_range": coverage["test_date_range"],
+                "present_attack_classes": coverage["present_attack_classes"],
+                "absent_attack_classes": coverage["absent_attack_classes"],
+                "train_class_counts": coverage["train_class_counts"],
+                "test_class_counts": coverage["test_class_counts"],
+            },
         },
         "threshold_scan": scan_rows,
+        "per_attack_class_metrics": per_class_rows,
         "date_group_scan": date_group_scan,
         "grouped_metric_ranges": grouped_ranges,
         "evidence_level": EVIDENCE_LEVEL,
@@ -421,10 +570,16 @@ def main(argv=None):
         "caveats": [],
     }
     caveats = [
-        f"单文件评测；攻击类：{', '.join(attack_labels) or '无'}；不能外推未覆盖日期或攻击类型",
+        f"{len(csv_paths)} 个数据文件；数据集含攻击类：{', '.join(attack_labels) or '无'}；"
+        f"测试集实际覆盖攻击类：{', '.join(present) or '无'}；不能外推未覆盖日期或攻击类型",
         "标签沿用数据集原始标注，未逐条人工复核",
         "只评研判层数值 flow 特征；不代表文本检测层或生产效果",
     ]
+    if absent:
+        caveats.append(
+            f"数据集中有、但测试集缺失的攻击类：{', '.join(absent)}；"
+            "这些类的 recall 未在本报告中检验，整体 recall 不能当作它们的效果"
+        )
     if test_time_min and train_time_max and test_time_min < train_time_max:
         caveats.append("训练/测试时间范围重叠；该结果存在时序泄漏，不能作为有效 temporal 评测")
     if args.split == "stratified":
@@ -470,6 +625,7 @@ def render_md(r):
             "| ---: | --- | --- | --- | --- | --- | --- |",
             *scan_rows,
             "",
+            "",
         ])
     date_group_md = ""
     if r.get("date_group_scan"):
@@ -505,8 +661,59 @@ def render_md(r):
             "> 注意：pooled 测试集只覆盖切分点之后出现的日期；某日无攻击样本时 recall 记为 N/A，"
             "不得当作模型失效，也不得用单日结果外推其他日期/攻击类型。",
             "",
+            "",
         ])
     caveats = "\n".join("- " + c for c in r["caveats"])
+    coverage_md = ""
+    coverage = r.get("coverage")
+    if coverage:
+        counts_md = "\n".join(
+            f"| {name} | {coverage['train_class_counts'].get(name, 0)} | "
+            f"{coverage['test_class_counts'].get(name, 0)} |"
+            for name in coverage["class_names"]
+        )
+        coverage_md = "\n".join([
+            "## 测试集实际覆盖（数据范围口径）",
+            "",
+            "| 类别 | 训练行数 | 测试行数 |",
+            "| --- | ---: | ---: |",
+            counts_md,
+            "",
+            f"- 测试日期：{coverage['test_date_range']}（共 {len(coverage['test_dates'])} 组）",
+            f"- 测试集实际有攻击类：{', '.join(coverage['present_attack_classes']) or '无'}",
+            f"- 数据集中有、但测试集缺失的攻击类："
+            f"{', '.join(coverage['absent_attack_classes']) or '无'}",
+            "",
+            "> 某类测试行数为 0 时，该类 recall 不可计算；不得把整体 recall 当作该类表现。",
+            "",
+            "",
+        ])
+    per_class_md = ""
+    per_class_rows = r.get("per_attack_class_metrics") or []
+    if per_class_rows:
+        rows_md = []
+        for row in per_class_rows:
+            rows_md.append(
+                f"| {row['attack_class']} | {row['support']} | "
+                f"{_metric_text(row['recall'])} | {_metric_text(row['precision'])} | "
+                f"{_metric_text(row['false_positive_rate'])} | "
+                f"TP={row['tp']} FN={row['fn']} FP_benign={row['false_positives_benign']} | "
+                f"{row['class_weight']} | {row['threshold']:.2f} | "
+                f"{'是' if row['absent_in_test'] else '否'} |"
+            )
+        per_class_md = "\n".join([
+            "## 按攻击类拆分（同一测试集，非完整 one-vs-rest）",
+            "",
+            "| 攻击类 | 测试支持数 | recall | precision | FPR | 混淆（本类 TP/FN + 全部 benign FP） | "
+            "class_weight | threshold | 测试集缺失 |",
+            "| --- | ---: | ---: | ---: | ---: | --- | --- | ---: | --- |",
+            *rows_md,
+            "",
+            "> FPR 用同一测试集的全部 benign 计算；其他攻击类的样本不计入本类 TP 或 FP，"
+            "类间混淆不当作误报。测试集缺失的类 recall 记 N/A，不代表模型不会漏报该类。",
+            "",
+            "",
+        ])
     return f"""# CIC-IDS2018 研判层基线（GBDT 腿）
 
 > 自动生成于 {r['generated_at']}。证据级别：{r['evidence_level']}。
@@ -530,7 +737,7 @@ def render_md(r):
 - test 时间：{r['split']['test_time']}
 - 切分边界：train_max={r['split']['boundary']['train_max']}；test_min={r['split']['boundary']['test_min']}
 
-## 模型与运行配置
+{coverage_md}## 模型与运行配置
 
 `{r['model']['class']}`；max_iter={r['model']['max_iter']}；learning_rate={r['model']['learning_rate']}；
 random_state={r['model']['random_state']}；early_stopping={r['model']['early_stopping']}；
@@ -542,7 +749,7 @@ class_weight={r['model']['class_weight']}；headline threshold={r['model']['thre
 | ---: | ---: | ---: | ---: | ---: |
 | {metrics_row} |
 
-{scan_md}{date_group_md}## 延迟（x86 开发机，不代表板端）
+{scan_md}{date_group_md}{per_class_md}## 延迟（x86 开发机，不代表板端）
 
 - 模型加载前已完成；单条热路径 `predict_proba`，含 sklearn 调用、不含 CSV 清洗/模型加载；抽样 seed={LATENCY_SEED}，n={lat['n']}。
 - P50 {_metric_text(lat['p50_ms'])} ms；P95 {_metric_text(lat['p95_ms'])} ms；max {_metric_text(lat['max_ms'])} ms。

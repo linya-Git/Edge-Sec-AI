@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T14:05:44-0700",
+  "generated_at": "2026-12-05T23:30:40-0700",
   "environment": {
     "python": "3.12.3",
     "numpy": "1.26.4",
@@ -8,7 +8,15 @@
   },
   "data": {
     "files": [
-      "bench/real/.cache/cic-ids2018/Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv"
+      {
+        "path": "bench/real/.cache/cic-ids2018/Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv",
+        "name": "Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "da33c927018274f9d49b145baa00e4ce0526c25b3b890b34c489e247b5e24544",
+        "rows": 1048575,
+        "header_rows_skipped": 0,
+        "malformed_rows": 0,
+        "nan_cells": 11220
+      }
     ],
     "stats": {
       "files": [
@@ -31,9 +39,15 @@
         "Brute Force -Web": 249,
         "Brute Force -XSS": 79,
         "SQL Injection": 34
-      }
+      },
+      "label_classes": [
+        "Benign",
+        "Brute Force -Web",
+        "Brute Force -XSS",
+        "SQL Injection"
+      ]
     },
-    "load_s": 21.85089135169983
+    "load_s": 31.15175517598982
   },
   "split": {
     "protocol": "stratified 0.80/0.20 (seed=42)",
@@ -42,10 +56,16 @@
     "train_attack": 289,
     "test_attack": 73,
     "train_time": "1970-01-10T03:04:26 .. 2018-02-22T12:59:59",
-    "test_time": "1970-01-12T09:18:52 .. 2018-02-22T12:59:58"
+    "test_time": "1970-01-12T09:18:52 .. 2018-02-22T12:59:58",
+    "boundary": {
+      "train_min": "1970-01-10T03:04:26",
+      "train_max": "2018-02-22T12:59:59",
+      "test_min": "1970-01-12T09:18:52",
+      "test_max": "2018-02-22T12:59:58"
+    }
   },
   "model": {
-    "class": "HistGradientBoostingClassifier",
+    "class": "sklearn.ensemble.HistGradientBoostingClassifier",
     "max_iter": 200,
     "learning_rate": 0.1,
     "random_state": 42,
@@ -57,7 +77,7 @@
     "accuracy": 0.9993896507657976,
     "precision": 0.03389830508474576,
     "recall": 0.0273972602739726,
-    "f1": 0.0303030303030303,
+    "f1": 0.030303030303030304,
     "false_positive_rate": 0.00027189078576437083,
     "confusion": {
       "tp": 2,
@@ -70,23 +90,181 @@
       "benign": 209643
     }
   },
+  "data_scope": "Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；test dates=1970-01-12 .. 2018-02-22；test attack classes=Brute Force -Web, Brute Force -XSS, SQL Injection（无缺失）；stratified 0.80/0.20",
+  "coverage": {
+    "class_names": [
+      "Benign",
+      "Brute Force -Web",
+      "Brute Force -XSS",
+      "SQL Injection"
+    ],
+    "dataset_class_counts": {
+      "Benign": 1048213,
+      "Brute Force -Web": 249,
+      "Brute Force -XSS": 79,
+      "SQL Injection": 34
+    },
+    "train_class_counts": {
+      "Benign": 838570,
+      "Brute Force -Web": 199,
+      "Brute Force -XSS": 63,
+      "SQL Injection": 27
+    },
+    "test_class_counts": {
+      "Benign": 209643,
+      "Brute Force -Web": 50,
+      "Brute Force -XSS": 16,
+      "SQL Injection": 7
+    },
+    "test_rows": 209716,
+    "test_attack": 73,
+    "test_benign": 209643,
+    "present_attack_classes": [
+      "Brute Force -Web",
+      "Brute Force -XSS",
+      "SQL Injection"
+    ],
+    "absent_attack_classes": [],
+    "test_dates": [
+      "1970-01-12",
+      "2018-02-22"
+    ],
+    "test_date_range": "1970-01-12 .. 2018-02-22",
+    "test_nat_rows": 0
+  },
   "timing": {
-    "fit_s": 7.071091413497925,
-    "predict_all_test_s": 0.3487119674682617,
+    "fit_s": 12.05814453799394,
+    "predict_all_test_s": 0.5107009679777548,
     "single_row": {
       "n": 2000,
-      "p50_ms": 1.323214513831772,
-      "p95_ms": 1.3834806086379103,
-      "max_ms": 3.8860659988131374
+      "p50_ms": 2.3431550071109086,
+      "p95_ms": 3.9052322274073954,
+      "max_ms": 9.269372007111087
+    },
+    "latency_method": "warm-path single-row predict_proba; sample_count=2000; sample_seed=7; includes predict_proba call, excludes preprocessing/model load"
+  },
+  "reproducibility": {
+    "data_files": [
+      {
+        "name": "Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "da33c927018274f9d49b145baa00e4ce0526c25b3b890b34c489e247b5e24544",
+        "rows": 1048575
+      }
+    ],
+    "split": "stratified 0.80/0.20 (seed=42)",
+    "split_boundary": {
+      "train_max": "2018-02-22T12:59:59",
+      "test_min": "1970-01-12T09:18:52"
+    },
+    "split_seed": 42,
+    "model_random_state": 42,
+    "model_parameters": {
+      "max_iter": 200,
+      "learning_rate": 0.1,
+      "early_stopping": false,
+      "class_weight": "none"
+    },
+    "threshold": 0.5,
+    "threshold_scan": {
+      "enabled": false,
+      "step": 0.05,
+      "class_weights": []
+    },
+    "scan_fit_seconds_by_weight": {},
+    "latency": {
+      "sample_count": 2000,
+      "sample_seed": 7,
+      "method": "warm-path single-row predict_proba; excludes preprocessing and model load"
+    },
+    "test_coverage": {
+      "test_dates": [
+        "1970-01-12",
+        "2018-02-22"
+      ],
+      "test_date_range": "1970-01-12 .. 2018-02-22",
+      "present_attack_classes": [
+        "Brute Force -Web",
+        "Brute Force -XSS",
+        "SQL Injection"
+      ],
+      "absent_attack_classes": [],
+      "train_class_counts": {
+        "Benign": 838570,
+        "Brute Force -Web": 199,
+        "Brute Force -XSS": 63,
+        "SQL Injection": 27
+      },
+      "test_class_counts": {
+        "Benign": 209643,
+        "Brute Force -Web": 50,
+        "Brute Force -XSS": 16,
+        "SQL Injection": 7
+      }
     }
   },
-  "caveats": [
-    "stratified 分层随机切分：让稀有类进入测试集、recall 可算，但同一 campaign 的近重复流可能同时进训练/测试 → 指标偏乐观、不代表时序真实场景；严格时序结论请用 temporal",
-    "单个日文件，攻击类：Brute Force -Web, Brute Force -XSS, SQL Injection；不能外推全数据集",
-    "HistGB 与 v0.6 spike 的 GradientBoostingClassifier 不是同一实现；本评测只问数值 flow 特征上的 GBDT 能力上限，不是生产 GBDT 的复现",
-    "标签质量沿用数据集原始标注，未人工复核",
-    "时间切分防泄漏，但同一天内训练/测试分布仍可能高度相关",
-    "只评研判层；引擎检测层输入是文本告警，形态不同，不可比"
+  "threshold_scan": [],
+  "per_attack_class_metrics": [
+    {
+      "attack_class": "Brute Force -Web",
+      "support": 50,
+      "tp": 2,
+      "fn": 48,
+      "false_positives_benign": 57,
+      "true_negatives_benign": 209586,
+      "recall": 0.04,
+      "precision": 0.03389830508474576,
+      "false_positive_rate": 0.00027189078576437083,
+      "absent_in_test": false,
+      "class_weight": "none",
+      "threshold": 0.5,
+      "data_scope": "attack class=Brute Force -Web；test support=50；test benign=209643；class_weight=none；threshold=0.50",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 attack class=Brute Force -Web；test support=50；test benign=209643；class_weight=none；threshold=0.50 下取得 recall=0.0400 / FPR=0.0003；不代表其他日期或其他攻击类型下的表现。"
+    },
+    {
+      "attack_class": "Brute Force -XSS",
+      "support": 16,
+      "tp": 0,
+      "fn": 16,
+      "false_positives_benign": 57,
+      "true_negatives_benign": 209586,
+      "recall": 0.0,
+      "precision": 0.0,
+      "false_positive_rate": 0.00027189078576437083,
+      "absent_in_test": false,
+      "class_weight": "none",
+      "threshold": 0.5,
+      "data_scope": "attack class=Brute Force -XSS；test support=16；test benign=209643；class_weight=none；threshold=0.50",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 attack class=Brute Force -XSS；test support=16；test benign=209643；class_weight=none；threshold=0.50 下取得 recall=0.0000 / FPR=0.0003；不代表其他日期或其他攻击类型下的表现。"
+    },
+    {
+      "attack_class": "SQL Injection",
+      "support": 7,
+      "tp": 0,
+      "fn": 7,
+      "false_positives_benign": 57,
+      "true_negatives_benign": 209586,
+      "recall": 0.0,
+      "precision": 0.0,
+      "false_positive_rate": 0.00027189078576437083,
+      "absent_in_test": false,
+      "class_weight": "none",
+      "threshold": 0.5,
+      "data_scope": "attack class=SQL Injection；test support=7；test benign=209643；class_weight=none；threshold=0.50",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 attack class=SQL Injection；test support=7；test benign=209643；class_weight=none；threshold=0.50 下取得 recall=0.0000 / FPR=0.0003；不代表其他日期或其他攻击类型下的表现。"
+    }
   ],
-  "evidence_level": "E3-（真实数据，单日单类）"
+  "date_group_scan": [],
+  "grouped_metric_ranges": {},
+  "evidence_level": "E3-",
+  "evidence_definition": "E3-：使用真实 CIC-IDS2018 样本，但标签未经逐条人工复核，日期/攻击类型/切分覆盖有限；不能外推至生产、院内流量或未覆盖攻击类型，也不能单独作为部署/A4 通过证据。",
+  "caveats": [
+    "分层随机切分可能让 campaign 近重复样本跨训练/测试；指标可能偏乐观，不代表真实时序泛化",
+    "1 个数据文件；数据集含攻击类：Brute Force -Web, Brute Force -XSS, SQL Injection；测试集实际覆盖攻击类：Brute Force -Web, Brute Force -XSS, SQL Injection；不能外推未覆盖日期或攻击类型",
+    "标签沿用数据集原始标注，未逐条人工复核",
+    "只评研判层数值 flow 特征；不代表文本检测层或生产效果",
+    "训练/测试时间范围重叠；该结果存在时序泄漏，不能作为有效 temporal 评测"
+  ]
 }

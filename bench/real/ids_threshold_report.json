@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T22:52:27-0700",
+  "generated_at": "2026-12-05T23:15:53-0700",
   "environment": {
     "python": "3.12.3",
     "numpy": "1.26.4",
@@ -37,9 +37,13 @@
       "labels": {
         "Benign": 238037,
         "Infilteration": 93063
-      }
+      },
+      "label_classes": [
+        "Benign",
+        "Infilteration"
+      ]
     },
-    "load_s": 7.364581375994021
+    "load_s": 7.599666100984905
   },
   "split": {
     "protocol": "temporal 0.80/0.20",
@@ -82,14 +86,45 @@
       "benign": 55462
     }
   },
+  "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
+  "coverage": {
+    "class_names": [
+      "Benign",
+      "Infilteration"
+    ],
+    "dataset_class_counts": {
+      "Benign": 238037,
+      "Infilteration": 93063
+    },
+    "train_class_counts": {
+      "Benign": 182575,
+      "Infilteration": 82305
+    },
+    "test_class_counts": {
+      "Benign": 55462,
+      "Infilteration": 10758
+    },
+    "test_rows": 66220,
+    "test_attack": 10758,
+    "test_benign": 55462,
+    "present_attack_classes": [
+      "Infilteration"
+    ],
+    "absent_attack_classes": [],
+    "test_dates": [
+      "2018-03-01"
+    ],
+    "test_date_range": "2018-03-01 .. 2018-03-01",
+    "test_nat_rows": 0
+  },
   "timing": {
-    "fit_s": 3.0214575990103185,
-    "predict_all_test_s": 0.12223269700189121,
+    "fit_s": 2.3613568090077024,
+    "predict_all_test_s": 0.08017980700242333,
     "single_row": {
       "n": 2000,
-      "p50_ms": 1.489603499067016,
-      "p95_ms": 2.2026922495570034,
-      "max_ms": 29.683614004170522
+      "p50_ms": 1.413133999449201,
+      "p95_ms": 1.6537788993446156,
+      "max_ms": 5.72638597805053
     },
     "latency_method": "warm-path single-row predict_proba; sample_count=2000; sample_seed=7; includes predict_proba call, excludes preprocessing/model load"
   },
@@ -124,13 +159,31 @@
       ]
     },
     "scan_fit_seconds_by_weight": {
-      "none": 3.0214575990103185,
-      "balanced": 2.7178518750006333
+      "none": 2.3613568090077024,
+      "balanced": 2.7037897369882558
     },
     "latency": {
       "sample_count": 2000,
       "sample_seed": 7,
       "method": "warm-path single-row predict_proba; excludes preprocessing and model load"
+    },
+    "test_coverage": {
+      "test_dates": [
+        "2018-03-01"
+      ],
+      "test_date_range": "2018-03-01 .. 2018-03-01",
+      "present_attack_classes": [
+        "Infilteration"
+      ],
+      "absent_attack_classes": [],
+      "train_class_counts": {
+        "Benign": 182575,
+        "Infilteration": 82305
+      },
+      "test_class_counts": {
+        "Benign": 55462,
+        "Infilteration": 10758
+      }
     }
   },
   "threshold_scan": [
@@ -149,9 +202,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.00、class_weight=none 取得 recall=1.0000 / FPR=1.0000；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.00、class_weight=none 取得 recall=1.0000 / FPR=1.0000；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -169,9 +222,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.00、class_weight=balanced 取得 recall=1.0000 / FPR=1.0000；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.00、class_weight=balanced 取得 recall=1.0000 / FPR=1.0000；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -189,9 +242,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.05、class_weight=none 取得 recall=0.9998 / FPR=0.9834；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.05、class_weight=none 取得 recall=0.9998 / FPR=0.9834；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -209,9 +262,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.05、class_weight=balanced 取得 recall=0.9999 / FPR=0.9917；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.05、class_weight=balanced 取得 recall=0.9999 / FPR=0.9917；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -229,9 +282,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.10、class_weight=none 取得 recall=0.9976 / FPR=0.9023；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.10、class_weight=none 取得 recall=0.9976 / FPR=0.9023；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -249,9 +302,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.10、class_weight=balanced 取得 recall=0.9998 / FPR=0.9799；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.10、class_weight=balanced 取得 recall=0.9998 / FPR=0.9799；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -269,9 +322,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.15、class_weight=none 取得 recall=0.9950 / FPR=0.8624；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.15、class_weight=none 取得 recall=0.9950 / FPR=0.8624；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -289,9 +342,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.15、class_weight=balanced 取得 recall=0.9992 / FPR=0.9526；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.15、class_weight=balanced 取得 recall=0.9992 / FPR=0.9526；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -309,9 +362,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.20、class_weight=none 取得 recall=0.9805 / FPR=0.8090；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.20、class_weight=none 取得 recall=0.9805 / FPR=0.8090；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -329,9 +382,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.20、class_weight=balanced 取得 recall=0.9973 / FPR=0.8951；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.20、class_weight=balanced 取得 recall=0.9973 / FPR=0.8951；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -349,9 +402,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.25、class_weight=none 取得 recall=0.8675 / FPR=0.5687；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.25、class_weight=none 取得 recall=0.8675 / FPR=0.5687；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -369,9 +422,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.25、class_weight=balanced 取得 recall=0.9962 / FPR=0.8705；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.25、class_weight=balanced 取得 recall=0.9962 / FPR=0.8705；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -389,9 +442,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.30、class_weight=none 取得 recall=0.6558 / FPR=0.2582；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.30、class_weight=none 取得 recall=0.6558 / FPR=0.2582；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -409,9 +462,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.30、class_weight=balanced 取得 recall=0.9935 / FPR=0.8558；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.30、class_weight=balanced 取得 recall=0.9935 / FPR=0.8558；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -429,9 +482,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.35、class_weight=none 取得 recall=0.5983 / FPR=0.1604；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.35、class_weight=none 取得 recall=0.5983 / FPR=0.1604；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -449,9 +502,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.35、class_weight=balanced 取得 recall=0.9830 / FPR=0.8177；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.35、class_weight=balanced 取得 recall=0.9830 / FPR=0.8177；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -469,9 +522,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.40、class_weight=none 取得 recall=0.5782 / FPR=0.1156；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.40、class_weight=none 取得 recall=0.5782 / FPR=0.1156；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -489,9 +542,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.40、class_weight=balanced 取得 recall=0.9340 / FPR=0.6906；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.40、class_weight=balanced 取得 recall=0.9340 / FPR=0.6906；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -509,9 +562,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.45、class_weight=none 取得 recall=0.4885 / FPR=0.0494；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.45、class_weight=none 取得 recall=0.4885 / FPR=0.0494；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -529,9 +582,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.45、class_weight=balanced 取得 recall=0.7292 / FPR=0.3659；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.45、class_weight=balanced 取得 recall=0.7292 / FPR=0.3659；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -549,9 +602,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.50、class_weight=none 取得 recall=0.4781 / FPR=0.0342；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.50、class_weight=none 取得 recall=0.4781 / FPR=0.0342；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -569,9 +622,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.50、class_weight=balanced 取得 recall=0.6449 / FPR=0.2277；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.50、class_weight=balanced 取得 recall=0.6449 / FPR=0.2277；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -589,9 +642,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.55、class_weight=none 取得 recall=0.4607 / FPR=0.0158；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.55、class_weight=none 取得 recall=0.4607 / FPR=0.0158；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -609,9 +662,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.55、class_weight=balanced 取得 recall=0.5938 / FPR=0.1456；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.55、class_weight=balanced 取得 recall=0.5938 / FPR=0.1456；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -629,9 +682,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.60、class_weight=none 取得 recall=0.4553 / FPR=0.0087；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.60、class_weight=none 取得 recall=0.4553 / FPR=0.0087；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -649,9 +702,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.60、class_weight=balanced 取得 recall=0.5736 / FPR=0.1133；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.60、class_weight=balanced 取得 recall=0.5736 / FPR=0.1133；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -669,9 +722,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.65、class_weight=none 取得 recall=0.4499 / FPR=0.0050；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.65、class_weight=none 取得 recall=0.4499 / FPR=0.0050；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -689,9 +742,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.65、class_weight=balanced 取得 recall=0.4841 / FPR=0.0453；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.65、class_weight=balanced 取得 recall=0.4841 / FPR=0.0453；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -709,9 +762,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.70、class_weight=none 取得 recall=0.4451 / FPR=0.0032；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.70、class_weight=none 取得 recall=0.4451 / FPR=0.0032；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -729,9 +782,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.70、class_weight=balanced 取得 recall=0.4628 / FPR=0.0162；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.70、class_weight=balanced 取得 recall=0.4628 / FPR=0.0162；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -749,9 +802,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.75、class_weight=none 取得 recall=0.4390 / FPR=0.0025；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.75、class_weight=none 取得 recall=0.4390 / FPR=0.0025；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -769,9 +822,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.75、class_weight=balanced 取得 recall=0.4528 / FPR=0.0073；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.75、class_weight=balanced 取得 recall=0.4528 / FPR=0.0073；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -789,9 +842,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.80、class_weight=none 取得 recall=0.4319 / FPR=0.0020；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.80、class_weight=none 取得 recall=0.4319 / FPR=0.0020；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -809,9 +862,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.80、class_weight=balanced 取得 recall=0.4475 / FPR=0.0042；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.80、class_weight=balanced 取得 recall=0.4475 / FPR=0.0042；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -829,9 +882,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.85、class_weight=none 取得 recall=0.4247 / FPR=0.0016；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.85、class_weight=none 取得 recall=0.4247 / FPR=0.0016；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -849,9 +902,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.85、class_weight=balanced 取得 recall=0.4393 / FPR=0.0025；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.85、class_weight=balanced 取得 recall=0.4393 / FPR=0.0025；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -869,9 +922,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.90、class_weight=none 取得 recall=0.4058 / FPR=0.0010；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.90、class_weight=none 取得 recall=0.4058 / FPR=0.0010；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -889,9 +942,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.90、class_weight=balanced 取得 recall=0.4277 / FPR=0.0019；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.90、class_weight=balanced 取得 recall=0.4277 / FPR=0.0019；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -909,9 +962,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.95、class_weight=none 取得 recall=0.0207 / FPR=0.0005；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.95、class_weight=none 取得 recall=0.0207 / FPR=0.0005；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -929,9 +982,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.95、class_weight=balanced 取得 recall=0.4046 / FPR=0.0011；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 0.95、class_weight=balanced 取得 recall=0.4046 / FPR=0.0011；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -949,9 +1002,9 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 1.00、class_weight=none 取得 recall=0.0000 / FPR=0.0000；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 1.00、class_weight=none 取得 recall=0.0000 / FPR=0.0000；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     },
     {
@@ -969,82 +1022,54 @@
         "attack": 10758,
         "benign": 55462
       },
-      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 1.00、class_weight=balanced 取得 recall=0.0000 / FPR=0.0000；不代表其他日期或攻击类型下的表现。",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-03-01 .. 2018-03-01；test attack classes=Infilteration（无缺失）；temporal 0.80/0.20 下，阈值 1.00、class_weight=balanced 取得 recall=0.0000 / FPR=0.0000；不代表其他日期或攻击类型下的表现。",
       "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
     }
   ],
-  "date_group_scan": [
+  "per_attack_class_metrics": [
     {
-      "date": "2018-03-01",
-      "class_weight": "none",
-      "threshold": 0.5,
-      "rows": 66220,
-      "attack": 10758,
-      "benign": 55462,
-      "attack_fraction": 0.16245847176079733,
+      "attack_class": "Infilteration",
+      "support": 10758,
+      "tp": 5143,
+      "fn": 5615,
+      "false_positives_benign": 1899,
+      "true_negatives_benign": 53563,
       "recall": 0.47806283695854246,
+      "precision": 0.7303322919625107,
       "false_positive_rate": 0.034239659586744076,
-      "confusion": {
-        "tp": 5143,
-        "tn": 53563,
-        "fp": 1899,
-        "fn": 5615
-      },
-      "data_scope": "test date=2018-03-01; class_weight=none; threshold=0.50",
+      "absent_in_test": false,
+      "class_weight": "none",
+      "threshold": 0.5,
+      "data_scope": "attack class=Infilteration；test support=10758；test benign=55462；class_weight=none；threshold=0.50",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 test date=2018-03-01; class_weight=none; threshold=0.50 下取得 recall=0.4781 / FPR=0.0342；不代表其他日期或攻击类型。"
+      "non_extrapolation_statement": "在 attack class=Infilteration；test support=10758；test benign=55462；class_weight=none；threshold=0.50 下取得 recall=0.4781 / FPR=0.0342；不代表其他日期或其他攻击类型下的表现。"
     },
     {
-      "date": "2018-03-01",
+      "attack_class": "Infilteration",
+      "support": 10758,
+      "tp": 6938,
+      "fn": 3820,
+      "false_positives_benign": 12628,
+      "true_negatives_benign": 42834,
+      "recall": 0.6449154117865774,
+      "precision": 0.35459470510068486,
+      "false_positive_rate": 0.22768742562475208,
+      "absent_in_test": false,
       "class_weight": "balanced",
       "threshold": 0.5,
-      "rows": 66220,
-      "attack": 10758,
-      "benign": 55462,
-      "attack_fraction": 0.16245847176079733,
-      "recall": 0.6449154117865774,
-      "false_positive_rate": 0.22768742562475208,
-      "confusion": {
-        "tp": 6938,
-        "tn": 42834,
-        "fp": 12628,
-        "fn": 3820
-      },
-      "data_scope": "test date=2018-03-01; class_weight=balanced; threshold=0.50",
+      "data_scope": "attack class=Infilteration；test support=10758；test benign=55462；class_weight=balanced；threshold=0.50",
       "evidence_level": "E3-",
-      "non_extrapolation_statement": "在 test date=2018-03-01; class_weight=balanced; threshold=0.50 下取得 recall=0.6449 / FPR=0.2277；不代表其他日期或攻击类型。"
+      "non_extrapolation_statement": "在 attack class=Infilteration；test support=10758；test benign=55462；class_weight=balanced；threshold=0.50 下取得 recall=0.6449 / FPR=0.2277；不代表其他日期或其他攻击类型下的表现。"
     }
   ],
-  "grouped_metric_ranges": {
-    "balanced": {
-      "date_groups": 1,
-      "recall_defined_groups": 1,
-      "recall_min": 0.6449154117865774,
-      "recall_max": 0.6449154117865774,
-      "recall_range": 0.0,
-      "fpr_defined_groups": 1,
-      "fpr_min": 0.22768742562475208,
-      "fpr_max": 0.22768742562475208,
-      "fpr_range": 0.0
-    },
-    "none": {
-      "date_groups": 1,
-      "recall_defined_groups": 1,
-      "recall_min": 0.47806283695854246,
-      "recall_max": 0.47806283695854246,
-      "recall_range": 0.0,
-      "fpr_defined_groups": 1,
-      "fpr_min": 0.034239659586744076,
-      "fpr_max": 0.034239659586744076,
-      "fpr_range": 0.0
-    }
-  },
+  "date_group_scan": [],
+  "grouped_metric_ranges": {},
   "evidence_level": "E3-",
   "evidence_definition": "E3-：使用真实 CIC-IDS2018 样本，但标签未经逐条人工复核，日期/攻击类型/切分覆盖有限；不能外推至生产、院内流量或未覆盖攻击类型，也不能单独作为部署/A4 通过证据。",
   "caveats": [
-    "单文件评测；攻击类：Infilteration；不能外推未覆盖日期或攻击类型",
+    "1 个数据文件；数据集含攻击类：Infilteration；测试集实际覆盖攻击类：Infilteration；不能外推未覆盖日期或攻击类型",
     "标签沿用数据集原始标注，未逐条人工复核",
     "只评研判层数值 flow 特征；不代表文本检测层或生产效果"
   ]
