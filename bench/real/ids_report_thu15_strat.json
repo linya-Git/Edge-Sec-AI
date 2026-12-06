@@ -1,0 +1,241 @@
+{
+  "generated_at": "2026-12-06T00:09:14-0700",
+  "environment": {
+    "python": "3.12.3",
+    "numpy": "1.26.4",
+    "sklearn": "1.9.1",
+    "machine": "x86_64"
+  },
+  "data": {
+    "files": [
+      {
+        "path": "bench/real/.cache/cic-ids2018/Thursday-15-02-2018_TrafficForML_CICFlowMeter.csv",
+        "name": "Thursday-15-02-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "fa2947a8256d81ee9103ae16139d62d0e17aa23e696ee80d9e76fb51c01c9c4b",
+        "rows": 1048575,
+        "header_rows_skipped": 0,
+        "malformed_rows": 0,
+        "nan_cells": 16054
+      }
+    ],
+    "stats": {
+      "files": [
+        {
+          "path": "bench/real/.cache/cic-ids2018/Thursday-15-02-2018_TrafficForML_CICFlowMeter.csv",
+          "rows": 1048575,
+          "header_rows_skipped": 0,
+          "malformed_rows": 0,
+          "nan_cells": 16054
+        }
+      ],
+      "rows_read": 1048575,
+      "header_rows_skipped": 0,
+      "malformed_rows": 0,
+      "nan_cells": 16054,
+      "rows_with_nan": 8027,
+      "unparsed_timestamps": 0,
+      "labels": {
+        "Benign": 996077,
+        "DoS attacks-GoldenEye": 41508,
+        "DoS attacks-Slowloris": 10990
+      },
+      "label_classes": [
+        "Benign",
+        "DoS attacks-GoldenEye",
+        "DoS attacks-Slowloris"
+      ]
+    },
+    "load_s": 32.248622282000724
+  },
+  "split": {
+    "protocol": "stratified 0.80/0.20 (seed=42)",
+    "train_rows": 838859,
+    "test_rows": 209716,
+    "train_attack": 41998,
+    "test_attack": 10500,
+    "train_time": "2018-02-15T01:00:00 .. 2018-02-15T12:59:59",
+    "test_time": "2018-02-15T01:00:00 .. 2018-02-15T12:59:59",
+    "boundary": {
+      "train_min": "2018-02-15T01:00:00",
+      "train_max": "2018-02-15T12:59:59",
+      "test_min": "2018-02-15T01:00:00",
+      "test_max": "2018-02-15T12:59:59"
+    }
+  },
+  "model": {
+    "class": "sklearn.ensemble.HistGradientBoostingClassifier",
+    "max_iter": 200,
+    "learning_rate": 0.1,
+    "random_state": 42,
+    "early_stopping": false,
+    "class_weight": "none",
+    "threshold": 0.5
+  },
+  "metrics_test": {
+    "accuracy": 0.9999952316466078,
+    "precision": 0.999904770974193,
+    "recall": 1.0,
+    "f1": 0.9999523832198467,
+    "false_positive_rate": 5.019677134366718e-06,
+    "confusion": {
+      "tp": 10500,
+      "tn": 199215,
+      "fp": 1,
+      "fn": 0
+    },
+    "support": {
+      "attack": 10500,
+      "benign": 199216
+    }
+  },
+  "data_scope": "Thursday-15-02-2018_TrafficForML_CICFlowMeter.csv；test dates=2018-02-15 .. 2018-02-15；test attack classes=DoS attacks-GoldenEye, DoS attacks-Slowloris（无缺失）；stratified 0.80/0.20",
+  "coverage": {
+    "class_names": [
+      "Benign",
+      "DoS attacks-GoldenEye",
+      "DoS attacks-Slowloris"
+    ],
+    "dataset_class_counts": {
+      "Benign": 996077,
+      "DoS attacks-GoldenEye": 41508,
+      "DoS attacks-Slowloris": 10990
+    },
+    "train_class_counts": {
+      "Benign": 796861,
+      "DoS attacks-GoldenEye": 33267,
+      "DoS attacks-Slowloris": 8731
+    },
+    "test_class_counts": {
+      "Benign": 199216,
+      "DoS attacks-GoldenEye": 8241,
+      "DoS attacks-Slowloris": 2259
+    },
+    "test_rows": 209716,
+    "test_attack": 10500,
+    "test_benign": 199216,
+    "present_attack_classes": [
+      "DoS attacks-GoldenEye",
+      "DoS attacks-Slowloris"
+    ],
+    "absent_attack_classes": [],
+    "test_dates": [
+      "2018-02-15"
+    ],
+    "test_date_range": "2018-02-15 .. 2018-02-15",
+    "test_nat_rows": 0
+  },
+  "timing": {
+    "fit_s": 15.252931562019512,
+    "predict_all_test_s": 0.7996926829800941,
+    "single_row": {
+      "n": 2000,
+      "p50_ms": 3.823308492428623,
+      "p95_ms": 4.094456389429979,
+      "max_ms": 13.358147989492863
+    },
+    "latency_method": "warm-path single-row predict_proba; sample_count=2000; sample_seed=7; includes predict_proba call, excludes preprocessing/model load"
+  },
+  "reproducibility": {
+    "data_files": [
+      {
+        "name": "Thursday-15-02-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "fa2947a8256d81ee9103ae16139d62d0e17aa23e696ee80d9e76fb51c01c9c4b",
+        "rows": 1048575
+      }
+    ],
+    "split": "stratified 0.80/0.20 (seed=42)",
+    "split_boundary": {
+      "train_max": "2018-02-15T12:59:59",
+      "test_min": "2018-02-15T01:00:00"
+    },
+    "split_seed": 42,
+    "model_random_state": 42,
+    "model_parameters": {
+      "max_iter": 200,
+      "learning_rate": 0.1,
+      "early_stopping": false,
+      "class_weight": "none"
+    },
+    "threshold": 0.5,
+    "threshold_scan": {
+      "enabled": false,
+      "step": 0.05,
+      "class_weights": []
+    },
+    "scan_fit_seconds_by_weight": {},
+    "latency": {
+      "sample_count": 2000,
+      "sample_seed": 7,
+      "method": "warm-path single-row predict_proba; excludes preprocessing and model load"
+    },
+    "test_coverage": {
+      "test_dates": [
+        "2018-02-15"
+      ],
+      "test_date_range": "2018-02-15 .. 2018-02-15",
+      "present_attack_classes": [
+        "DoS attacks-GoldenEye",
+        "DoS attacks-Slowloris"
+      ],
+      "absent_attack_classes": [],
+      "train_class_counts": {
+        "Benign": 796861,
+        "DoS attacks-GoldenEye": 33267,
+        "DoS attacks-Slowloris": 8731
+      },
+      "test_class_counts": {
+        "Benign": 199216,
+        "DoS attacks-GoldenEye": 8241,
+        "DoS attacks-Slowloris": 2259
+      }
+    }
+  },
+  "threshold_scan": [],
+  "per_attack_class_metrics": [
+    {
+      "attack_class": "DoS attacks-GoldenEye",
+      "support": 8241,
+      "tp": 8241,
+      "fn": 0,
+      "false_positives_benign": 1,
+      "true_negatives_benign": 199215,
+      "recall": 1.0,
+      "precision": 0.9998786702256733,
+      "false_positive_rate": 5.019677134366718e-06,
+      "absent_in_test": false,
+      "class_weight": "none",
+      "threshold": 0.5,
+      "data_scope": "attack class=DoS attacks-GoldenEye；test support=8241；test benign=199216；class_weight=none；threshold=0.50",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 attack class=DoS attacks-GoldenEye；test support=8241；test benign=199216；class_weight=none；threshold=0.50 下取得 recall=1.0000 / FPR=0.0000；不代表其他日期或其他攻击类型下的表现。"
+    },
+    {
+      "attack_class": "DoS attacks-Slowloris",
+      "support": 2259,
+      "tp": 2259,
+      "fn": 0,
+      "false_positives_benign": 1,
+      "true_negatives_benign": 199215,
+      "recall": 1.0,
+      "precision": 0.9995575221238938,
+      "false_positive_rate": 5.019677134366718e-06,
+      "absent_in_test": false,
+      "class_weight": "none",
+      "threshold": 0.5,
+      "data_scope": "attack class=DoS attacks-Slowloris；test support=2259；test benign=199216；class_weight=none；threshold=0.50",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 attack class=DoS attacks-Slowloris；test support=2259；test benign=199216；class_weight=none；threshold=0.50 下取得 recall=1.0000 / FPR=0.0000；不代表其他日期或其他攻击类型下的表现。"
+    }
+  ],
+  "date_group_scan": [],
+  "grouped_metric_ranges": {},
+  "evidence_level": "E3-",
+  "evidence_definition": "E3-：使用真实 CIC-IDS2018 样本，但标签未经逐条人工复核，日期/攻击类型/切分覆盖有限；不能外推至生产、院内流量或未覆盖攻击类型，也不能单独作为部署/A4 通过证据。",
+  "caveats": [
+    "分层随机切分可能让 campaign 近重复样本跨训练/测试；指标可能偏乐观，不代表真实时序泛化",
+    "1 个数据文件；数据集含攻击类：DoS attacks-GoldenEye, DoS attacks-Slowloris；测试集实际覆盖攻击类：DoS attacks-GoldenEye, DoS attacks-Slowloris；不能外推未覆盖日期或攻击类型",
+    "标签沿用数据集原始标注，未逐条人工复核",
+    "只评研判层数值 flow 特征；不代表文本检测层或生产效果",
+    "训练/测试时间范围重叠；该结果存在时序泄漏，不能作为有效 temporal 评测"
+  ]
+}

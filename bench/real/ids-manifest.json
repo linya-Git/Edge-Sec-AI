@@ -63,11 +63,26 @@
             "naive temporal 80/20 把全部 362 攻击放进训练侧，测试集 attack=0——该日文件不能按此协议评测 recall",
             "nan_cells=11220；5 行 1970 时间戳（脏数据）"
           ]
+        },
+        {
+          "name": "Thursday-15-02-2018_TrafficForML_CICFlowMeter.csv",
+          "key": "Processed Traffic Data for ML Algorithms/Thursday-15-02-2018_TrafficForML_CICFlowMeter.csv",
+          "bytes": 375945899,
+          "rows": 1048575,
+          "labels": {"Benign": 996077, "DoS attacks-GoldenEye": 41508, "DoS attacks-Slowloris": 10990, "header_dup": 0},
+          "sha256_prefix": "fa2947a8256d81ee",
+          "sha256": "fa2947a8256d81ee9103ae16139d62d0e17aa23e696ee80d9e76fb51c01c9c4b",
+          "local": "bench/real/.cache/cic-ids2018/Thursday-15-02-2018_TrafficForML_CICFlowMeter.csv",
+          "quality_notes": [
+            "该日文件实测只有 GoldenEye / Slowloris 两个 DoS 子类；数据集页列出的 Hulk/Slowhttptest 不在本文件中，标签以实测为准",
+            "nan_cells=16054；无重复表头、无畸形行、无未解析时间戳",
+            "temporal 80/20 把 GoldenEye（41508 行）全部放进训练侧，测试集只含 Slowloris——第三个日文件连续复现同一模式：时间聚集的攻击类无法用 naive temporal split 进入测试"
+          ]
         }
       ],
       "not_downloaded_yet": [
-        "其余 7 个日文件（合计 ~5.3 GB）：Friday-02-03 / Friday-16-02 / Friday-23-02 / Thuesday-20-02(4.05GB) / Thursday-15-02 / Wednesday-21-02 / Wednesday-28-02",
-        "已扩到三个日文件（Infiltration / 暴力破解 / Web）；Web 类因样本极稀少暴露 naive temporal split 失效，需专门的分层/攻击感知切分才能评 recall"
+        "其余 6 个日文件（合计 ~4.9 GB）：Friday-02-03 / Friday-16-02 / Friday-23-02 / Thuesday-20-02(4.05GB) / Wednesday-21-02 / Wednesday-28-02",
+        "已扩到四个日文件（Infiltration / 暴力破解 / Web / DoS）；连续三个日文件暴露 naive temporal split 无法把时间聚集的攻击类带进测试，多攻击类型验证需要专门切分"
       ]
     },
     "csic-2010": {
@@ -150,6 +165,37 @@
           "leakage_probe": {"attack_rows": 362, "unique_feature_vectors": 338, "test_attack": 73, "exact_twin_in_train": 4, "reading": "精确重复仅 4/73，不足以解释 balanced 0.96 recall；但近重复(非精确)未排除，仍不能当生产证据"}
         }
       },
+      "fourth_day": {
+        "file": "Thursday-15-02-2018（DoS）",
+        "classes": "DoS attacks-GoldenEye 41508 / DoS attacks-Slowloris 10990 / Benign 996077",
+        "reports": [
+          "bench/real/ids_report_thu15.md",
+          "bench/real/ids_report_thu15_balanced.md",
+          "bench/real/ids_report_thu15_strat.md",
+          "bench/real/ids_report_thu15_strat_balanced.md"
+        ],
+        "temporal": {
+          "coverage": "测试集 209715 行（2018-02-15 11:16..12:59）只含 Slowloris 6741 行；GoldenEye 41508 行全部在训练侧",
+          "default": {"recall": 0.9681, "fpr": 0.0, "fp_benign": 3, "note": "只检验 Slowloris 一类"},
+          "balanced": {"recall": 0.9156, "fpr": 0.0, "fp_benign": 3}
+        },
+        "stratified": {
+          "protocol": "stratified 80/20 seed=42；test_attack 10500（GoldenEye 8241 / Slowloris 2259）",
+          "result": "none 与 balanced 均 recall 1.0000 / FPR 0.0000（none FP 1、balanced FP 2），两个子类分别 1.0/1.0 —— 指标饱和",
+          "leakage_probe": {
+            "attack_rows": 52498,
+            "unique_feature_vectors": 51104,
+            "test_attack": 10500,
+            "exact_twin_in_train": 351,
+            "slowloris_test": 2259,
+            "slowloris_twins": 318,
+            "goldeneye_test": 8241,
+            "goldeneye_twins": 33,
+            "reading": "Slowloris 14%（318/2259）测试行在训练侧有精确同形，GoldenEye 仅 0.4%；精确重复解释不了 GoldenEye 满分，但 DoS 流量本身脚本化、近重复未排除，1.0 仍只能当可分性上界"
+          }
+        },
+        "caveat": "stratified 是唯一让两类同时进入测试的口径，但指标饱和到 1.0 且存在精确重复，不能当多类泛化证据；temporal 口径只覆盖 Slowloris。E3-。"
+      },
       "llm_leg": {
         "script": "bench/real/cic_llm_eval.py",
         "protocol": "同一 temporal 80/20 的同一 test_idx；测试集分层抽样 400 条（attack 200 / benign 200）",
@@ -186,9 +232,9 @@
       },
       "multi_attack_coverage": {
         "feature": "cic_eval.py --by-attack-class；报告含《测试集实际覆盖》与《按攻击类拆分》",
-        "finding": "三个日文件里没有一次是'多攻击类型同时进入测试集且样本足够'：首日与 pooled 测试只含 Infilteration；Wed-14 训练含 FTP/SSH 但测试只含 FTP（SSH 0 行）；Thu-22 stratified 是唯一测试集内多类并存，但每类仅 7~50 个正例",
-        "reading": "多攻击类型验证（S3）尚未成立；不能把单类 recall 当作多类表现。阈值扫描的 data_scope 已改为按测试集实际覆盖生成，避免把数据集全部标签写进每个点",
-        "next": "新增日文件（如 Friday-02-03 的 DDoS / Botnet）或攻击感知切分后再做 S3",
+        "finding": "四个日文件里没有一次在 temporal 口径下做到'多攻击类型同时进入测试'：首日测试只含 Infilteration；Wed-14 训练 FTP/SSH、测试只含 FTP；Thu-15 训练 GoldenEye/Slowloris、测试只含 Slowloris；Thu-22 temporal 测试无正例。stratified 能让双类/多类同时进测试，但 Thu-15 与 Thu-22 都饱和到 ~1.0，且存在精确重复（Thu-15 Slowloris 14%、Thu-22 Web 4/73）",
+        "reading": "多攻击类型验证（S3）在 temporal 口径下尚未成立；stratified 多类同测只能给出乐观上界，不能证明泛化。CIC 这批 DoS/暴力破解/Web 流量对 GBDT 趋向线性可分，A4 的区分信息主要来自 Infilteration（recall 0.478）这一非平凡点",
+        "next": "改用按 campaign/时段分组的攻击感知切分，或选更难的类别（DDoS/Botnet 日文件）；在此之前不把多类上界当验证结论",
         "evidence_level": "E3-"
       }
     },

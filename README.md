@@ -89,7 +89,9 @@ D 线的模块放进了 `codescan/`，依赖已理清（`requests`，外加 semg
 不是实测。实板跑过之前，别拿这些数字对外承诺。
 
 `docs/legacy/` 是旧项目攒下的调研和踩坑记录，供查阅，不代表本项目的现状，也不是已验证的结论。
-`bench/real/` 是本项目自己的真实 CVE 评测集（OSV 公告 + GitHub 修复提交），结果随规则和语料变。
+`bench/real/` 有两套互相独立的真实评测：一套是本项目自己的真实 CVE 集（OSV 公告 +
+GitHub 修复提交），结果随规则和语料变；另一套是 CIC-IDS2018 研判层基准（数值 flow 特征，
+评 GBDT 与零样本 LLM，E3-，指标不可外推），清单见 `bench/real/ids-manifest.json`。
 
 ## 许可
 

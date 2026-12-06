@@ -193,6 +193,19 @@ class PerAttackClassTest(unittest.TestCase):
         self.assertEqual(by_class["B"]["support"], 0)
         self.assertIn("测试集无该类样本", by_class["B"]["non_extrapolation_statement"])
 
+    def test_absent_class_before_present_one_keeps_fpr(self):
+        rows = per_attack_class_metrics(
+            np.array([0, 2], dtype=np.int16),
+            ["Benign", "A", "B"],
+            np.array([0, 1], dtype=np.int8),
+            np.array([0, 1], dtype=np.int8),
+            class_weight="none", threshold=0.5,
+        )
+        by_class = {row["attack_class"]: row for row in rows}
+        self.assertIsNone(by_class["A"]["false_positive_rate"])
+        self.assertEqual(by_class["B"]["false_positive_rate"], 0.0)
+        self.assertEqual(by_class["B"]["recall"], 1.0)
+
     def test_rejects_length_mismatch(self):
         with self.assertRaises(ValueError):
             per_attack_class_metrics([0], ["Benign"], [0, 1], [0, 1],

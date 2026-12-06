@@ -120,3 +120,58 @@ SQL 也符合当前口径。高质量集的标准是：每条候选至少有 **�
 | `report.md` | 按类型的召回与待复核统计 |
 | `compare.md` | 规则层、1.5B、0.5B 的对比快照 |
 | `corpus/`、`.cache/` | 本地语料与缓存，不入库 |
+
+## CIC-IDS2018 研判层评测（A4 前置）
+
+> 与上面的真实 CVE 集互相独立：这里评**研判层**对数值 flow 特征（80 列 CICFlowMeter）的
+> 攻击/正常判定能力，不喂文本检测层——形态不匹配，理由见
+> [docs/数据源调研.md](../../docs/数据源调研.md)。证据等级 E3-：真实样本、标签未逐条人工复核、
+> 日期/攻击类覆盖有限，**不可外推到生产或未覆盖的攻击类**。
+
+数据来自 CSE-CIC-IDS2018（AWS Open Data 匿名 HTTPS 直下）；语料不入库，只留
+[ids-manifest.json](ids-manifest.json)（文件键、大小、SHA-256、标签计数、数据质量坑）。
+缓存目录 `bench/real/.cache/cic-ids2018/` 已在 `.gitignore`。
+
+| 日文件 | 攻击类 | 现有结论（E3-） |
+| --- | --- | --- |
+| Thursday-01-03 | Infilteration | temporal 80/20：默认召回 0.478 / FPR 0.034；balanced 0.645 / 0.228 |
+| Wednesday-14-02 | FTP / SSH 暴力破解 | 测试集只含 FTP（78,270），recall 1.0 属可疑上界；SSH 全在训练侧、未评测 |
+| Thursday-22-02 | Web / XSS / SQLi | temporal 测试无正例；stratified balanced 0.959（73 个正例，乐观上界） |
+| Thursday-15-02 | DoS（GoldenEye / Slowloris） | temporal 测试只含 Slowloris（0.968 / FPR 0）；stratified 双类同测但饱和 1.0，Slowloris 14% 精确重复 |
+
+脚本与产物：
+
+| 文件 | 说明 |
+| --- | --- |
+| `cic_data.py` | 流式清洗与切分（temporal / stratified）；Infinity→NaN 并计数，不静默丢 |
+| `cic_eval.py` | GBDT 评测：阈值扫描（同模型不重训）、按日分组、按攻击类拆分、延迟 |
+| `cic_llm_eval.py` | 零样本 LLM 对照腿（Qwen2.5-Coder-0.5B，约束式二分类打分） |
+| `cic_eval_config.json` | 固定复现字段：切分、seed、模型参数、阈值网格、漂移复查提案 |
+| `ids_report*.md/.json` | 各日基线与 balanced 变体 |
+| `ids_threshold_report.md` | S1 阈值扫描，none/balanced 逐点相邻并列 |
+| `ids_pooled_report.md` | S2 多日 pooled temporal 初筛（按日分组） |
+| `ids_llm_report.md` | A4 的 LLM 腿结果与同 FPR 对比 |
+
+常用命令（仓库根目录）：
+
+```bash
+# 阈值扫描 + 按攻击类拆分（默认首日文件）
+python3 -m bench.real.cic_eval --scan-thresholds --scan-both-weights --by-attack-class \
+  --out-json bench/real/ids_threshold_report.json --out-md bench/real/ids_threshold_report.md
+
+# 稀有类用分层切分（结果只能当乐观上界）
+python3 -m bench.real.cic_eval --csv <日文件> --split stratified --by-attack-class \
+  --class-weight balanced --out-json bench/real/out.json --out-md bench/real/out.md
+```
+
+口径（强制，违反就不要采信数字）：
+
+- 召回必须和阈值、`class_weight` 同行；FPR 与召回同格呈现。
+- 每个点注明数据范围（测试日期、测试集内**实际**攻击类）、证据等级、不可外推声明。
+- 测试集缺失的攻击类记 N/A 并显式列出，不写 0、不静默省略。
+- balanced 召回不能脱离对应 FPR 单独引用（首日 0.645 对应 FPR 0.228）。
+
+现状：同一测试集、同 FPR 口径下 GBDT 明显强于零样本 LLM（LLM AUC 仅 0.616）；
+**temporal 口径下多攻击类型验证仍未成立**——四个日文件的攻击类都是时间聚集的，naive 80/20
+总是把整类推进训练侧；stratified 能让多类同测，但 DoS/暴力破解/Web 都饱和到 ~1.0 且有精确
+重复，只能当乐观上界。下一步按 campaign/时段分组切分。

@@ -269,16 +269,17 @@ def per_attack_class_metrics(label_ids, class_names, y_true, y_pred, *, class_we
         fn = support - tp
         if support == 0:
             # 该类的 recall/precision/FPR 都无从谈起：没有正例，也无该类专属的误报口径。
-            recall = precision = fpr = None
+            recall = precision = row_fpr = None
         else:
             recall = tp / support
             precision = tp / (tp + fp) if (tp + fp) else None
+            row_fpr = fpr
         scope = (
             f"attack class={name}；test support={support}；test benign={benign_support}；"
             f"class_weight={class_weight}；threshold={threshold:.2f}"
         )
         statement = (
-            (f"在 {scope} 下取得 recall={_metric_text(recall)} / FPR={_metric_text(fpr)}；"
+            (f"在 {scope} 下取得 recall={_metric_text(recall)} / FPR={_metric_text(row_fpr)}；"
              "不代表其他日期或其他攻击类型下的表现。")
             if support else
             (f"在 {scope} 下：测试集无该类样本，recall/precision/FPR 均不可计算"
@@ -293,7 +294,7 @@ def per_attack_class_metrics(label_ids, class_names, y_true, y_pred, *, class_we
             "true_negatives_benign": tn,
             "recall": recall,
             "precision": precision,
-            "false_positive_rate": fpr,
+            "false_positive_rate": row_fpr,
             "absent_in_test": support == 0,
             "class_weight": class_weight,
             "threshold": float(threshold),
