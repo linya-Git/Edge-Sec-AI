@@ -12,8 +12,8 @@
   <!-- premise -->
   <text x="40" y="30" class="premise">前提：RK3588 NPU · 1–2B int8 量化 · 离线 · 端到端 ≤1s</text>
 
-  <!-- A line -->
-  <text x="40" y="62" class="section">A 线 · 防御研判（已跑通）</text>
+  <!-- 防御研判线 -->
+  <text x="40" y="62" class="section">防御研判线（已跑通）</text>
 
   <g>
     <rect x="40" y="78" width="150" height="100" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
@@ -61,8 +61,8 @@
   <!-- divider -->
   <line x1="40" y1="208" x2="1060" y2="208" stroke="#e5e7eb" stroke-width="1"/>
 
-  <!-- D line -->
-  <text x="40" y="240" class="section">D 线 · 代码漏洞发现（模块已迁入，未接主干）</text>
+  <!-- 代码漏洞线 -->
+  <text x="40" y="240" class="section">代码漏洞线（模块已迁入，未接主干）</text>
 
   <g>
     <rect x="40" y="258" width="150" height="90" rx="10" fill="#fff" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5,4"/>
@@ -89,8 +89,8 @@
   <!-- divider -->
   <line x1="40" y1="378" x2="1060" y2="378" stroke="#e5e7eb" stroke-width="1"/>
 
-  <!-- B line (phase 2) -->
-  <text x="40" y="408" class="section">B 线 · 渗透辅助（第二阶段 · 等书面授权，未开工）</text>
+  <!-- 渗透辅助线（第二阶段） -->
+  <text x="40" y="408" class="section">渗透辅助线（第二阶段 · 等书面授权，未开工）</text>
 
   <g>
     <rect x="40" y="422" width="150" height="40" rx="10" fill="#fff" stroke="#c4b5fd" stroke-width="1.5" stroke-dasharray="5,4"/>

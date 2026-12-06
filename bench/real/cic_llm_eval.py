@@ -1,7 +1,7 @@
 """CIC-IDS2018 研判层基线评测（LLM 腿，A4 对照）。
 
 问题（蓝图 A4）：同一真实数据集，「GBDT 监督」与「LLM 零样本」两条路线各跑一遍，
-若 GBDT 召回 ≥ LLM，则 C 线微调工作量可省。
+若 GBDT 召回 ≥ LLM，则模型底座线微调工作量可省。
 
 协议：
 - 复用 cic_data.build_dataset / temporal_split，得到与 GBDT 腿**完全相同**的

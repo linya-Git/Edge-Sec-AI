@@ -5,7 +5,7 @@
 ## 项目结构
 
 ```
-engine/         常驻服务：采集 → 检测 → 研判 → 处置（干跑）。A 线主干，已经跑通。
+engine/         常驻服务：采集 → 检测 → 研判 → 处置（干跑）。防御研判线主干，已经跑通。
   ingest/       流式采集、去重、脱敏（redact.py）、日志尾随（tailer.py）
   detect/       规则引擎（攻击特征，可热载）
   adjudicate/   小模型研判（Ollama / RKNN 后端；cpu 为纯规则兜底，不调模型）
@@ -13,12 +13,12 @@ engine/         常驻服务：采集 → 检测 → 研判 → 处置（干跑�
   audit.py      只记元数据的审计日志，不落告警原文
   pipeline.py   四阶段管线串起来
   main.py       CLI 入口
-codescan/       代码漏洞发现（D 线）：import 路径已改对（engine.*/codescan.*），单测全绿，CLI 已接进 engine/main scan
-  rules/        Semgrep 规则库（D 线粗筛用，19 条，Scanner 默认读这里）
+codescan/       代码漏洞线：import 路径已改对（engine.*/codescan.*），单测全绿，CLI 已接进 engine/main scan
+  rules/        Semgrep 规则库（代码漏洞线粗筛用，19 条，Scanner 默认读这里）
 bench/          评测台：合成/探针评测 + 真实 CVE 评测（real/）+ 微调管道（finetune/）
 examples/       可扫示例代码（漏洞版 + 修复版成对），给 README 快速开始的 scan 命令一个真实目标
 scripts/        离线包（bundle.py）、探针、目录扫描、告警研判四个 CLI
-tests/          单测。test_*.py 是 engine 主干（A 线）；test_codescan_*.py 是 D 线；已接入默认 discover
+tests/          单测。test_*.py 是 engine 主干（防御研判线）；test_codescan_*.py 是代码漏洞线；已接入默认 discover
 docs/           新蓝图、里程碑、技术调研。legacy/ 是旧项目历史参考，不代表本项目现状
 ```
 
@@ -31,7 +31,7 @@ pip install -r requirements.txt
 python3 -m engine.main examples/sample-alerts.jsonl --backend cpu  # 单批研判（cpu=纯规则，不需要 Ollama）
 python3 -m engine.main /var/log/app.log --follow    # 常驻盯日志
 
-python3 -m unittest discover -s tests -v            # 单测，A 线 + D 线全跑（当前 575 项）
+python3 -m unittest discover -s tests -v            # 单测，防御研判线 + 代码漏洞线全跑（当前 575 项）
 ```
 
 边缘板额外装：`pip install -r requirements-edge.txt`，设 `EDGE_PROFILE=edge`。
@@ -49,7 +49,7 @@ python3 -m unittest discover -s tests -v            # 单测，A 线 + D 线全�
 ## 干活前注意
 
 - 改动前先 `ls`/`grep`/`read` 实际看一遍目标文件和相关测试。别凭文件名猜内容。
-- `codescan/` 是从旧项目搬来的 D 线模块：import 路径已经改成 `engine.*/codescan.*`，单测全绿，
+- `codescan/` 是从旧项目搬来的代码漏洞线模块：import 路径已经改成 `engine.*/codescan.*`，单测全绿，
   CLI 已接进 `engine/main.py`（`python -m engine.main scan <目录>`）。参数在 engine/main.py 的
   `_add_scan_args()` 里，与 `scripts/scan_dir.py` 同步，加新参数时两处都要改。
 - 别往仓库加历史过程记录文件（迭代批次说明、开工流水账、`项目记忆.md` 那类）。确实要存档就放 `docs/`，标清楚是参考资料，别和当前状态混在一起。

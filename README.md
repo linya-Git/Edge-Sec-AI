@@ -13,10 +13,10 @@
 
 | 线 | 做什么 | 进度 |
 | --- | --- | --- |
-| A 防御研判 | 规则查攻击特征 → 小模型判真伪 → 出处置建议（干跑） → 人确认 | 主干跑通了（`engine/`） |
-| D 代码漏洞发现 | 粗筛工具查候选 → 小模型判真假 | 已接进统一 CLI，单测全绿（`codescan/`、`engine/main scan`） |
-| B 渗透辅助 | 授权环境里帮人工做验证，不搞自动化利用 | 第二阶段，等授权 |
-| C 边缘模型底座 | 1–2B 安全微调模型 + NPU int8 + 离线包 + 评测台 | 数据管道通了，实板/量化未做（`bench/finetune/`） |
+| 防御研判线 | 规则查攻击特征 → 小模型判真伪 → 出处置建议（干跑） → 人确认 | 主干跑通了（`engine/`） |
+| 代码漏洞线 | 粗筛工具查候选 → 小模型判真假 | 已接进统一 CLI，单测全绿（`codescan/`、`engine/main scan`） |
+| 渗透辅助线 | 授权环境里帮人工做验证，不搞自动化利用 | 第二阶段，等授权 |
+| 模型底座线 | 1–2B 安全微调模型 + NPU int8 + 离线包 + 评测台 | 数据管道通了，实板/量化未做（`bench/finetune/`） |
 
 ## 硬约束
 
@@ -46,12 +46,12 @@ engine/         常驻服务：采集 → 检测 → 研判 → 处置（干跑�
   detect/       规则引擎（攻击特征，可热载）
   adjudicate/   小模型研判（Ollama / RKNN 后端）
   respond/      处置计划：目标校验、干跑命令、审批状态机
-codescan/       代码漏洞发现（D 线）：粗筛结果判定、静态安全证明、报告导出。CLI 已接进 engine/main scan
+codescan/       代码漏洞线：粗筛结果判定、静态安全证明、报告导出。CLI 已接进 engine/main scan
   rules/        Semgrep 规则库
 bench/          评测台：合成/探针评测 + 真实 CVE 评测（real/）+ 微调管道（finetune/）
 examples/       可扫示例代码：漏洞版 + 修复版成对，给快速开始一个真实目标
 scripts/        离线包、探针、目录扫描、告警研判四个 CLI
-tests/          单测。engine 主干测试在根目录；codescan_*.py 是 D 线测试，已接入默认 discover
+tests/          单测。engine 主干测试在根目录；codescan_*.py 是代码漏洞线测试，已接入默认 discover
 docs/           新蓝图、里程碑、技术调研。legacy/ 是旧项目历史参考，不代表本项目现状
 ```
 
@@ -63,9 +63,9 @@ docs/           新蓝图、里程碑、技术调研。legacy/ 是旧项目历�
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 
-python3 -m engine.main examples/sample-alerts.jsonl --backend cpu  # A线：单批研判（cpu=纯规则，不需要 Ollama）
-python3 -m engine.main /var/log/app.log --follow                   # A线：常驻盯日志
-python3 -m engine.main scan examples/vulnerable --no-llm           # D线：扫描示例（漏洞版命中、_fixed 排除）
+python3 -m engine.main examples/sample-alerts.jsonl --backend cpu  # 防御研判线：单批研判（cpu=纯规则，不需要 Ollama）
+python3 -m engine.main /var/log/app.log --follow                   # 防御研判线：常驻盯日志
+python3 -m engine.main scan examples/vulnerable --no-llm           # 代码漏洞线：扫描示例（漏洞版命中、_fixed 排除）
 
 python3 -m unittest discover -s tests -v            # 单测
 ```
@@ -79,10 +79,10 @@ EDGE_PROFILE=edge python3 -m engine.main /var/log/app.log --follow
 
 ## 现状和边界
 
-A 线跑通了，详细现状和已知问题看 [docs/新蓝图.md](docs/新蓝图.md) 和 `engine/` 里的模块。
+防御研判线跑通了，详细现状和已知问题看 [docs/新蓝图.md](docs/新蓝图.md) 和 `engine/` 里的模块。
 
-D 线的模块放进了 `codescan/`，依赖已理清（只多一个 `requests`）、semgrep/bandit 调用层有了，
-单测全绿。已接进统一 CLI：`python3 -m engine.main scan <目录>`，跟 A 线共用一套研判后端；
+代码漏洞线的模块放进了 `codescan/`，依赖已理清（只多一个 `requests`）、semgrep/bandit 调用层有了，
+单测全绿。已接进统一 CLI：`python3 -m engine.main scan <目录>`，跟防御研判线共用一套研判后端；
 旧的 `scripts/scan_dir.py` 入口保留，两者走同一份实现。
 
 只在开发机（Linux）上验证过，没上过 RK3588/Jetson 实板。所以文档里所有延迟数字都是设计预算，

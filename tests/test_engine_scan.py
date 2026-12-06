@@ -1,7 +1,7 @@
-"""engine.main scan 子命令的接入测试：D 线 CLI 经 engine/main 转发能跑通。
+"""engine.main scan 子命令的接入测试：代码漏洞线 CLI 经 engine/main 转发能跑通。
 
-背景：codescan 模块（D 线）此前只有 scripts/scan_dir.py 一个独立入口，
-engine/main.py 只有 A 线告警研判，两条线不共用一个 CLI。本次接入把 D 线
+背景：codescan 模块（代码漏洞线）此前只有 scripts/scan_dir.py 一个独立入口，
+engine/main.py 只有防御研判线告警研判，两条线不共用一个 CLI。本次接入把代码漏洞线
 目录扫描加成 engine.main 的 `scan` 子命令，共用研判后端（OllamaClient）。
 """
 from __future__ import annotations
