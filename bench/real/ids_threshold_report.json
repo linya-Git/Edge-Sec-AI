@@ -1,0 +1,1051 @@
+{
+  "generated_at": "2026-12-05T22:52:27-0700",
+  "environment": {
+    "python": "3.12.3",
+    "numpy": "1.26.4",
+    "sklearn": "1.9.1",
+    "machine": "x86_64"
+  },
+  "data": {
+    "files": [
+      {
+        "path": "bench/real/.cache/cic-ids2018/Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+        "name": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "b0534c5d7d8b41e03df71c6966c995d116a8ed28e61f377c8b14cdf5d28f4edf",
+        "rows": 331100,
+        "header_rows_skipped": 25,
+        "malformed_rows": 0,
+        "nan_cells": 5838
+      }
+    ],
+    "stats": {
+      "files": [
+        {
+          "path": "bench/real/.cache/cic-ids2018/Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+          "rows": 331100,
+          "header_rows_skipped": 25,
+          "malformed_rows": 0,
+          "nan_cells": 5838
+        }
+      ],
+      "rows_read": 331100,
+      "header_rows_skipped": 25,
+      "malformed_rows": 0,
+      "nan_cells": 5838,
+      "rows_with_nan": 2919,
+      "unparsed_timestamps": 0,
+      "labels": {
+        "Benign": 238037,
+        "Infilteration": 93063
+      }
+    },
+    "load_s": 7.364581375994021
+  },
+  "split": {
+    "protocol": "temporal 0.80/0.20",
+    "train_rows": 264880,
+    "test_rows": 66220,
+    "train_attack": 82305,
+    "test_attack": 10758,
+    "train_time": "2018-03-01T01:00:00 .. 2018-03-01T10:43:52",
+    "test_time": "2018-03-01T10:43:52 .. 2018-03-01T12:59:59",
+    "boundary": {
+      "train_min": "2018-03-01T01:00:00",
+      "train_max": "2018-03-01T10:43:52",
+      "test_min": "2018-03-01T10:43:52",
+      "test_max": "2018-03-01T12:59:59"
+    }
+  },
+  "model": {
+    "class": "sklearn.ensemble.HistGradientBoostingClassifier",
+    "max_iter": 200,
+    "learning_rate": 0.1,
+    "random_state": 42,
+    "early_stopping": false,
+    "class_weight": "none",
+    "threshold": 0.5
+  },
+  "metrics_test": {
+    "accuracy": 0.886529749320447,
+    "precision": 0.7303322919625107,
+    "recall": 0.47806283695854246,
+    "f1": 0.5778651685393258,
+    "false_positive_rate": 0.034239659586744076,
+    "confusion": {
+      "tp": 5143,
+      "tn": 53563,
+      "fp": 1899,
+      "fn": 5615
+    },
+    "support": {
+      "attack": 10758,
+      "benign": 55462
+    }
+  },
+  "timing": {
+    "fit_s": 3.0214575990103185,
+    "predict_all_test_s": 0.12223269700189121,
+    "single_row": {
+      "n": 2000,
+      "p50_ms": 1.489603499067016,
+      "p95_ms": 2.2026922495570034,
+      "max_ms": 29.683614004170522
+    },
+    "latency_method": "warm-path single-row predict_proba; sample_count=2000; sample_seed=7; includes predict_proba call, excludes preprocessing/model load"
+  },
+  "reproducibility": {
+    "data_files": [
+      {
+        "name": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "b0534c5d7d8b41e03df71c6966c995d116a8ed28e61f377c8b14cdf5d28f4edf",
+        "rows": 331100
+      }
+    ],
+    "split": "temporal 0.80/0.20",
+    "split_boundary": {
+      "train_max": "2018-03-01T10:43:52",
+      "test_min": "2018-03-01T10:43:52"
+    },
+    "split_seed": null,
+    "model_random_state": 42,
+    "model_parameters": {
+      "max_iter": 200,
+      "learning_rate": 0.1,
+      "early_stopping": false,
+      "class_weight": "none"
+    },
+    "threshold": 0.5,
+    "threshold_scan": {
+      "enabled": true,
+      "step": 0.05,
+      "class_weights": [
+        "balanced",
+        "none"
+      ]
+    },
+    "scan_fit_seconds_by_weight": {
+      "none": 3.0214575990103185,
+      "balanced": 2.7178518750006333
+    },
+    "latency": {
+      "sample_count": 2000,
+      "sample_seed": 7,
+      "method": "warm-path single-row predict_proba; excludes preprocessing and model load"
+    }
+  },
+  "threshold_scan": [
+    {
+      "threshold": 0.0,
+      "class_weight": "none",
+      "recall": 1.0,
+      "false_positive_rate": 1.0,
+      "confusion": {
+        "tp": 10758,
+        "tn": 0,
+        "fp": 55462,
+        "fn": 0
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.00、class_weight=none 取得 recall=1.0000 / FPR=1.0000；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.0,
+      "class_weight": "balanced",
+      "recall": 1.0,
+      "false_positive_rate": 1.0,
+      "confusion": {
+        "tp": 10758,
+        "tn": 0,
+        "fp": 55462,
+        "fn": 0
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.00、class_weight=balanced 取得 recall=1.0000 / FPR=1.0000；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.05,
+      "class_weight": "none",
+      "recall": 0.9998140918386317,
+      "false_positive_rate": 0.9834481266452706,
+      "confusion": {
+        "tp": 10756,
+        "tn": 918,
+        "fp": 54544,
+        "fn": 2
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.05、class_weight=none 取得 recall=0.9998 / FPR=0.9834；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.05,
+      "class_weight": "balanced",
+      "recall": 0.9999070459193159,
+      "false_positive_rate": 0.9917060329595038,
+      "confusion": {
+        "tp": 10757,
+        "tn": 460,
+        "fp": 55002,
+        "fn": 1
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.05、class_weight=balanced 取得 recall=0.9999 / FPR=0.9917；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.1,
+      "class_weight": "none",
+      "recall": 0.9975831939022123,
+      "false_positive_rate": 0.902347553279723,
+      "confusion": {
+        "tp": 10732,
+        "tn": 5416,
+        "fp": 50046,
+        "fn": 26
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.10、class_weight=none 取得 recall=0.9976 / FPR=0.9023；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.1,
+      "class_weight": "balanced",
+      "recall": 0.9998140918386317,
+      "false_positive_rate": 0.979878114745231,
+      "confusion": {
+        "tp": 10756,
+        "tn": 1116,
+        "fp": 54346,
+        "fn": 2
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.10、class_weight=balanced 取得 recall=0.9998 / FPR=0.9799；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.15,
+      "class_weight": "none",
+      "recall": 0.9949804796430564,
+      "false_positive_rate": 0.8623922685802892,
+      "confusion": {
+        "tp": 10704,
+        "tn": 7632,
+        "fp": 47830,
+        "fn": 54
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.15、class_weight=none 取得 recall=0.9950 / FPR=0.8624；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.15,
+      "class_weight": "balanced",
+      "recall": 0.9991634132738427,
+      "false_positive_rate": 0.952562114600988,
+      "confusion": {
+        "tp": 10749,
+        "tn": 2631,
+        "fp": 52831,
+        "fn": 9
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.15、class_weight=balanced 取得 recall=0.9992 / FPR=0.9526；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.2,
+      "class_weight": "none",
+      "recall": 0.9804796430563302,
+      "false_positive_rate": 0.8089863329847463,
+      "confusion": {
+        "tp": 10548,
+        "tn": 10594,
+        "fp": 44868,
+        "fn": 210
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.20、class_weight=none 取得 recall=0.9805 / FPR=0.8090；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.2,
+      "class_weight": "balanced",
+      "recall": 0.9973043316601599,
+      "false_positive_rate": 0.8950632865745917,
+      "confusion": {
+        "tp": 10729,
+        "tn": 5820,
+        "fp": 49642,
+        "fn": 29
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.20、class_weight=balanced 取得 recall=0.9973 / FPR=0.8951；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.25,
+      "class_weight": "none",
+      "recall": 0.8675404350250976,
+      "false_positive_rate": 0.5687137138941978,
+      "confusion": {
+        "tp": 9333,
+        "tn": 23920,
+        "fp": 31542,
+        "fn": 1425
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.25、class_weight=none 取得 recall=0.8675 / FPR=0.5687；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.25,
+      "class_weight": "balanced",
+      "recall": 0.9961888826919502,
+      "false_positive_rate": 0.8705419927157333,
+      "confusion": {
+        "tp": 10717,
+        "tn": 7180,
+        "fp": 48282,
+        "fn": 41
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.25、class_weight=balanced 取得 recall=0.9962 / FPR=0.8705；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.3,
+      "class_weight": "none",
+      "recall": 0.6557910392266221,
+      "false_positive_rate": 0.2582308607695359,
+      "confusion": {
+        "tp": 7055,
+        "tn": 41140,
+        "fp": 14322,
+        "fn": 3703
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.30、class_weight=none 取得 recall=0.6558 / FPR=0.2582；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.3,
+      "class_weight": "balanced",
+      "recall": 0.99349321435211,
+      "false_positive_rate": 0.8557931556741553,
+      "confusion": {
+        "tp": 10688,
+        "tn": 7998,
+        "fp": 47464,
+        "fn": 70
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.30、class_weight=balanced 取得 recall=0.9935 / FPR=0.8558；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.35,
+      "class_weight": "none",
+      "recall": 0.5983454173638223,
+      "false_positive_rate": 0.16039811041794383,
+      "confusion": {
+        "tp": 6437,
+        "tn": 46566,
+        "fp": 8896,
+        "fn": 4321
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.35、class_weight=none 取得 recall=0.5983 / FPR=0.1604；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.35,
+      "class_weight": "balanced",
+      "recall": 0.982989403234802,
+      "false_positive_rate": 0.8177490894666618,
+      "confusion": {
+        "tp": 10575,
+        "tn": 10108,
+        "fp": 45354,
+        "fn": 183
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.35、class_weight=balanced 取得 recall=0.9830 / FPR=0.8177；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.4,
+      "class_weight": "none",
+      "recall": 0.5781743818553634,
+      "false_positive_rate": 0.11562871876239587,
+      "confusion": {
+        "tp": 6220,
+        "tn": 49049,
+        "fp": 6413,
+        "fn": 4538
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.40、class_weight=none 取得 recall=0.5782 / FPR=0.1156；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.4,
+      "class_weight": "balanced",
+      "recall": 0.9340026027142592,
+      "false_positive_rate": 0.6906169990263604,
+      "confusion": {
+        "tp": 10048,
+        "tn": 17159,
+        "fp": 38303,
+        "fn": 710
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.40、class_weight=balanced 取得 recall=0.9340 / FPR=0.6906；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.45,
+      "class_weight": "none",
+      "recall": 0.4884736939951664,
+      "false_positive_rate": 0.04943925570660993,
+      "confusion": {
+        "tp": 5255,
+        "tn": 52720,
+        "fp": 2742,
+        "fn": 5503
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.45、class_weight=none 取得 recall=0.4885 / FPR=0.0494；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.45,
+      "class_weight": "balanced",
+      "recall": 0.7292247629670943,
+      "false_positive_rate": 0.36592621975406586,
+      "confusion": {
+        "tp": 7845,
+        "tn": 35167,
+        "fp": 20295,
+        "fn": 2913
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.45、class_weight=balanced 取得 recall=0.7292 / FPR=0.3659；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.5,
+      "class_weight": "none",
+      "recall": 0.47806283695854246,
+      "false_positive_rate": 0.034239659586744076,
+      "confusion": {
+        "tp": 5143,
+        "tn": 53563,
+        "fp": 1899,
+        "fn": 5615
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.50、class_weight=none 取得 recall=0.4781 / FPR=0.0342；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.5,
+      "class_weight": "balanced",
+      "recall": 0.6449154117865774,
+      "false_positive_rate": 0.22768742562475208,
+      "confusion": {
+        "tp": 6938,
+        "tn": 42834,
+        "fp": 12628,
+        "fn": 3820
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.50、class_weight=balanced 取得 recall=0.6449 / FPR=0.2277；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.55,
+      "class_weight": "none",
+      "recall": 0.4606804238706079,
+      "false_positive_rate": 0.015830658829468824,
+      "confusion": {
+        "tp": 4956,
+        "tn": 54584,
+        "fp": 878,
+        "fn": 5802
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.55、class_weight=none 取得 recall=0.4607 / FPR=0.0158；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.55,
+      "class_weight": "balanced",
+      "recall": 0.5937906674102993,
+      "false_positive_rate": 0.1456312430132343,
+      "confusion": {
+        "tp": 6388,
+        "tn": 47385,
+        "fp": 8077,
+        "fn": 4370
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.55、class_weight=balanced 取得 recall=0.5938 / FPR=0.1456；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.6,
+      "class_weight": "none",
+      "recall": 0.4552890871909277,
+      "false_positive_rate": 0.00872669575565252,
+      "confusion": {
+        "tp": 4898,
+        "tn": 54978,
+        "fp": 484,
+        "fn": 5860
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.60、class_weight=none 取得 recall=0.4553 / FPR=0.0087；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.6,
+      "class_weight": "balanced",
+      "recall": 0.5736196319018405,
+      "false_positive_rate": 0.11332083228156214,
+      "confusion": {
+        "tp": 6171,
+        "tn": 49177,
+        "fp": 6285,
+        "fn": 4587
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.60、class_weight=balanced 取得 recall=0.5736 / FPR=0.1133；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.65,
+      "class_weight": "none",
+      "recall": 0.4498977505112474,
+      "false_positive_rate": 0.004994410587429231,
+      "confusion": {
+        "tp": 4840,
+        "tn": 55185,
+        "fp": 277,
+        "fn": 5918
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.65、class_weight=none 取得 recall=0.4499 / FPR=0.0050；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.65,
+      "class_weight": "balanced",
+      "recall": 0.4841048522030117,
+      "false_positive_rate": 0.045328332912624864,
+      "confusion": {
+        "tp": 5208,
+        "tn": 52948,
+        "fp": 2514,
+        "fn": 5550
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.65、class_weight=balanced 取得 recall=0.4841 / FPR=0.0453；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.7,
+      "class_weight": "none",
+      "recall": 0.44506413831567204,
+      "false_positive_rate": 0.0031733439111463705,
+      "confusion": {
+        "tp": 4788,
+        "tn": 55286,
+        "fp": 176,
+        "fn": 5970
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.70、class_weight=none 取得 recall=0.4451 / FPR=0.0032；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.7,
+      "class_weight": "balanced",
+      "recall": 0.46281836772634316,
+      "false_positive_rate": 0.01622732681836212,
+      "confusion": {
+        "tp": 4979,
+        "tn": 54562,
+        "fp": 900,
+        "fn": 5779
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.70、class_weight=balanced 取得 recall=0.4628 / FPR=0.0162；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.75,
+      "class_weight": "none",
+      "recall": 0.4390221230712028,
+      "false_positive_rate": 0.0024881901121488587,
+      "confusion": {
+        "tp": 4723,
+        "tn": 55324,
+        "fp": 138,
+        "fn": 6035
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.75、class_weight=none 取得 recall=0.4390 / FPR=0.0025；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.75,
+      "class_weight": "balanced",
+      "recall": 0.4527793270124558,
+      "false_positive_rate": 0.007284266705131441,
+      "confusion": {
+        "tp": 4871,
+        "tn": 55058,
+        "fp": 404,
+        "fn": 5887
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.75、class_weight=balanced 取得 recall=0.4528 / FPR=0.0073；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.8,
+      "class_weight": "none",
+      "recall": 0.4318646588585239,
+      "false_positive_rate": 0.002001370307597995,
+      "confusion": {
+        "tp": 4646,
+        "tn": 55351,
+        "fp": 111,
+        "fn": 6112
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.80、class_weight=none 取得 recall=0.4319 / FPR=0.0020；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.8,
+      "class_weight": "balanced",
+      "recall": 0.44748094441345976,
+      "false_positive_rate": 0.004201074609642638,
+      "confusion": {
+        "tp": 4814,
+        "tn": 55229,
+        "fp": 233,
+        "fn": 5944
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.80、class_weight=balanced 取得 recall=0.4475 / FPR=0.0042；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.85,
+      "class_weight": "none",
+      "recall": 0.42470719464584494,
+      "false_positive_rate": 0.0016227326818362123,
+      "confusion": {
+        "tp": 4569,
+        "tn": 55372,
+        "fp": 90,
+        "fn": 6189
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.85、class_weight=none 取得 recall=0.4247 / FPR=0.0016；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.85,
+      "class_weight": "balanced",
+      "recall": 0.43930098531325523,
+      "false_positive_rate": 0.002542281201543399,
+      "confusion": {
+        "tp": 4726,
+        "tn": 55321,
+        "fp": 141,
+        "fn": 6032
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.85、class_weight=balanced 取得 recall=0.4393 / FPR=0.0025；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.9,
+      "class_weight": "none",
+      "recall": 0.4058375162669641,
+      "false_positive_rate": 0.001045761061627781,
+      "confusion": {
+        "tp": 4366,
+        "tn": 55404,
+        "fp": 58,
+        "fn": 6392
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.90、class_weight=none 取得 recall=0.4058 / FPR=0.0010；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.9,
+      "class_weight": "balanced",
+      "recall": 0.4276817252277375,
+      "false_positive_rate": 0.0018571274025458873,
+      "confusion": {
+        "tp": 4601,
+        "tn": 55359,
+        "fp": 103,
+        "fn": 6157
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.90、class_weight=balanced 取得 recall=0.4277 / FPR=0.0019；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.95,
+      "class_weight": "none",
+      "recall": 0.020728759992563673,
+      "false_positive_rate": 0.00045075907828783673,
+      "confusion": {
+        "tp": 223,
+        "tn": 55437,
+        "fp": 25,
+        "fn": 10535
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.95、class_weight=none 取得 recall=0.0207 / FPR=0.0005；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.95,
+      "class_weight": "balanced",
+      "recall": 0.40462911321807027,
+      "false_positive_rate": 0.001081821787890808,
+      "confusion": {
+        "tp": 4353,
+        "tn": 55402,
+        "fp": 60,
+        "fn": 6405
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 0.95、class_weight=balanced 取得 recall=0.4046 / FPR=0.0011；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 1.0,
+      "class_weight": "none",
+      "recall": 0.0,
+      "false_positive_rate": 0.0,
+      "confusion": {
+        "tp": 0,
+        "tn": 55462,
+        "fp": 0,
+        "fn": 10758
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 1.00、class_weight=none 取得 recall=0.0000 / FPR=0.0000；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 1.0,
+      "class_weight": "balanced",
+      "recall": 0.0,
+      "false_positive_rate": 0.0,
+      "confusion": {
+        "tp": 0,
+        "tn": 55462,
+        "fp": 0,
+        "fn": 10758
+      },
+      "support": {
+        "attack": 10758,
+        "benign": 55462
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv；attack labels=Infilteration；temporal 0.80/0.20 下，阈值 1.00、class_weight=balanced 取得 recall=0.0000 / FPR=0.0000；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    }
+  ],
+  "date_group_scan": [
+    {
+      "date": "2018-03-01",
+      "class_weight": "none",
+      "threshold": 0.5,
+      "rows": 66220,
+      "attack": 10758,
+      "benign": 55462,
+      "attack_fraction": 0.16245847176079733,
+      "recall": 0.47806283695854246,
+      "false_positive_rate": 0.034239659586744076,
+      "confusion": {
+        "tp": 5143,
+        "tn": 53563,
+        "fp": 1899,
+        "fn": 5615
+      },
+      "data_scope": "test date=2018-03-01; class_weight=none; threshold=0.50",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 test date=2018-03-01; class_weight=none; threshold=0.50 下取得 recall=0.4781 / FPR=0.0342；不代表其他日期或攻击类型。"
+    },
+    {
+      "date": "2018-03-01",
+      "class_weight": "balanced",
+      "threshold": 0.5,
+      "rows": 66220,
+      "attack": 10758,
+      "benign": 55462,
+      "attack_fraction": 0.16245847176079733,
+      "recall": 0.6449154117865774,
+      "false_positive_rate": 0.22768742562475208,
+      "confusion": {
+        "tp": 6938,
+        "tn": 42834,
+        "fp": 12628,
+        "fn": 3820
+      },
+      "data_scope": "test date=2018-03-01; class_weight=balanced; threshold=0.50",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 test date=2018-03-01; class_weight=balanced; threshold=0.50 下取得 recall=0.6449 / FPR=0.2277；不代表其他日期或攻击类型。"
+    }
+  ],
+  "grouped_metric_ranges": {
+    "balanced": {
+      "date_groups": 1,
+      "recall_defined_groups": 1,
+      "recall_min": 0.6449154117865774,
+      "recall_max": 0.6449154117865774,
+      "recall_range": 0.0,
+      "fpr_defined_groups": 1,
+      "fpr_min": 0.22768742562475208,
+      "fpr_max": 0.22768742562475208,
+      "fpr_range": 0.0
+    },
+    "none": {
+      "date_groups": 1,
+      "recall_defined_groups": 1,
+      "recall_min": 0.47806283695854246,
+      "recall_max": 0.47806283695854246,
+      "recall_range": 0.0,
+      "fpr_defined_groups": 1,
+      "fpr_min": 0.034239659586744076,
+      "fpr_max": 0.034239659586744076,
+      "fpr_range": 0.0
+    }
+  },
+  "evidence_level": "E3-",
+  "evidence_definition": "E3-：使用真实 CIC-IDS2018 样本，但标签未经逐条人工复核，日期/攻击类型/切分覆盖有限；不能外推至生产、院内流量或未覆盖攻击类型，也不能单独作为部署/A4 通过证据。",
+  "caveats": [
+    "单文件评测；攻击类：Infilteration；不能外推未覆盖日期或攻击类型",
+    "标签沿用数据集原始标注，未逐条人工复核",
+    "只评研判层数值 flow 特征；不代表文本检测层或生产效果"
+  ]
+}

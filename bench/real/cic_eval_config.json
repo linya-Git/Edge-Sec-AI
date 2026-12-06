@@ -1,0 +1,45 @@
+{
+  "config_version": 1,
+  "dataset_policy": {
+    "primary_file": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+    "additional_local_files": [
+      "Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv",
+      "Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv"
+    ],
+    "split": "temporal",
+    "train_fraction": 0.8,
+    "stratified_seed": 42,
+    "sha256_algorithm": "SHA-256"
+  },
+  "model": {
+    "class": "sklearn.ensemble.HistGradientBoostingClassifier",
+    "max_iter": 200,
+    "learning_rate": 0.1,
+    "random_state": 42,
+    "early_stopping": false,
+    "class_weights": ["none", "balanced"]
+  },
+  "threshold_scan": {
+    "min": 0.0,
+    "max": 1.0,
+    "step": 0.05,
+    "include_default": 0.5,
+    "fit_once_per_class_weight": true
+  },
+  "latency": {
+    "sample_count": 2000,
+    "sampling_seed": 7,
+    "method": "warm-path single-row predict_proba; includes sklearn prediction call; excludes CSV preprocessing and model loading; report P50/P95/max"
+  },
+  "provisional_drift_review_gate": {
+    "recall_absolute_delta": 0.1,
+    "fpr_absolute_delta": 0.02,
+    "status": "proposed investigation trigger; not user-approved, not a release criterion",
+    "comparison": "compare same threshold and class_weight; inspect support, label composition and confidence intervals"
+  },
+  "evidence_policy": {
+    "level": "E3-",
+    "definition": "Real CIC-IDS2018 samples, labels not individually manually reviewed, limited date/class/split coverage; not production or deployment evidence.",
+    "upgrade_policy": "No automatic upgrade from sample count alone. Require broadened date/class coverage, manual label review, leakage checks, reproducibility, and project-owner approval."
+  }
+}

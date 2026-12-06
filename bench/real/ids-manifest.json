@@ -29,6 +29,7 @@
           "rows": 331126,
           "labels": {"Benign": 238037, "Infilteration": 93063, "header_dup": 25},
           "sha256_prefix": "b0534c5d7d8b41e03df71c6966c995d1",
+          "sha256": "b0534c5d7d8b41e03df71c6966c995d116a8ed28e61f377c8b14cdf5d28f4edf",
           "local": "bench/real/.cache/cic-ids2018/Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv"
         },
         {
@@ -39,6 +40,7 @@
           "rows": 1048575,
           "labels": {"Benign": 667626, "FTP-BruteForce": 193360, "SSH-Bruteforce": 187589, "header_dup": 0},
           "sha256_prefix": "acff8bc61376ee031d80878ee6099e0b",
+          "sha256": "acff8bc61376ee031d80878ee6099e0b1a87a1bd711d8068298421418c9f8147",
           "local": "bench/real/.cache/cic-ids2018/Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv",
           "quality_notes": [
             "该文件无内嵌重复表头（header_dup=0），与 Thursday-01-03 不同",
@@ -54,6 +56,7 @@
           "rows": 1048575,
           "labels": {"Benign": 1048213, "Brute Force -Web": 249, "Brute Force -XSS": 79, "SQL Injection": 34, "header_dup": 0},
           "sha256_prefix": "da33c927018274f9d49b145baa00e4ce",
+          "sha256": "da33c927018274f9d49b145baa00e4ce0526c25b3b890b34c489e247b5e24544",
           "local": "bench/real/.cache/cic-ids2018/Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv",
           "quality_notes": [
             "Web 攻击样本极稀少：Brute Force-Web 249 / XSS 79 / SQLi 34，合计 362 行（0.035%）",
@@ -148,6 +151,30 @@
         "report": "bench/real/ids_llm_report.md",
         "first_result": "零样本无可用判别力：AUC 0.616；阈值 0.5 下 400 条全判攻击（recall 1 / FPR 1，退化）；同 FPR 口径 recall 远低于 GBDT（FPR≤0.034：0.015 vs 0.478；FPR≤0.20：0.335 vs 0.645）。结论：现成未微调 LLM 押不过 GBDT，微调后能否反超未验证",
         "caveat": "LLM 零样本 vs GBDT 监督，训练投入不对等；单日单类；x86 CPU 延迟不代表板端"
+      },
+      "threshold_scan": {
+        "script": "bench/real/cic_eval.py --scan-thresholds --scan-both-weights --group-by-date",
+        "config": "bench/real/cic_eval_config.json",
+        "report": "bench/real/ids_threshold_report.md",
+        "protocol": "Thursday-01-03 单日单类，temporal 80/20（test 66220 行 / attack 10758）；对同一拟合模型按 0.05 步长扫阈值 0.0-1.0，不为每个阈值重训；none 与 balanced 各拟合一次、结果相邻并列",
+        "result": "默认点(0.50,none)：recall 0.4781 / FPR 0.0342；balanced(0.50)：recall 0.6449 / FPR 0.2277。随阈值升高 FPR 下降、recall 也下降（0.60 none 0.4553/0.0087；0.70 none 0.4451/0.0032；0.90 none 0.4058/0.0010），低阈值 recall≈1 伴随 FPR≈1。balanced 曲线在同阈值下 recall 更高但 FPR 也更高",
+        "caveat": "单日单类、标签未逐条人工复核；曲线形状只对该文件/该模型/该切分成立，不可外推其他日期或攻击类型；不构成上线阈值建议",
+        "evidence_level": "E3-"
+      },
+      "pooled_temporal": {
+        "files": [
+          "Thursday-01-03-2018",
+          "Wednesday-14-02-2018",
+          "Thursday-22-02-2018"
+        ],
+        "reports": [
+          "bench/real/ids_pooled_report.md"
+        ],
+        "protocol": "三文件合并后按时间排序 temporal 80/20，按测试日历日分组报告；仅作多日 pooled 初筛，不是多日多类验证",
+        "result": "合并后 test 485,650 行；按日分组：2018-02-22 仅 benign 154,550 行（attack=0，recall=N/A），2018-03-01 331,100 行 / attack 93,063（Infilteration）。默认点(0.50,none) 该日 recall 0.0211 / FPR 0.0280；balanced 0.0216 / 0.0284。三类混合训练后 Infilteration 的 recall 由单日的 0.478 跌到 0.021",
+        "coverage_limit": "Feb-14 暴力破解与 Feb-22 Web 攻击全部落入训练侧，测试集只覆盖 Infilteration；train 侧含 1970 年脏时间戳（Feb-14 文件 5 行）。因此不能当作多日/多类泛化证据，只能说明 naive pooled 训练会显著改变同一类的判定",
+        "caveat": "日期与攻击类型在训练/测试间严重混杂；跨日期分组范围不代表泛化能力；E3- 不因样本量增加自动升级",
+        "evidence_level": "E3-"
       }
     },
     "csic": {

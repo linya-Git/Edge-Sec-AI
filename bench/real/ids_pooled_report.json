@@ -1,0 +1,1138 @@
+{
+  "generated_at": "2026-12-05T22:57:08-0700",
+  "environment": {
+    "python": "3.12.3",
+    "numpy": "1.26.4",
+    "sklearn": "1.9.1",
+    "machine": "x86_64"
+  },
+  "data": {
+    "files": [
+      {
+        "path": "bench/real/.cache/cic-ids2018/Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+        "name": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "b0534c5d7d8b41e03df71c6966c995d116a8ed28e61f377c8b14cdf5d28f4edf",
+        "rows": 331100,
+        "header_rows_skipped": 25,
+        "malformed_rows": 0,
+        "nan_cells": 5838
+      },
+      {
+        "path": "bench/real/.cache/cic-ids2018/Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv",
+        "name": "Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "acff8bc61376ee031d80878ee6099e0b1a87a1bd711d8068298421418c9f8147",
+        "rows": 1048575,
+        "header_rows_skipped": 0,
+        "malformed_rows": 0,
+        "nan_cells": 7648
+      },
+      {
+        "path": "bench/real/.cache/cic-ids2018/Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv",
+        "name": "Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "da33c927018274f9d49b145baa00e4ce0526c25b3b890b34c489e247b5e24544",
+        "rows": 1048575,
+        "header_rows_skipped": 0,
+        "malformed_rows": 0,
+        "nan_cells": 11220
+      }
+    ],
+    "stats": {
+      "files": [
+        {
+          "path": "bench/real/.cache/cic-ids2018/Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+          "rows": 331100,
+          "header_rows_skipped": 25,
+          "malformed_rows": 0,
+          "nan_cells": 5838
+        },
+        {
+          "path": "bench/real/.cache/cic-ids2018/Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv",
+          "rows": 1048575,
+          "header_rows_skipped": 0,
+          "malformed_rows": 0,
+          "nan_cells": 7648
+        },
+        {
+          "path": "bench/real/.cache/cic-ids2018/Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv",
+          "rows": 1048575,
+          "header_rows_skipped": 0,
+          "malformed_rows": 0,
+          "nan_cells": 11220
+        }
+      ],
+      "rows_read": 2428250,
+      "header_rows_skipped": 25,
+      "malformed_rows": 0,
+      "nan_cells": 24706,
+      "rows_with_nan": 12353,
+      "unparsed_timestamps": 0,
+      "labels": {
+        "Benign": 1953876,
+        "Infilteration": 93063,
+        "FTP-BruteForce": 193360,
+        "SSH-Bruteforce": 187589,
+        "Brute Force -Web": 249,
+        "Brute Force -XSS": 79,
+        "SQL Injection": 34
+      }
+    },
+    "load_s": 140.44763345600222
+  },
+  "split": {
+    "protocol": "temporal 0.80/0.20",
+    "train_rows": 1942600,
+    "test_rows": 485650,
+    "train_attack": 381311,
+    "test_attack": 93063,
+    "train_time": "1970-01-05T03:01:17 .. 2018-02-22T11:49:47",
+    "test_time": "2018-02-22T11:49:47 .. 2018-03-01T12:59:59",
+    "boundary": {
+      "train_min": "1970-01-05T03:01:17",
+      "train_max": "2018-02-22T11:49:47",
+      "test_min": "2018-02-22T11:49:47",
+      "test_max": "2018-03-01T12:59:59"
+    }
+  },
+  "model": {
+    "class": "sklearn.ensemble.HistGradientBoostingClassifier",
+    "max_iter": 200,
+    "learning_rate": 0.1,
+    "random_state": 42,
+    "early_stopping": false,
+    "class_weight": "none",
+    "threshold": 0.5
+  },
+  "metrics_test": {
+    "accuracy": 0.7987068876763102,
+    "precision": 0.22751015670342425,
+    "recall": 0.021061001687029218,
+    "f1": 0.0385530793288617,
+    "false_positive_rate": 0.01695165657548518,
+    "confusion": {
+      "tp": 1960,
+      "tn": 385932,
+      "fp": 6655,
+      "fn": 91103
+    },
+    "support": {
+      "attack": 93063,
+      "benign": 392587
+    }
+  },
+  "timing": {
+    "fit_s": 64.01303419101168,
+    "predict_all_test_s": 1.7463783990242518,
+    "single_row": {
+      "n": 2000,
+      "p50_ms": 4.201481002382934,
+      "p95_ms": 4.533010198792908,
+      "max_ms": 6.840965012088418
+    },
+    "latency_method": "warm-path single-row predict_proba; sample_count=2000; sample_seed=7; includes predict_proba call, excludes preprocessing/model load"
+  },
+  "reproducibility": {
+    "data_files": [
+      {
+        "name": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "b0534c5d7d8b41e03df71c6966c995d116a8ed28e61f377c8b14cdf5d28f4edf",
+        "rows": 331100
+      },
+      {
+        "name": "Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "acff8bc61376ee031d80878ee6099e0b1a87a1bd711d8068298421418c9f8147",
+        "rows": 1048575
+      },
+      {
+        "name": "Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv",
+        "sha256": "da33c927018274f9d49b145baa00e4ce0526c25b3b890b34c489e247b5e24544",
+        "rows": 1048575
+      }
+    ],
+    "split": "temporal 0.80/0.20",
+    "split_boundary": {
+      "train_max": "2018-02-22T11:49:47",
+      "test_min": "2018-02-22T11:49:47"
+    },
+    "split_seed": null,
+    "model_random_state": 42,
+    "model_parameters": {
+      "max_iter": 200,
+      "learning_rate": 0.1,
+      "early_stopping": false,
+      "class_weight": "none"
+    },
+    "threshold": 0.5,
+    "threshold_scan": {
+      "enabled": true,
+      "step": 0.05,
+      "class_weights": [
+        "balanced",
+        "none"
+      ]
+    },
+    "scan_fit_seconds_by_weight": {
+      "none": 64.01303419101168,
+      "balanced": 27.353319408983225
+    },
+    "latency": {
+      "sample_count": 2000,
+      "sample_seed": 7,
+      "method": "warm-path single-row predict_proba; excludes preprocessing and model load"
+    }
+  },
+  "threshold_scan": [
+    {
+      "threshold": 0.0,
+      "class_weight": "none",
+      "recall": 1.0,
+      "false_positive_rate": 1.0,
+      "confusion": {
+        "tp": 93063,
+        "tn": 0,
+        "fp": 392587,
+        "fn": 0
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.00、class_weight=none 取得 recall=1.0000 / FPR=1.0000；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.0,
+      "class_weight": "balanced",
+      "recall": 1.0,
+      "false_positive_rate": 1.0,
+      "confusion": {
+        "tp": 93063,
+        "tn": 0,
+        "fp": 392587,
+        "fn": 0
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.00、class_weight=balanced 取得 recall=1.0000 / FPR=1.0000；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.05,
+      "class_weight": "none",
+      "recall": 0.026906504196082225,
+      "false_positive_rate": 0.019715375190722056,
+      "confusion": {
+        "tp": 2504,
+        "tn": 384847,
+        "fp": 7740,
+        "fn": 90559
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.05、class_weight=none 取得 recall=0.0269 / FPR=0.0197；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.05,
+      "class_weight": "balanced",
+      "recall": 0.024800404027379302,
+      "false_positive_rate": 0.02028849656254537,
+      "confusion": {
+        "tp": 2308,
+        "tn": 384622,
+        "fp": 7965,
+        "fn": 90755
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.05、class_weight=balanced 取得 recall=0.0248 / FPR=0.0203；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.1,
+      "class_weight": "none",
+      "recall": 0.025187238752243105,
+      "false_positive_rate": 0.01948867384808972,
+      "confusion": {
+        "tp": 2344,
+        "tn": 384936,
+        "fp": 7651,
+        "fn": 90719
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.10、class_weight=none 取得 recall=0.0252 / FPR=0.0195；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.1,
+      "class_weight": "balanced",
+      "recall": 0.024778913209331312,
+      "false_positive_rate": 0.0202451940588965,
+      "confusion": {
+        "tp": 2306,
+        "tn": 384639,
+        "fp": 7948,
+        "fn": 90757
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.10、class_weight=balanced 取得 recall=0.0248 / FPR=0.0202；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.15,
+      "class_weight": "none",
+      "recall": 0.024037479986675693,
+      "false_positive_rate": 0.01924414206277844,
+      "confusion": {
+        "tp": 2237,
+        "tn": 385032,
+        "fp": 7555,
+        "fn": 90826
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.15、class_weight=none 取得 recall=0.0240 / FPR=0.0192；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.15,
+      "class_weight": "balanced",
+      "recall": 0.024682204528115363,
+      "false_positive_rate": 0.02016623066988973,
+      "confusion": {
+        "tp": 2297,
+        "tn": 384670,
+        "fp": 7917,
+        "fn": 90766
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.15、class_weight=balanced 取得 recall=0.0247 / FPR=0.0202；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.2,
+      "class_weight": "none",
+      "recall": 0.023758099352051837,
+      "false_positive_rate": 0.019002157483564153,
+      "confusion": {
+        "tp": 2211,
+        "tn": 385127,
+        "fp": 7460,
+        "fn": 90852
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.20、class_weight=none 取得 recall=0.0238 / FPR=0.0190；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.2,
+      "class_weight": "balanced",
+      "recall": 0.02453176880177944,
+      "false_positive_rate": 0.019967548594324317,
+      "confusion": {
+        "tp": 2283,
+        "tn": 384748,
+        "fp": 7839,
+        "fn": 90780
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.20、class_weight=balanced 取得 recall=0.0245 / FPR=0.0200；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.25,
+      "class_weight": "none",
+      "recall": 0.023081138583540182,
+      "false_positive_rate": 0.018406111256867905,
+      "confusion": {
+        "tp": 2148,
+        "tn": 385361,
+        "fp": 7226,
+        "fn": 90915
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.25、class_weight=none 取得 recall=0.0231 / FPR=0.0184；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.25,
+      "class_weight": "balanced",
+      "recall": 0.024166424894963626,
+      "false_positive_rate": 0.019481032229798745,
+      "confusion": {
+        "tp": 2249,
+        "tn": 384939,
+        "fp": 7648,
+        "fn": 90814
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.25、class_weight=balanced 取得 recall=0.0242 / FPR=0.0195；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.3,
+      "class_weight": "none",
+      "recall": 0.022318214542836574,
+      "false_positive_rate": 0.01772346002287391,
+      "confusion": {
+        "tp": 2077,
+        "tn": 385629,
+        "fp": 6958,
+        "fn": 90986
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.30、class_weight=none 取得 recall=0.0223 / FPR=0.0177；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.3,
+      "class_weight": "balanced",
+      "recall": 0.023822571806195802,
+      "false_positive_rate": 0.018966496598206258,
+      "confusion": {
+        "tp": 2217,
+        "tn": 385141,
+        "fp": 7446,
+        "fn": 90846
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.30、class_weight=balanced 取得 recall=0.0238 / FPR=0.0190；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.35,
+      "class_weight": "none",
+      "recall": 0.022028088499188723,
+      "false_positive_rate": 0.01745855058878669,
+      "confusion": {
+        "tp": 2050,
+        "tn": 385733,
+        "fp": 6854,
+        "fn": 91013
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.35、class_weight=none 取得 recall=0.0220 / FPR=0.0175；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.35,
+      "class_weight": "balanced",
+      "recall": 0.023296046764020074,
+      "false_positive_rate": 0.01852328273732956,
+      "confusion": {
+        "tp": 2168,
+        "tn": 385315,
+        "fp": 7272,
+        "fn": 90895
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.35、class_weight=balanced 取得 recall=0.0233 / FPR=0.0185；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.4,
+      "class_weight": "none",
+      "recall": 0.021673490001396904,
+      "false_positive_rate": 0.017310812635161123,
+      "confusion": {
+        "tp": 2017,
+        "tn": 385791,
+        "fp": 6796,
+        "fn": 91046
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.40、class_weight=none 取得 recall=0.0217 / FPR=0.0173；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.4,
+      "class_weight": "balanced",
+      "recall": 0.022705049267700374,
+      "false_positive_rate": 0.018034219166706996,
+      "confusion": {
+        "tp": 2113,
+        "tn": 385507,
+        "fp": 7080,
+        "fn": 90950
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.40、class_weight=balanced 取得 recall=0.0227 / FPR=0.0180；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.45,
+      "class_weight": "none",
+      "recall": 0.021222182822389135,
+      "false_positive_rate": 0.01705609202546187,
+      "confusion": {
+        "tp": 1975,
+        "tn": 385891,
+        "fp": 6696,
+        "fn": 91088
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.45、class_weight=none 取得 recall=0.0212 / FPR=0.0171；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.45,
+      "class_weight": "balanced",
+      "recall": 0.022404177815028528,
+      "false_positive_rate": 0.017838084297238575,
+      "confusion": {
+        "tp": 2085,
+        "tn": 385584,
+        "fp": 7003,
+        "fn": 90978
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.45、class_weight=balanced 取得 recall=0.0224 / FPR=0.0178；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.5,
+      "class_weight": "none",
+      "recall": 0.021061001687029218,
+      "false_positive_rate": 0.01695165657548518,
+      "confusion": {
+        "tp": 1960,
+        "tn": 385932,
+        "fp": 6655,
+        "fn": 91103
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.50、class_weight=none 取得 recall=0.0211 / FPR=0.0170；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.5,
+      "class_weight": "balanced",
+      "recall": 0.02156603591115696,
+      "false_positive_rate": 0.017219113215669393,
+      "confusion": {
+        "tp": 2007,
+        "tn": 385827,
+        "fp": 6760,
+        "fn": 91056
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.50、class_weight=balanced 取得 recall=0.0216 / FPR=0.0172；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.55,
+      "class_weight": "none",
+      "recall": 0.0208998205516693,
+      "false_positive_rate": 0.01680137141576262,
+      "confusion": {
+        "tp": 1945,
+        "tn": 385991,
+        "fp": 6596,
+        "fn": 91118
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.55、class_weight=none 取得 recall=0.0209 / FPR=0.0168；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.55,
+      "class_weight": "balanced",
+      "recall": 0.021469327229941007,
+      "false_positive_rate": 0.017137602620565632,
+      "confusion": {
+        "tp": 1998,
+        "tn": 385859,
+        "fp": 6728,
+        "fn": 91065
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.55、class_weight=balanced 取得 recall=0.0215 / FPR=0.0171；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.6,
+      "class_weight": "none",
+      "recall": 0.02054522205387748,
+      "false_positive_rate": 0.01658740610361525,
+      "confusion": {
+        "tp": 1912,
+        "tn": 386075,
+        "fp": 6512,
+        "fn": 91151
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.60、class_weight=none 取得 recall=0.0205 / FPR=0.0166；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.6,
+      "class_weight": "balanced",
+      "recall": 0.02118994659531715,
+      "false_positive_rate": 0.016974581430358113,
+      "confusion": {
+        "tp": 1972,
+        "tn": 385923,
+        "fp": 6664,
+        "fn": 91091
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.60、class_weight=balanced 取得 recall=0.0212 / FPR=0.0170；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.65,
+      "class_weight": "none",
+      "recall": 0.020394786327541558,
+      "false_positive_rate": 0.01653900918777239,
+      "confusion": {
+        "tp": 1898,
+        "tn": 386094,
+        "fp": 6493,
+        "fn": 91165
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.65、class_weight=none 取得 recall=0.0204 / FPR=0.0165；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.65,
+      "class_weight": "balanced",
+      "recall": 0.021071747096053212,
+      "false_positive_rate": 0.01690325965964232,
+      "confusion": {
+        "tp": 1961,
+        "tn": 385951,
+        "fp": 6636,
+        "fn": 91102
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.65、class_weight=balanced 取得 recall=0.0211 / FPR=0.0169；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.7,
+      "class_weight": "none",
+      "recall": 0.020319568464373595,
+      "false_positive_rate": 0.016498253890220513,
+      "confusion": {
+        "tp": 1891,
+        "tn": 386110,
+        "fp": 6477,
+        "fn": 91172
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.70、class_weight=none 取得 recall=0.0203 / FPR=0.0165；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.7,
+      "class_weight": "balanced",
+      "recall": 0.02095354759678927,
+      "false_positive_rate": 0.016806465827956606,
+      "confusion": {
+        "tp": 1950,
+        "tn": 385989,
+        "fp": 6598,
+        "fn": 91113
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.70、class_weight=balanced 取得 recall=0.0210 / FPR=0.0168；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.75,
+      "class_weight": "none",
+      "recall": 0.02021211437413365,
+      "false_positive_rate": 0.016442215356086677,
+      "confusion": {
+        "tp": 1881,
+        "tn": 386132,
+        "fp": 6455,
+        "fn": 91182
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.75、class_weight=none 取得 recall=0.0202 / FPR=0.0164；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.75,
+      "class_weight": "balanced",
+      "recall": 0.020867584324597316,
+      "false_positive_rate": 0.016745332881628786,
+      "confusion": {
+        "tp": 1942,
+        "tn": 386013,
+        "fp": 6574,
+        "fn": 91121
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.75、class_weight=balanced 取得 recall=0.0209 / FPR=0.0167；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.8,
+      "class_weight": "none",
+      "recall": 0.01999720619365376,
+      "false_positive_rate": 0.016309760639043065,
+      "confusion": {
+        "tp": 1861,
+        "tn": 386184,
+        "fp": 6403,
+        "fn": 91202
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.80、class_weight=none 取得 recall=0.0200 / FPR=0.0163；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.8,
+      "class_weight": "balanced",
+      "recall": 0.020738639416309382,
+      "false_positive_rate": 0.016663822286525024,
+      "confusion": {
+        "tp": 1930,
+        "tn": 386045,
+        "fp": 6542,
+        "fn": 91133
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.80、class_weight=balanced 取得 recall=0.0207 / FPR=0.0167；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.85,
+      "class_weight": "none",
+      "recall": 0.019524408196598002,
+      "false_positive_rate": 0.016190041952484416,
+      "confusion": {
+        "tp": 1817,
+        "tn": 386231,
+        "fp": 6356,
+        "fn": 91246
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.85、class_weight=none 取得 recall=0.0195 / FPR=0.0162；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.85,
+      "class_weight": "balanced",
+      "recall": 0.02054522205387748,
+      "false_positive_rate": 0.016559386836548333,
+      "confusion": {
+        "tp": 1912,
+        "tn": 386086,
+        "fp": 6501,
+        "fn": 91151
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.85、class_weight=balanced 取得 recall=0.0205 / FPR=0.0166；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.9,
+      "class_weight": "none",
+      "recall": 0.01867552088370244,
+      "false_positive_rate": 0.015509937924587417,
+      "confusion": {
+        "tp": 1738,
+        "tn": 386498,
+        "fp": 6089,
+        "fn": 91325
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.90、class_weight=none 取得 recall=0.0187 / FPR=0.0155；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.9,
+      "class_weight": "balanced",
+      "recall": 0.020147641919989686,
+      "false_positive_rate": 0.01644730976828066,
+      "confusion": {
+        "tp": 1875,
+        "tn": 386130,
+        "fp": 6457,
+        "fn": 91188
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.90、class_weight=balanced 取得 recall=0.0201 / FPR=0.0164；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.95,
+      "class_weight": "none",
+      "recall": 0.01794483307007081,
+      "false_positive_rate": 0.015122762597844555,
+      "confusion": {
+        "tp": 1670,
+        "tn": 386650,
+        "fp": 5937,
+        "fn": 91393
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.95、class_weight=none 取得 recall=0.0179 / FPR=0.0151；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 0.95,
+      "class_weight": "balanced",
+      "recall": 0.019051610199542244,
+      "false_positive_rate": 0.01581814986232351,
+      "confusion": {
+        "tp": 1773,
+        "tn": 386377,
+        "fp": 6210,
+        "fn": 91290
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 0.95、class_weight=balanced 取得 recall=0.0191 / FPR=0.0158；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 1.0,
+      "class_weight": "none",
+      "recall": 0.0,
+      "false_positive_rate": 0.0,
+      "confusion": {
+        "tp": 0,
+        "tn": 392587,
+        "fp": 0,
+        "fn": 93063
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 1.00、class_weight=none 取得 recall=0.0000 / FPR=0.0000；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    },
+    {
+      "threshold": 1.0,
+      "class_weight": "balanced",
+      "recall": 0.0,
+      "false_positive_rate": 0.0,
+      "confusion": {
+        "tp": 0,
+        "tn": 392587,
+        "fp": 0,
+        "fn": 93063
+      },
+      "support": {
+        "attack": 93063,
+        "benign": 392587
+      },
+      "data_scope": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv, Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv, Thursday-22-02-2018_TrafficForML_CICFlowMeter.csv；attack labels=Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；temporal 0.80/0.20 下，阈值 1.00、class_weight=balanced 取得 recall=0.0000 / FPR=0.0000；不代表其他日期或攻击类型下的表现。",
+      "boundary_reference": "标签未人工复核；本结果只涵盖报告列出的数据文件、切分边界及模型配置；不同日期/攻击类型不可外推，也不构成上线阈值建议。"
+    }
+  ],
+  "date_group_scan": [
+    {
+      "date": "2018-02-22",
+      "class_weight": "none",
+      "threshold": 0.5,
+      "rows": 154550,
+      "attack": 0,
+      "benign": 154550,
+      "attack_fraction": 0.0,
+      "recall": null,
+      "false_positive_rate": 6.4703979294726625e-06,
+      "confusion": {
+        "tp": 0,
+        "tn": 154549,
+        "fp": 1,
+        "fn": 0
+      },
+      "data_scope": "test date=2018-02-22; class_weight=none; threshold=0.50",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 test date=2018-02-22; class_weight=none; threshold=0.50 下取得 recall=N/A / FPR=0.0000；不代表其他日期或攻击类型。"
+    },
+    {
+      "date": "2018-03-01",
+      "class_weight": "none",
+      "threshold": 0.5,
+      "rows": 331100,
+      "attack": 93063,
+      "benign": 238037,
+      "attack_fraction": 0.28107218363032316,
+      "recall": 0.021061001687029218,
+      "false_positive_rate": 0.02795363745972265,
+      "confusion": {
+        "tp": 1960,
+        "tn": 231383,
+        "fp": 6654,
+        "fn": 91103
+      },
+      "data_scope": "test date=2018-03-01; class_weight=none; threshold=0.50",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 test date=2018-03-01; class_weight=none; threshold=0.50 下取得 recall=0.0211 / FPR=0.0280；不代表其他日期或攻击类型。"
+    },
+    {
+      "date": "2018-02-22",
+      "class_weight": "balanced",
+      "threshold": 0.5,
+      "rows": 154550,
+      "attack": 0,
+      "benign": 154550,
+      "attack_fraction": 0.0,
+      "recall": null,
+      "false_positive_rate": 1.2940795858945325e-05,
+      "confusion": {
+        "tp": 0,
+        "tn": 154548,
+        "fp": 2,
+        "fn": 0
+      },
+      "data_scope": "test date=2018-02-22; class_weight=balanced; threshold=0.50",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 test date=2018-02-22; class_weight=balanced; threshold=0.50 下取得 recall=N/A / FPR=0.0000；不代表其他日期或攻击类型。"
+    },
+    {
+      "date": "2018-03-01",
+      "class_weight": "balanced",
+      "threshold": 0.5,
+      "rows": 331100,
+      "attack": 93063,
+      "benign": 238037,
+      "attack_fraction": 0.28107218363032316,
+      "recall": 0.02156603591115696,
+      "false_positive_rate": 0.028390544327142418,
+      "confusion": {
+        "tp": 2007,
+        "tn": 231279,
+        "fp": 6758,
+        "fn": 91056
+      },
+      "data_scope": "test date=2018-03-01; class_weight=balanced; threshold=0.50",
+      "evidence_level": "E3-",
+      "non_extrapolation_statement": "在 test date=2018-03-01; class_weight=balanced; threshold=0.50 下取得 recall=0.0216 / FPR=0.0284；不代表其他日期或攻击类型。"
+    }
+  ],
+  "grouped_metric_ranges": {
+    "balanced": {
+      "date_groups": 2,
+      "recall_defined_groups": 1,
+      "recall_min": 0.02156603591115696,
+      "recall_max": 0.02156603591115696,
+      "recall_range": 0.0,
+      "fpr_defined_groups": 2,
+      "fpr_min": 1.2940795858945325e-05,
+      "fpr_max": 0.028390544327142418,
+      "fpr_range": 0.028377603531283473
+    },
+    "none": {
+      "date_groups": 2,
+      "recall_defined_groups": 1,
+      "recall_min": 0.021061001687029218,
+      "recall_max": 0.021061001687029218,
+      "recall_range": 0.0,
+      "fpr_defined_groups": 2,
+      "fpr_min": 6.4703979294726625e-06,
+      "fpr_max": 0.02795363745972265,
+      "fpr_range": 0.027947167061793177
+    }
+  },
+  "evidence_level": "E3-",
+  "evidence_definition": "E3-：使用真实 CIC-IDS2018 样本，但标签未经逐条人工复核，日期/攻击类型/切分覆盖有限；不能外推至生产、院内流量或未覆盖攻击类型，也不能单独作为部署/A4 通过证据。",
+  "caveats": [
+    "单文件评测；攻击类：Brute Force -Web, Brute Force -XSS, FTP-BruteForce, Infilteration, SQL Injection, SSH-Bruteforce；不能外推未覆盖日期或攻击类型",
+    "标签沿用数据集原始标注，未逐条人工复核",
+    "只评研判层数值 flow 特征；不代表文本检测层或生产效果"
+  ]
+}
