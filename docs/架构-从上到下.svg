@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="960" viewBox="0 0 1240 960" font-family="'Noto Sans CJK SC','Source Han Sans SC','Microsoft YaHei','PingFang SC',sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arrowDash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#d97706"/>
+    </marker>
+    <filter id="soft" x="-2%" y="-2%" width="104%" height="106%">
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <rect width="1240" height="960" fill="#f6f8fb"/>
+
+  <!-- 标题 -->
+  <text x="36" y="52" font-size="26" font-weight="700" fill="#0f172a">Sec-AI · 从上到下结构</text>
+  <text x="36" y="78" font-size="13" fill="#64748b">告警单向流：采集 → 检测 → 研判 → 处置（干跑）；审计为旁路，只记元数据</text>
+
+  <!-- ===== 左侧：整条管线 ===== -->
+  <rect x="36" y="104" width="520" height="764" rx="14" fill="#ffffff" stroke="#e2e8f0" filter="url(#soft)"/>
+  <text x="56" y="132" font-size="15" font-weight="700" fill="#0f172a">Pipeline.process(alert)</text>
+  <text x="56" y="151" font-size="11" fill="#94a3b8">engine/pipeline.py · 每条告警走一遍</text>
+
+  <!-- 1 采集 -->
+  <rect x="56" y="168" width="480" height="94" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <circle cx="84" cy="198" r="14" fill="#dbeafe"/>
+  <text x="84" y="203" font-size="13" font-weight="700" fill="#1d4ed8" text-anchor="middle">1</text>
+  <text x="112" y="196" font-size="16" font-weight="700" fill="#0f172a">采集  ingest/</text>
+  <text x="112" y="218" font-size="12.5" fill="#475569">Alert 解析 · redact 脱敏 · Deduper 去重 · tailer 尾随</text>
+  <text x="112" y="240" font-size="11.5" fill="#1d4ed8">流式读取；脱敏在入研判前完成</text>
+
+  <!-- 2 检测 -->
+  <rect x="56" y="290" width="480" height="94" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <circle cx="84" cy="320" r="14" fill="#dbeafe"/>
+  <text x="84" y="325" font-size="13" font-weight="700" fill="#1d4ed8" text-anchor="middle">2</text>
+  <text x="112" y="318" font-size="16" font-weight="700" fill="#0f172a">检测  detect/</text>
+  <text x="112" y="340" font-size="12.5" fill="#475569">Detector.detect(alert) → hit / None</text>
+  <text x="112" y="362" font-size="11.5" fill="#1d4ed8">CPU 规则，毫秒级 · 检测不交给模型</text>
+
+  <!-- 3 研判（高亮） -->
+  <rect x="56" y="412" width="480" height="94" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="2"/>
+  <circle cx="84" cy="442" r="14" fill="#fde68a"/>
+  <text x="84" y="447" font-size="13" font-weight="700" fill="#b45309" text-anchor="middle">3</text>
+  <text x="112" y="440" font-size="16" font-weight="700" fill="#0f172a">研判  adjudicate/</text>
+  <text x="112" y="462" font-size="12.5" fill="#475569">adjudicate_detected(alert, hit)</text>
+  <text x="112" y="484" font-size="11.5" fill="#b45309">规则优先；未命中才交后端（右侧展开）</text>
+
+  <!-- 4 处置 -->
+  <rect x="56" y="562" width="480" height="94" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <circle cx="84" cy="592" r="14" fill="#ccfbf1"/>
+  <text x="84" y="597" font-size="13" font-weight="700" fill="#0f766e" text-anchor="middle">4</text>
+  <text x="112" y="590" font-size="16" font-weight="700" fill="#0f172a">处置  respond/</text>
+  <text x="112" y="612" font-size="12.5" fill="#475569">计划文本（干跑）· L1 人工确认状态机</text>
+  <text x="112" y="634" font-size="11.5" fill="#0f766e">只出命令，不执行；AST 测试禁止 subprocess</text>
+
+  <!-- 5 审计（旁路） -->
+  <rect x="56" y="686" width="480" height="80" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-dasharray="6 5"/>
+  <circle cx="84" cy="714" r="14" fill="#e2e8f0"/>
+  <text x="84" y="719" font-size="12" font-weight="700" fill="#475569" text-anchor="middle">审</text>
+  <text x="112" y="712" font-size="15" font-weight="700" fill="#334155">审计  audit.py（旁路）</text>
+  <text x="112" y="734" font-size="12.5" fill="#475569">只记元数据，不记告警 / 日志原文</text>
+  <text x="56" y="806" font-size="11.5" fill="#64748b">审计与主链并行：每个阶段只落元数据，不改变控制流</text>
+
+  <!-- 主链箭头 -->
+  <line x1="296" y1="262" x2="296" y2="283" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="296" y1="384" x2="296" y2="405" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="296" y1="506" x2="296" y2="555" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="296" y1="656" x2="296" y2="679" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <text x="308" y="671" font-size="10.5" fill="#64748b">旁路</text>
+
+  <!-- 研判 → 右面板连接 -->
+  <path d="M 536 459 C 570 459 570 502 632 502" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#arrowDash)"/>
+
+  <!-- ===== 右侧：研判子系统 ===== -->
+  <rect x="600" y="104" width="604" height="764" rx="14" fill="#ffffff" stroke="#e2e8f0" filter="url(#soft)"/>
+  <text x="620" y="132" font-size="15" font-weight="700" fill="#0f172a">③ 研判子系统（展开）</text>
+  <text x="620" y="151" font-size="11" fill="#94a3b8">engine/adjudicate/ · 契约 → 装配 → 分流</text>
+
+  <!-- 契约 -->
+  <rect x="636" y="168" width="532" height="100" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="652" y="192" font-size="14" font-weight="700" fill="#0f172a">Adjudication · 契约</text>
+  <text x="652" y="214" font-size="12" fill="#475569" font-family="monospace">verdict · confidence · category · summary · backend</text>
+  <text x="652" y="234" font-size="12" fill="#475569" font-family="monospace">latency_ms · degraded · note</text>
+  <text x="652" y="256" font-size="12" font-weight="700" fill="#b45309">score：结构化置信分（GBDT 填 P(attack)；其它后端 None）</text>
+
+  <!-- 后端接口 -->
+  <rect x="636" y="286" width="532" height="40" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="652" y="311" font-size="12.5" fill="#475569"><tspan font-weight="700" fill="#0f172a">Backend Protocol</tspan>   name + adjudicate(alert) → Adjudication</text>
+
+  <!-- 装配层 -->
+  <rect x="636" y="344" width="532" height="112" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="652" y="368" font-size="13.5" font-weight="700" fill="#0f172a">registry.build_backend · 装配层</text>
+  <text x="1050" y="368" font-size="10.5" fill="#94a3b8">@register_backend</text>
+
+  <rect x="652" y="380" width="119" height="48" rx="7" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="711.5" y="400" font-size="13" font-weight="700" fill="#1d4ed8" text-anchor="middle">cpu</text>
+  <text x="711.5" y="417" font-size="10.5" fill="#475569" text-anchor="middle">纯规则兜底</text>
+
+  <rect x="779" y="380" width="119" height="48" rx="7" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="838.5" y="400" font-size="13" font-weight="700" fill="#1d4ed8" text-anchor="middle">ollama</text>
+  <text x="838.5" y="417" font-size="10.5" fill="#475569" text-anchor="middle">HTTP 推理</text>
+
+  <rect x="906" y="380" width="119" height="48" rx="7" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="965.5" y="400" font-size="13" font-weight="700" fill="#1d4ed8" text-anchor="middle">rknn</text>
+  <text x="965.5" y="417" font-size="10.5" fill="#475569" text-anchor="middle">NPU 占位</text>
+
+  <rect x="1033" y="380" width="119" height="48" rx="7" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="1092.5" y="400" font-size="13" font-weight="700" fill="#6d28d9" text-anchor="middle">gbdt</text>
+  <text x="1092.5" y="417" font-size="10.5" fill="#475569" text-anchor="middle">.pkl / .npz</text>
+
+  <!-- 分流层 -->
+  <rect x="636" y="480" width="532" height="44" rx="8" fill="#fff7ed" stroke="#fdba74"/>
+  <text x="902" y="508" font-size="13.5" font-weight="700" fill="#9a3412" text-anchor="middle">RoutingAdjudicator · 分流层（唯一入口）</text>
+
+  <line x1="764" y1="524" x2="764" y2="537" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="1040" y1="524" x2="1040" y2="537" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- 规则分支 -->
+  <rect x="636" y="540" width="256" height="92" rx="9" fill="#ecfdf5" stroke="#86efac"/>
+  <text x="652" y="564" font-size="12.5" font-weight="700" fill="#047857">hit ≠ None → 规则直出</text>
+  <text x="652" y="585" font-size="11.5" fill="#475569" font-family="monospace">backend = rule · latency 0</text>
+  <text x="652" y="605" font-size="11.5" fill="#475569">公钥登录 → benign，其余 → attack</text>
+
+  <!-- 后端分支 -->
+  <rect x="912" y="540" width="256" height="92" rx="9" fill="#eef2ff" stroke="#a5b4fc"/>
+  <text x="928" y="564" font-size="12.5" font-weight="700" fill="#4338ca">hit = None → 主后端</text>
+  <text x="928" y="585" font-size="11.5" fill="#475569" font-family="monospace">primary.adjudicate(alert)</text>
+  <text x="928" y="605" font-size="11.5" fill="#475569">latency &gt; 预算 → 标记 degraded</text>
+
+  <!-- 可选升级 -->
+  <path d="M 1040 632 L 1040 647" fill="none" stroke="#d97706" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrowDash)"/>
+  <rect x="912" y="650" width="256" height="84" rx="9" fill="#fffbeb" stroke="#fcd34d" stroke-dasharray="6 5"/>
+  <text x="928" y="674" font-size="12.5" font-weight="700" fill="#b45309">可选：置信带升级（默认关）</text>
+  <text x="928" y="695" font-size="11.5" fill="#475569">score ∈ [low, high] 且未降级</text>
+  <text x="928" y="715" font-size="11.5" fill="#475569" font-family="monospace">→ escalation.adjudicate</text>
+
+  <text x="636" y="772" font-size="11.5" fill="#64748b">默认不升级 · 不改 L1 审批链 · 阈值需真实数据校准后再开</text>
+  <text x="636" y="792" font-size="11.5" fill="#64748b">纯 numpy 推理（.npz）不含 sklearn；模型缺失显式降级 unknown</text>
+
+  <!-- 图例 -->
+  <rect x="36" y="900" width="12" height="12" rx="3" fill="#1d4ed8"/>
+  <text x="56" y="911" font-size="11.5" fill="#475569">确定性规则 / 主链路</text>
+  <rect x="186" y="900" width="12" height="12" rx="3" fill="#6d28d9"/>
+  <text x="206" y="911" font-size="11.5" fill="#475569">模型 / 后端</text>
+  <rect x="296" y="900" width="12" height="12" rx="3" fill="#fcd34d"/>
+  <text x="316" y="911" font-size="11.5" fill="#475569">可选（默认关）</text>
+  <rect x="416" y="900" width="12" height="12" rx="3" fill="#94a3b8"/>
+  <text x="436" y="911" font-size="11.5" fill="#475569">旁路</text>
+  <text x="1204" y="911" font-size="11.5" fill="#64748b" text-anchor="end">643 项单测全绿 · 分支 local-adapt-l0 · 本机 x86</text>
+</svg>
