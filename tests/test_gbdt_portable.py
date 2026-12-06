@@ -111,5 +111,63 @@ class PortableNoSklearnTest(unittest.TestCase):
                              f"纯 numpy 推理不应 import sklearn：{out.stdout!r}")
 
 
+class EngineRuntimeIndependenceTest(unittest.TestCase):
+    def test_engine_runtime_no_sklearn_no_bench(self):
+        """L1b：引擎推理运行时 (.npz) 不依赖 sklearn，也不依赖 bench 包。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            model_pkl = Path(tmp) / "m.pkl"
+            clf = _train(model_pkl)
+            npz = Path(tmp) / "m.npz"
+            export_gbdt(clf, npz)
+            code = (
+                "import sys\n"
+                "from engine.adjudicate.gbdt_runtime import PortableGBDT\n"
+                "from engine.ingest.ingest import Alert\n"
+                f"m = PortableGBDT({str(npz)!r})\n"
+                "a = Alert(0,'web','medium','2026-12-05T12:00:00','x','x')\n"
+                "p = m.predict_proba(a)\n"
+                "assert 0.0 <= p <= 1.0\n"
+                "print(('sklearn' in sys.modules), ('bench' in sys.modules))\n"
+            )
+            out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            self.assertEqual(out.stdout.strip().splitlines()[-1], "False False",
+                             f"引擎推理运行时不应依赖 sklearn/bench：{out.stdout!r}")
+
+
+class LatencySmokeTest(unittest.TestCase):
+    def test_portable_inference_latency_smoke(self):
+        """L2 冒烟：纯 numpy 单条推理延迟远低于预算（宽松上限，防明显回退）。"""
+        import statistics
+        import time as _t
+
+        with tempfile.TemporaryDirectory() as tmp:
+            clf = _train(Path(tmp) / "m.pkl")
+            npz = Path(tmp) / "m.npz"
+            export_gbdt(clf, npz)
+            portable = PortableGBDT(npz, threshold=0.5)
+            msgs = [
+                "Failed password for root from 10.0.0.1",
+                "Accepted publickey for deploy",
+                "union select password from users",
+                "GET /api/health 200 OK",
+                "<script>document.cookie</script>",
+                "session opened for user www-data",
+            ]
+            per_ms = []
+            for i in range(300):
+                a = _alert(msgs[i % len(msgs)])
+                t0 = _t.perf_counter()
+                portable.predict_proba(a)
+                per_ms.append((_t.perf_counter() - t0) * 1000.0)
+            p50 = statistics.median(per_ms)
+            per_ms.sort()
+            p95 = per_ms[int(len(per_ms) * 0.95)]
+            # 预算 600ms；单条纯 numpy 推理应远低。这里给宽松上限只为捕捉数量级回退。
+            self.assertLess(p95, 200.0, f"P95={p95:.3f}ms 异常偏高")
+            # 记录到断言消息便于观察
+            self.assertGreaterEqual(p50, 0.0)
+
+
 if __name__ == "__main__":
     unittest.main()

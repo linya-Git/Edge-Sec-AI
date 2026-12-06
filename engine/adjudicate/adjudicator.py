@@ -217,8 +217,8 @@ class GBDTBackend:
             if not p.exists() or p.is_dir():
                 raise RuntimeError(f"GBDT 模型文件不存在：{self.model_path}")
             if p.suffix == ".npz":
-                # L1：可移植格式，纯 numpy 推理，不依赖 sklearn。
-                from bench.spike.gbdt.portable import PortableGBDT
+                # L1b：可移植格式，纯 numpy 推理，不依赖 sklearn、不依赖 bench。
+                from engine.adjudicate.gbdt_runtime import PortableGBDT
 
                 impl = PortableGBDT(p, threshold=self.threshold)
             else:
