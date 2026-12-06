@@ -210,18 +210,25 @@ class GBDTBackend:
             raise RuntimeError(self._load_error)
         try:
             from pathlib import Path
-            from bench.spike.gbdt.classifier import GBDTAdjudicator
 
             if not self.model_path:
                 raise RuntimeError("未配置 GBDT 模型路径（GBDT_MODEL_PATH）")
             p = Path(self.model_path)
             if not p.exists() or p.is_dir():
                 raise RuntimeError(f"GBDT 模型文件不存在：{self.model_path}")
-            impl = GBDTAdjudicator(threshold=self.threshold)
-            impl.load(p)
-            # load() 会用存档里的阈值覆盖构造参数；显式以后端配置的阈值为准，
-            # 让「同一模型、不同工作点」可控（阈值扫描依赖这一点）。
-            impl.threshold = self.threshold
+            if p.suffix == ".npz":
+                # L1：可移植格式，纯 numpy 推理，不依赖 sklearn。
+                from bench.spike.gbdt.portable import PortableGBDT
+
+                impl = PortableGBDT(p, threshold=self.threshold)
+            else:
+                from bench.spike.gbdt.classifier import GBDTAdjudicator
+
+                impl = GBDTAdjudicator(threshold=self.threshold)
+                impl.load(p)
+                # load() 会用存档里的阈值覆盖构造参数；显式以后端配置的阈值为准，
+                # 让「同一模型、不同工作点」可控（阈值扫描依赖这一点）。
+                impl.threshold = self.threshold
             self._impl = impl
             return impl
         except Exception as exc:  # 缺 sklearn/文件/反序列化失败都走降级
