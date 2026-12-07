@@ -85,8 +85,8 @@ TOOLS = [
                 "properties": {
                     "verdict": {
                         "type": "string",
-                        "enum": ["attack", "benign"],
-                        "description": "attack=攻击，benign=正常",
+                        "enum": ["attack", "benign", "unknown"],
+                        "description": "attack=攻击，benign=正常，unknown=证据不足",
                     },
                     "evidence_ids": {
                         "type": "array",
@@ -124,7 +124,8 @@ def _post(path: str, payload: dict, timeout: float) -> dict:
 
 
 def chat(model: str, messages: list[dict], tools: list | None,
-         timeout: float = 120.0, num_predict: int = 128) -> dict:
+         timeout: float = 120.0, num_predict: int = 128,
+         num_ctx: int = 2048) -> dict:
     payload = {
         "model": model,
         "messages": messages,
@@ -134,7 +135,7 @@ def chat(model: str, messages: list[dict], tools: list | None,
         "options": {
             "temperature": 0,
             "num_predict": num_predict,
-            "num_ctx": 2048,
+            "num_ctx": num_ctx,
         },
     }
     if tools:
