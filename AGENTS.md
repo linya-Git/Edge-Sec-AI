@@ -34,7 +34,7 @@ python3 -m engine.main /var/log/app.log --follow    # 常驻盯日志
 python3 -m engine.main case examples/sample-alerts.jsonl --trace /tmp/case.jsonl  # 案件 + trace（默认 cpu）
 python3 -m engine.main case --replay /tmp/case.jsonl  # 回放 trace，校验摘要可复算
 
-python3 -m unittest discover -s tests -v            # 单测，防御研判线 + 代码漏洞线 + 案件工作流 + agent-lite 全跑（当前 818 项）
+python3 -m unittest discover -s tests -v            # 单测，防御研判线 + 代码漏洞线 + 案件工作流 + agent-lite 全跑（当前 825 项）
 ```
 
 边缘板额外装：`pip install -r requirements-edge.txt`，设 `EDGE_PROFILE=edge`。

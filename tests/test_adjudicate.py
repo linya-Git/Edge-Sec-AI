@@ -69,6 +69,97 @@ class RuleFirstTest(unittest.TestCase):
         self.assertIn("超预算", result.note)
 
 
+class RoutingPolicyTest(unittest.TestCase):
+    """把路由规则固定下来：规则优先、未命中交主后端、升级默认关。"""
+
+    def setUp(self):
+        self.detector = Detector()
+        self.primary = mock.Mock(spec=OllamaBackend)
+        self.primary.name = "gbdt"
+        self.secondary = mock.Mock(spec=OllamaBackend)
+        self.secondary.name = "ollama"
+
+    def _score(self, verdict, score, *, degraded=False):
+        return Adjudication(
+            verdict, "medium", "", "主后端结论", "gbdt", 10,
+            degraded=degraded, score=score,
+        )
+
+    def test_rule_miss_goes_to_primary(self):
+        self.primary.adjudicate.return_value = self._score("attack", 0.9)
+        adj = RuleFirstAdjudicator(self.detector, self.primary)
+        result = adj.adjudicate(_alert("totally normal cron job"))
+        self.assertEqual(result.backend, "gbdt")
+        self.primary.adjudicate.assert_called_once()
+
+    def test_rule_hit_never_reaches_primary(self):
+        adj = RuleFirstAdjudicator(
+            self.detector, self.primary, escalation=self.secondary,
+            enable_escalation=True,
+        )
+        result = adj.adjudicate(_alert("Failed password for root"))
+        self.assertEqual(result.backend, "rule")
+        self.primary.adjudicate.assert_not_called()
+        self.secondary.adjudicate.assert_not_called()
+
+    def test_escalation_off_by_default(self):
+        """score 落在置信带内也不升级，除非显式开启。"""
+        self.primary.adjudicate.return_value = self._score("attack", 0.5)
+        adj = RuleFirstAdjudicator(
+            self.detector, self.primary, escalation=self.secondary
+        )
+        result = adj.adjudicate(_alert("totally normal cron job"))
+        self.assertEqual(result.backend, "gbdt")
+        self.secondary.adjudicate.assert_not_called()
+
+    def test_escalation_inside_band_uses_second_backend(self):
+        self.primary.adjudicate.return_value = self._score("attack", 0.5)
+        self.secondary.adjudicate.return_value = Adjudication(
+            "benign", "medium", "", "复核", "ollama", 20, score=None
+        )
+        adj = RuleFirstAdjudicator(
+            self.detector, self.primary, escalation=self.secondary,
+            enable_escalation=True, low=0.35, high=0.65,
+        )
+        result = adj.adjudicate(_alert("totally normal cron job"))
+        self.assertEqual(result.backend, "ollama")
+        self.assertEqual(result.verdict, "benign")
+        self.assertIn("置信带升级", result.note)
+
+    def test_escalation_skipped_outside_band(self):
+        self.primary.adjudicate.return_value = self._score("attack", 0.9)
+        adj = RuleFirstAdjudicator(
+            self.detector, self.primary, escalation=self.secondary,
+            enable_escalation=True,
+        )
+        result = adj.adjudicate(_alert("totally normal cron job"))
+        self.assertEqual(result.backend, "gbdt")
+        self.secondary.adjudicate.assert_not_called()
+
+    def test_escalation_skipped_when_primary_degraded(self):
+        self.primary.adjudicate.return_value = self._score(
+            "unknown", 0.5, degraded=True
+        )
+        adj = RuleFirstAdjudicator(
+            self.detector, self.primary, escalation=self.secondary,
+            enable_escalation=True,
+        )
+        adj.adjudicate(_alert("totally normal cron job"))
+        self.secondary.adjudicate.assert_not_called()
+
+    def test_escalation_rejects_unknown_review(self):
+        self.primary.adjudicate.return_value = self._score("attack", 0.5)
+        self.secondary.adjudicate.return_value = Adjudication(
+            "unknown", "low", "", "不确定", "ollama", 20, degraded=True
+        )
+        adj = RuleFirstAdjudicator(
+            self.detector, self.primary, escalation=self.secondary,
+            enable_escalation=True,
+        )
+        result = adj.adjudicate(_alert("totally normal cron job"))
+        self.assertEqual(result.backend, "gbdt")
+
+
 class OllamaBackendTest(unittest.TestCase):
     def test_degrades_on_connection_error(self):
         backend = OllamaBackend(base_url="http://127.0.0.1:1", timeout_s=0.1)

@@ -124,7 +124,7 @@ EDGE_PROFILE=edge python3 -m engine.main /var/log/app.log --follow
 
 - **采集** `engine/ingest/`：流式读取、去重、脱敏、日志尾随；
 - **检测** `engine/detect/`：规则引擎，跑 CPU，毫秒级，规则可热载；
-- **研判** `engine/adjudicate/`：注册表装配后端（Ollama / RKNN / GBDT / cpu），路由层规则优先、可选置信带升级（默认关）；cpu 后端只走规则兜底，不调模型；
+- **研判** `engine/adjudicate/`：注册表装配后端（Ollama / RKNN / GBDT / cpu），路由层规则优先、可选置信带升级（默认关）；默认 `cpu` 后端对规则未命中的告警返回 unknown，不猜 benign；GBDT/LLM 仅在显式选后端时启用。路由规则见 [设计参考](docs/本机适配支线-设计参考.md)；
 - **处置** `engine/respond/`：目标校验、干跑命令、L1 审批状态机。
 - **案件工作流** `engine/casework/`：单条告警装配 case、只读工具（schema/路径校验）、模板摘要、
   版本化 JSONL trace 与回放；默认不接模型，不进入研判热路径。
@@ -148,7 +148,7 @@ codescan/   代码漏洞线与 semgrep 规则库
 bench/      评测台：合成题、真实 CVE 集（real/）、CIC-IDS2018 基准、微调管道（finetune/）、本机 spike（spike/）
 examples/   可扫示例：漏洞版与修复版成对
 scripts/    离线包、探针、目录扫描、告警研判 CLI
-tests/      单测（当前 818 项，默认 discover 全跑）
+tests/      单测（当前 825 项，默认 discover 全跑）
 docs/       新蓝图、里程碑、技术调研；legacy/ 是旧项目历史，不代表本项目现状
 ```
 
