@@ -123,6 +123,8 @@ SQL 也符合当前口径。高质量集的标准是：每条候选至少有 **�
 | `compare.md` | 规则层、1.5B、0.5B 的对比快照 |
 | `cvefixes-manifest.json` | CVEfixes 案例清单（同构、无源码） |
 | `cvefixes-annotations.jsonl` / `cvefixes-report.md` | CVEfixes 语料的候选标注与报告 |
+| `csic_eval.py` / `csic_rules_eval.py` | CSIC 2010 请求解析 / 规则覆盖率对表 |
+| `csic_rules_report.md` | 检测层类别命中、误报与覆盖缺口 |
 | `corpus/`、`.cache/` | 本地语料与缓存，不入库 |
 
 ## CVEfixes 成对文件（补充语料，2026-12-07）
@@ -174,6 +176,31 @@ python3 -m bench.real.scan_cases --manifest bench/real/cvefixes-manifest.json \
 - 读法：CVEfixes 的 SQL 样本规则全漏，反序列化命中明显高于 OSV 集；这说明规则在
   不同真实语料上的偏科，不是模型能力。CWE 仍是分类不是根因，`cwe_unmapped` 679 条
   未进入评测，结论不能外推到未覆盖 CWE；案例均未人工复核，证据等级 E3-。
+
+## CSIC 2010 检测层覆盖对表（2026-12-05，2026-12-07 复核）
+
+> 检测层（文本规则）的真实 request-level 数据。`csic_eval.py` 只解析请求；
+> `csic_rules_eval.py` 把 **URL 解码后的 path?query + body** 喂默认 Detector，
+> 统计类别命中与误报。数据来自 CSIC 2010 HTTP DATASET（Torrano-Giménez et al.）的
+> `msudol` 镜像，三份原始文件约 56 MB（LF）；许可未声明，只作学术引用，语料在
+> `.cache/csic-2010/`，不入库。证据等级 E3-（真实数据、单应用单年代），不可外推生产。
+
+| 口径 | 攻击命中 | 命中率 | 正常命中 | 误报率 |
+| --- | ---: | ---: | ---: | ---: |
+| 全部规则 | 9,132/25,065 | 36.4% | 12,000/72,000 | 16.7% |
+| 其中 `凭证暴露` | 7,434 | 29.7% | 12,000（两文件各 6,000） | 16.7% |
+| 其余规则 | 1,698 | 6.8% | 0 | 0 |
+
+- 攻击侧类别分布：凭证暴露 7,434、XSS 1,504、路径遍历 194；其余 13 类 0 命中。
+- `凭证暴露` 匹配登录表单的 `pwd=` / `password=`，在 Web 请求里是正常参数而不是凭据
+  外泄。**不能把 36.4% 当检测召回**：排除该规则后有效命中 1,698/25,065（6.8%），
+  正常侧 FPR 0。
+- `SQL 注入` 规则 **0 命中**：CSIC 的 SQLi 是堆叠查询（`'; DROP TABLE ...; SELECT`），
+  当前规则只覆盖 `union select` / `or 1=1` / `sqlmap` / `information_schema`，
+  属规则覆盖缺口。
+- 请求数 25,065 与镜像 README 一致（15,088 GET + 9,580 POST + 397 PUT）。
+- 复现：`python3 -m bench.real.csic_rules_eval`（语料放 `.cache/csic-2010/`），
+  产物 `csic_rules_report.md/.json`。
 
 ## CIC-IDS2018 研判层评测（A4 前置）
 
