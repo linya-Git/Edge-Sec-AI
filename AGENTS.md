@@ -6,6 +6,7 @@
 
 ```
 engine/         常驻服务：采集 → 检测 → 研判 → 处置（干跑）。防御研判线主干，已经跑通。
+  casework/     确定性案件工作流（阶段 A）：只读工具、case 装配、模板摘要、trace 回放；默认不接模型
   ingest/       流式采集、去重、脱敏（redact.py）、日志尾随（tailer.py）
   detect/       规则引擎（攻击特征，可热载）
   adjudicate/   小模型研判（registry 插件装配后端：Ollama / RKNN / GBDT / cpu；router 规则优先 + 可选置信带升级，默认关）
@@ -30,8 +31,10 @@ pip install -r requirements.txt -r requirements-codescan.txt
 
 python3 -m engine.main examples/sample-alerts.jsonl --backend cpu  # 单批研判（cpu=纯规则，不需要 Ollama）
 python3 -m engine.main /var/log/app.log --follow    # 常驻盯日志
+python3 -m engine.main case examples/sample-alerts.jsonl --trace /tmp/case.jsonl  # 案件 + trace（默认 cpu）
+python3 -m engine.main case --replay /tmp/case.jsonl  # 回放 trace，校验摘要可复算
 
-python3 -m unittest discover -s tests -v            # 单测，防御研判线 + 代码漏洞线全跑（当前 728 项）
+python3 -m unittest discover -s tests -v            # 单测，防御研判线 + 代码漏洞线 + 案件工作流全跑（当前 778 项）
 ```
 
 边缘板额外装：`pip install -r requirements-edge.txt`，设 `EDGE_PROFILE=edge`。
