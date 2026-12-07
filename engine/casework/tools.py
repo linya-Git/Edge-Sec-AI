@@ -70,7 +70,9 @@ TOOL_SPECS = [
         "type": "function",
         "function": {
             "name": "get_code_findings",
-            "description": "按文件名片段和可选行号查询代码扫描结果。",
+            "description": "按文件名片段和可选行号查询代码扫描结果；"
+                           "path_contains 只填文件名或相对片段（如 vulnerable.py），"
+                           "不能以 / 开头或含 ..。",
             "parameters": {
                 "type": "object",
                 "properties": {

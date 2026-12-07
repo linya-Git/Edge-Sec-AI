@@ -31,3 +31,4 @@ bench/real/last_run.json
 
 # 智能体工具调用 spike 的原始运行结果：只留脚本与 README
 bench/spike/agent_toolcall/results/
+bench/agent_lite/results/

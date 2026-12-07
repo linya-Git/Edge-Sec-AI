@@ -6,7 +6,7 @@
 
 ```
 engine/         常驻服务：采集 → 检测 → 研判 → 处置（干跑）。防御研判线主干，已经跑通。
-  casework/     确定性案件工作流（阶段 A）：只读工具、case 装配、模板摘要、trace 回放；默认不接模型
+  casework/     案件工作流：阶段 A 确定性流程（只读工具、case、模板摘要、trace）+ 阶段 B 受约束工具循环（agent.py、ollama.py）
   ingest/       流式采集、去重、脱敏（redact.py）、日志尾随（tailer.py）
   detect/       规则引擎（攻击特征，可热载）
   adjudicate/   小模型研判（registry 插件装配后端：Ollama / RKNN / GBDT / cpu；router 规则优先 + 可选置信带升级，默认关）
@@ -16,7 +16,7 @@ engine/         常驻服务：采集 → 检测 → 研判 → 处置（干跑�
   main.py       CLI 入口
 codescan/       代码漏洞线：import 路径已改对（engine.*/codescan.*），单测全绿，CLI 已接进 engine/main scan
   rules/        Semgrep 规则库（代码漏洞线粗筛用，19 条，Scanner 默认读这里）
-bench/          评测台：合成/探针评测 + 真实 CVE 评测（real/）+ 微调管道（finetune/）+ 本机 spike（spike/）
+bench/          评测台：合成/探针评测 + 真实 CVE 评测（real/）+ 微调管道（finetune/）+ 本机 spike（spike/）+ 阶段 B 回放（agent_lite/）
 examples/       可扫示例代码（漏洞版 + 修复版成对），给 README 快速开始的 scan 命令一个真实目标
 scripts/        离线包（bundle.py）、探针、目录扫描、告警研判四个 CLI
 tests/          单测。test_*.py 是 engine 主干（防御研判线）；test_codescan_*.py 是代码漏洞线；已接入默认 discover
@@ -34,7 +34,7 @@ python3 -m engine.main /var/log/app.log --follow    # 常驻盯日志
 python3 -m engine.main case examples/sample-alerts.jsonl --trace /tmp/case.jsonl  # 案件 + trace（默认 cpu）
 python3 -m engine.main case --replay /tmp/case.jsonl  # 回放 trace，校验摘要可复算
 
-python3 -m unittest discover -s tests -v            # 单测，防御研判线 + 代码漏洞线 + 案件工作流全跑（当前 778 项）
+python3 -m unittest discover -s tests -v            # 单测，防御研判线 + 代码漏洞线 + 案件工作流 + agent-lite 全跑（当前 818 项）
 ```
 
 边缘板额外装：`pip install -r requirements-edge.txt`，设 `EDGE_PROFILE=edge`。

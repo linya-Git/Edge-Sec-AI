@@ -25,6 +25,8 @@
 
 ## 快速开始（开发机）
 
+> 本机：i7-13700HX / 15G 内存 / RTX 5060 Laptop。
+
 要 Python 3.10+。下面三条命令分别用 `--backend cpu`、`--no-llm`，不装 Ollama 也能跑通。
 
 ```bash
@@ -112,6 +114,7 @@ EDGE_PROFILE=edge python3 -m engine.main /var/log/app.log --follow
 | 防御研判线 | 采集 → 规则检测 → 小模型研判 → 干跑处置 → 人工确认 | `engine/` 主干在开发机跑通 | E1/E2（单测 + 示例告警） | 真实告警上的效果、板端延迟 |
 | 代码漏洞线 | semgrep、bandit 粗筛 → 小模型判候选 | 已接统一 CLI（`engine/main scan`） | E1/E2；真实 CVE 集 E3-（弱标签） | 真实项目上的准确率、已人工复核 |
 | 智能体案件工作流（阶段 A） | 单条告警装配 case、只读工具、模板摘要、trace 回放 | `engine/casework/` + `engine/main case`；不接模型 | E1/E2（单测 + 示例告警） | 真实告警上的价值、模型 agent-lite 效果、板端 |
+| 智能体案件工作流（阶段 B） | 受约束工具循环：Ollama 对话适配器、最多 3 步取证、引用证据提交结论、固定集回放 | `engine/casework/agent.py`、`ollama.py`、`bench/agent_lite/` | E2（12 条固定样例 × 3 次） | 真实告警上的效果、1.7B 结论（未安装）、板端延迟 |
 | 模型底座线 | 1–2B 安全微调 + int8/NPU + 离线包 + 评测台 | 数据管道通了；微调/量化/实板未做 | E2（合成与探针） | 板端性能、量化后精度 |
 | 渗透辅助线 | 授权环境里辅助人工验证，不做自动化利用 | 未开工，等书面授权 | — | 任何效果 |
 
@@ -145,7 +148,7 @@ codescan/   代码漏洞线与 semgrep 规则库
 bench/      评测台：合成题、真实 CVE 集（real/）、CIC-IDS2018 基准、微调管道（finetune/）、本机 spike（spike/）
 examples/   可扫示例：漏洞版与修复版成对
 scripts/    离线包、探针、目录扫描、告警研判 CLI
-tests/      单测（当前 778 项，默认 discover 全跑）
+tests/      单测（当前 818 项，默认 discover 全跑）
 docs/       新蓝图、里程碑、技术调研；legacy/ 是旧项目历史，不代表本项目现状
 ```
 
@@ -176,7 +179,7 @@ docs/       新蓝图、里程碑、技术调研；legacy/ 是旧项目历史，
 
 - [docs/新蓝图.md](docs/新蓝图.md)：方向、取舍、A4 判据与当前进展
 - [docs/新蓝图-受控自动处置.md](docs/新蓝图-受控自动处置.md)：从干跑到受控执行的阶段边界与验收（设计稿）
-- [docs/新蓝图-安全智能体.md](docs/新蓝图-安全智能体.md)：智能体方向的硬件/模型可行性、分档路线与阶段门槛；阶段 A 已落地，B 起未开工
+- [docs/新蓝图-安全智能体.md](docs/新蓝图-安全智能体.md)：智能体方向的硬件/模型可行性、分档路线与阶段门槛；阶段 A/B 已落地（x86 固定集，E2），C（RK3588）未开工
 - [docs/A4-证据汇总.md](docs/A4-证据汇总.md)：GBDT vs 零样本 LLM 的全部证据与复现口径
 - [docs/复盘.md](docs/复盘.md)：关键决策与踩坑（含检测层 ReDoS 防护的边界）
 - [docs/里程碑.md](docs/里程碑.md)：已开发的版本与完成判据
