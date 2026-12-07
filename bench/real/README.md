@@ -112,6 +112,7 @@ SQL 也符合当前口径。高质量集的标准是：每条候选至少有 **�
 | --- | --- |
 | `fetch_cases.py` | OSV 公告 → 修复提交 → 父子文件与清单 |
 | `fetch_cvefixes.py` | CVEfixes SQLite → 同构清单与语料（Python + 五类 CWE，不联网下载） |
+| `restore_cvefixes.py` | SQL dump → SQLite 的流式还原（无 sqlite3 CLI 时的标准库替代） |
 | `scan_cases.py` | 双引擎扫描 → 候选级标注与统计报告 |
 | `compare_models.py` | 多份标注 → 规则/模型对比表 |
 | `review.py` | 生成两份乱序复核表 → 合并判定与一致性；复核表不入库 |
@@ -132,6 +133,10 @@ SQL 也符合当前口径。高质量集的标准是：每条候选至少有 **�
 ```bash
 # 开发机：从 Zenodo 取 CVEfixes.sql.gz 后还原（本仓库不代下载）
 gunzip -c CVEfixes.sql.gz | sqlite3 bench/real/.cache/cvefixes/CVEfixes.db
+
+# 没有 sqlite3 CLI 时用标准库脚本，同样流式，不把 dump 读进内存
+gunzip -c CVEfixes.sql.gz | python3 -m bench.real.restore_cvefixes \
+  --db bench/real/.cache/cvefixes/CVEfixes.db
 
 # 按 Python + 五类 CWE + modified 过滤，生成与 OSV 清单同构的案例
 python3 -m bench.real.fetch_cvefixes --db bench/real/.cache/cvefixes/CVEfixes.db --per-type 15
