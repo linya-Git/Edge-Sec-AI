@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T11:37:13-0700",
+  "generated_at": "2026-12-07T03:54:34-0700",
   "purpose": "CSIC 2010 与引擎 16 类规则的覆盖率对表（非准确率评测）",
   "rule_count": 16,
   "engine_categories": {
@@ -37,21 +37,24 @@
           "PUT": 397
         }
       },
-      "hit_requests": 9132,
-      "hit_rate": 0.36433273488928786,
-      "elapsed_s": 4.910536766052246,
-      "per_request_ms": 0.19591209918421087,
+      "hit_requests": 9236,
+      "hit_rate": 0.3684819469379613,
+      "elapsed_s": 4.971289873123169,
+      "per_request_ms": 0.1983359215289515,
       "by_category": {
+        "SQL 注入": 204,
         "XSS": 1504,
-        "凭证暴露": 7434,
+        "凭证暴露": 7334,
         "路径遍历": 194
       },
       "by_rule": {
+        "sqli": 204,
         "xss": 1504,
-        "credentials": 7434,
+        "credentials": 7334,
         "path_traversal": 194
       },
       "examples": {
+        "SQL 注入": "/tienda1/publico/anadir.jsp?id=2&nombre=Jam�n Ib�rico&precio=85&cantidad='; DROP TABLE usuarios; SELECT * FROM datos WHERE nombre LIKE '%&B1=A�adir al carrito",
         "XSS": "/tienda1/publico/autenticar.jsp?modo=entrar&login=bob@<SCRipt>alert(Paros)</scrIPT>.parosproxy.org&pwd=84m3ri156&remember=on&B1=Entrar",
         "凭证暴露": "/tienda1/publico/autenticar.jsp?modo=entrar&login=grimshaw&pwd=G//lAc,IAr&remember=on&B1=Entrar",
         "路径遍历": "/tienda1/publico/vaciar.jsp?B2=Vaciar carrito<!--#exec cmd=\"rm -rf /;cat /etc/passwd\" -->"
@@ -74,8 +77,8 @@
       },
       "hit_requests": 6000,
       "hit_rate": 0.16666666666666666,
-      "elapsed_s": 4.467540740966797,
-      "per_request_ms": 0.12409835391574436,
+      "elapsed_s": 4.586115837097168,
+      "per_request_ms": 0.12739210658603245,
       "by_category": {
         "凭证暴露": 6000
       },
@@ -103,8 +106,8 @@
       },
       "hit_requests": 6000,
       "hit_rate": 0.16666666666666666,
-      "elapsed_s": 4.488994359970093,
-      "per_request_ms": 0.12469428777694704,
+      "elapsed_s": 4.607468605041504,
+      "per_request_ms": 0.12798523902893066,
       "by_category": {
         "凭证暴露": 6000
       },
@@ -118,16 +121,16 @@
   ],
   "summary": {
     "attack_requests": 25065,
-    "attack_hit_rate": 0.36433273488928786,
+    "attack_hit_rate": 0.3684819469379613,
     "attack_by_category": {
+      "SQL 注入": 204,
       "XSS": 1504,
-      "凭证暴露": 7434,
+      "凭证暴露": 7334,
       "路径遍历": 194
     },
     "benign_requests": 72000,
     "benign_false_positive_rate": 0.16666666666666666,
     "uncovered_engine_categories": [
-      "SQL 注入",
       "SSRF",
       "WebShell",
       "XXE",

@@ -138,8 +138,9 @@ _DEFAULT_RULES: list[dict] = [
      "pattern": r"failed password|authentication failure|invalid user|failed login|failed sudo|brute force|credential stuffing",
      "reason": "多次失败认证"},
     {"name": "sqli", "category": "SQL 注入",
-     "pattern": r"union\s+select|or\s+1\s*=\s*1|sqlmap|sql injection|information_schema",
-     "reason": "SQL 注入特征"},
+     "pattern": r"union\s+select|or\s+1\s*=\s*1|sqlmap|sql injection|information_schema"
+                r"|['\"]\s*;\s*(?:select|drop|insert|update|delete|alter|create)\b",
+     "reason": "SQL 注入特征（含引号后的堆叠查询）"},
     # Web 攻击规则放在通用命令/路径规则之前：WebShell、XXE 样本同时含 eval(/etc/passwd
     # 等通用特征，先匹配更具体的类别才不会误判成「代码执行/路径遍历」。
     {"name": "webshell", "category": "WebShell",

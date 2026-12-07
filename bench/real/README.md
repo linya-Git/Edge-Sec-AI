@@ -187,17 +187,20 @@ python3 -m bench.real.scan_cases --manifest bench/real/cvefixes-manifest.json \
 
 | 口径 | 攻击命中 | 命中率 | 正常命中 | 误报率 |
 | --- | ---: | ---: | ---: | ---: |
-| 全部规则 | 9,132/25,065 | 36.4% | 12,000/72,000 | 16.7% |
-| 其中 `凭证暴露` | 7,434 | 29.7% | 12,000（两文件各 6,000） | 16.7% |
-| 其余规则 | 1,698 | 6.8% | 0 | 0 |
+| 全部规则 | 9,236/25,065 | 36.8% | 12,000/72,000 | 16.7% |
+| 其中 `凭证暴露` | 7,334 | 29.3% | 12,000（两文件各 6,000） | 16.7% |
+| 其余规则 | 1,902 | 7.6% | 0 | 0 |
 
-- 攻击侧类别分布：凭证暴露 7,434、XSS 1,504、路径遍历 194；其余 13 类 0 命中。
+- 攻击侧类别分布：凭证暴露 7,334、XSS 1,504、SQL 注入 204、路径遍历 194；
+  其余 12 类 0 命中。
 - `凭证暴露` 匹配登录表单的 `pwd=` / `password=`，在 Web 请求里是正常参数而不是凭据
-  外泄。**不能把 36.4% 当检测召回**：排除该规则后有效命中 1,698/25,065（6.8%），
+  外泄。**不能把 36.8% 当检测召回**：排除该规则后有效命中 1,902/25,065（7.6%），
   正常侧 FPR 0。
-- `SQL 注入` 规则 **0 命中**：CSIC 的 SQLi 是堆叠查询（`'; DROP TABLE ...; SELECT`），
-  当前规则只覆盖 `union select` / `or 1=1` / `sqlmap` / `information_schema`，
-  属规则覆盖缺口。
+- `SQL 注入` 规则原先 0 命中：CSIC 的 SQLi 是堆叠查询（`'; DROP TABLE ...; SELECT`），
+  旧规则只覆盖 `union select` / `or 1=1` / `sqlmap` / `information_schema`。
+  2026-12-07 补了引号后的堆叠查询模式（`['"]\s*;\s*(SELECT|DROP|INSERT|UPDATE|DELETE|ALTER|CREATE)`），
+  在 CSIC 上新增 204 命中、正常侧 0 误报；`test_stacked_query_requires_quote`
+  保证普通日志里的 `; select` 不误报。
 - 请求数 25,065 与镜像 README 一致（15,088 GET + 9,580 POST + 397 PUT）。
 - 复现：`python3 -m bench.real.csic_rules_eval`（语料放 `.cache/csic-2010/`），
   产物 `csic_rules_report.md/.json`。

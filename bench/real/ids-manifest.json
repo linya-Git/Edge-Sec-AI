@@ -356,10 +356,10 @@
       }
     },
     "csic": {
-      "status": "覆盖率对表已跑，报告 bench/real/csic_rules_report.md",
+      "status": "覆盖率对表已跑；2026-12-07 补堆叠查询规则后复核，报告 bench/real/csic_rules_report.md",
       "parser": "bench/real/csic_eval.py（全方法解析；397 差额=PUT 已解释）",
       "eval": "bench/real/csic_rules_eval.py",
-      "first_result": "攻击命中率 36.4%（9132/25065），其中凭证暴露规则 7434（登录表单 pwd=，语义上是误类）；XSS 1504 / 路径遍历 194。正常文件命中 16.7%（全部为凭证暴露规则）。SQLi 规则 0 命中：CSIC 的 SQLi 是堆叠查询（'; DROP TABLE ...; SELECT），当前规则只有 union select/or 1=1/sqlmap/information_schema，属规则覆盖缺口",
+      "first_result": "攻击命中率 36.8%（9236/25065），其中凭证暴露规则 7334（登录表单 pwd=，语义上是误类）；XSS 1504 / SQL 注入 204 / 路径遍历 194。正常文件命中 16.7%（全部为凭证暴露规则）。SQLi 原先 0 命中：CSIC 的 SQLi 是堆叠查询（'; DROP TABLE ...; SELECT）；2026-12-07 补引号后堆叠查询模式，新增 204 命中、正常侧 0 误报",
       "caveat": "正常流量是同靶机生成，不是真实分布；只回答形态与类别覆盖，不是生产准确率"
     }
   }

@@ -38,6 +38,14 @@ class DetectTest(unittest.TestCase):
         hit = self.detector.detect(_alert("GET /?id=1' UNION SELECT 1--"))
         self.assertEqual(hit.category, "SQL 注入")
 
+    def test_sqli_stacked_query(self):
+        hit = self.detector.detect(_alert("GET /?id=1'; DROP TABLE users; SELECT * FROM t--"))
+        self.assertEqual(hit.category, "SQL 注入")
+
+    def test_stacked_query_requires_quote(self):
+        # 普通日志里的「; select」不应当成注入
+        self.assertIsNone(self.detector.detect(_alert("job done; select next step")))
+
     def test_ssrf_metadata(self):
         hit = self.detector.detect(_alert("fetch http://169.254.169.254/latest/meta-data"))
         self.assertEqual(hit.category, "SSRF")
