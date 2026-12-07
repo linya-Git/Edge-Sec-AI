@@ -20,6 +20,7 @@ bench/finetune/out/
 # 真实 CVE 评测集：缓存与语料不入库，只留清单与脚本
 bench/real/.cache/
 bench/real/corpus/
+bench/real/corpus-cvefixes/
 bench/real/last_run.json
 *.safetensors
 *.bin
