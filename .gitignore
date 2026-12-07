@@ -28,3 +28,6 @@ bench/real/last_run.json
 # 旧项目归档与本地工具数据：只在工作区留档，不入库
 /archive/
 /.claude/
+
+# 智能体工具调用 spike 的原始运行结果：只留脚本与 README
+bench/spike/agent_toolcall/results/

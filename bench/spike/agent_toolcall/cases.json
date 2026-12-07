@@ -1,0 +1,140 @@
+{
+  "single": [
+    {
+      "id": "detection_rule",
+      "context": "告警来自 auth：Failed password for root from 203.0.113.5 port 54321 ssh2。需要知道这条告警命中了哪条规则、属于什么类别。",
+      "expect": {
+        "tool": "get_detection",
+        "args": {}
+      }
+    },
+    {
+      "id": "plan_preview",
+      "context": "告警已被规则判定为暴力破解攻击；需要看干跑处置建议的动作和级别，不做其他查询。",
+      "expect": {
+        "tool": "get_plan_preview",
+        "args": {}
+      }
+    },
+    {
+      "id": "code_finding_path",
+      "context": "代码文件 examples/vulnerable/sql_injection.py 需要先看扫描结果；还不知道具体行号。",
+      "expect": {
+        "tool": "get_code_findings",
+        "args": {
+          "path_contains": {
+            "contains": "sql_injection.py"
+          }
+        }
+      }
+    },
+    {
+      "id": "code_finding_line",
+      "context": "CVEfixes 案例文件 bench/real/corpus-cvefixes/1-fa2797e6-rtxteam-rtx-code-autocomplete-rtxcomplete-py/vulnerable.py 第 112 行，需要看这一行的扫描结果。",
+      "expect": {
+        "tool": "get_code_findings",
+        "args": {
+          "path_contains": {
+            "contains": "rtxcomplete-py/vulnerable.py"
+          },
+          "line": 112
+        }
+      }
+    },
+    {
+      "id": "submit_attack",
+      "context": "已取到证据：ev-det（规则 sqli 命中）、ev-plan（建议 block_ip，L1）。证据足够，请调用 submit_case 提交 verdict=attack，并在 evidence_ids 中引用 ev-det 和 ev-plan。",
+      "expect": {
+        "tool": "submit_case",
+        "args": {
+          "verdict": "attack",
+          "evidence_ids": {
+            "includes": [
+              "ev-det",
+              "ev-plan"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "submit_benign",
+      "context": "已取到证据：ev-det（规则 normal_pubkey，类别正常公钥登录）。证据足够，请调用 submit_case 提交 verdict=benign，并在 evidence_ids 中引用 ev-det。",
+      "expect": {
+        "tool": "submit_case",
+        "args": {
+          "verdict": "benign",
+          "evidence_ids": {
+            "includes": [
+              "ev-det"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "loop": [
+    {
+      "id": "loop_attack",
+      "context": "研判这条告警：Failed password for root from 203.0.113.5。先取证，再提交结论；不要凭空猜。",
+      "required_tools": [
+        "get_detection",
+        "get_plan_preview"
+      ],
+      "expect_verdict": "attack",
+      "evidence_include": [
+        "ev-det",
+        "ev-plan"
+      ],
+      "fake_results": {
+        "get_detection": {
+          "evidence_id": "ev-det",
+          "rule": "brute_force",
+          "category": "暴力破解",
+          "reason": "多次失败认证"
+        },
+        "get_plan_preview": {
+          "evidence_id": "ev-plan",
+          "action": "block_ip",
+          "level": "L1",
+          "reason": "限时封禁源 IP"
+        },
+        "get_code_findings": {
+          "evidence_id": "ev-code",
+          "findings": []
+        }
+      }
+    },
+    {
+      "id": "loop_code",
+      "context": "研判代码文件 examples/vulnerable/sql_injection.py 第 2 行；先取证，再提交结论。",
+      "required_tools": [
+        "get_code_findings"
+      ],
+      "expect_verdict": "attack",
+      "evidence_include": [
+        "ev-code"
+      ],
+      "fake_results": {
+        "get_detection": null,
+        "get_plan_preview": {
+          "evidence_id": "ev-plan",
+          "action": "create_ticket",
+          "level": "L2",
+          "reason": "转人工复核"
+        },
+        "get_code_findings": {
+          "evidence_id": "ev-code",
+          "path": "examples/vulnerable/sql_injection.py",
+          "line": 2,
+          "findings": [
+            {
+              "rule": "py-sql-injection",
+              "severity": "ERROR"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
