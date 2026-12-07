@@ -111,6 +111,7 @@ SQL 也符合当前口径。高质量集的标准是：每条候选至少有 **�
 | 文件 | 说明 |
 | --- | --- |
 | `fetch_cases.py` | OSV 公告 → 修复提交 → 父子文件与清单 |
+| `fetch_cvefixes.py` | CVEfixes SQLite → 同构清单与语料（Python + 五类 CWE，不联网下载） |
 | `scan_cases.py` | 双引擎扫描 → 候选级标注与统计报告 |
 | `compare_models.py` | 多份标注 → 规则/模型对比表 |
 | `review.py` | 生成两份乱序复核表 → 合并判定与一致性；复核表不入库 |
@@ -120,6 +121,34 @@ SQL 也符合当前口径。高质量集的标准是：每条候选至少有 **�
 | `report.md` | 按类型的召回与待复核统计 |
 | `compare.md` | 规则层、1.5B、0.5B 的对比快照 |
 | `corpus/`、`.cache/` | 本地语料与缓存，不入库 |
+
+## CVEfixes 成对文件（补充语料，2026-12-07）
+
+> 与上面的 OSV 集互相独立。CVEfixes v1.0.8（DOI `10.5281/zenodo.4476563`，数据 CC BY 4.0）
+> 直接提供同一文件的完整漏洞版/修复版（`file_change.code_before/after`），是补真实
+> 代码对的首选公开集；但官方发布物是数 GB 的 SQL dump，**本脚本只读本地已还原的 SQLite，
+> 不自动联网下载**。
+
+```bash
+# 开发机：从 Zenodo 取 CVEfixes.sql.gz 后还原（本仓库不代下载）
+gunzip -c CVEfixes.sql.gz | sqlite3 bench/real/.cache/cvefixes/CVEfixes.db
+
+# 按 Python + 五类 CWE + modified 过滤，生成与 OSV 清单同构的案例
+python3 -m bench.real.fetch_cvefixes --db bench/real/.cache/cvefixes/CVEfixes.db --per-type 15
+
+# 复用现有扫描管线
+python3 -m bench.real.scan_cases --manifest bench/real/cvefixes-manifest.json \
+  --corpus bench/real/corpus-cvefixes
+```
+
+- 产物：`cvefixes-manifest.json`（无源码）+ `corpus-cvefixes/<id>/{vulnerable,fixed}.py`
+  （`.gitignore` 排除）；
+- 过滤：`programming_language` 含 Python、`change_type=modified`、五类 CWE 映射、
+  路径排除（tests/docs/vendor）、关键词过滤、diff 行号可解析；
+- 去重：默认按 `(repo, commit, path)` 与 `manifest.json`（OSV 集）比对；
+- 许可：数据 CC BY 4.0，但 CVEfixes 未逐仓库记录源码许可，交付前仍需补核；
+- **现状**：加载器与单测已完成；本机 Zenodo 不可达，官方 dump 尚未下载，因此
+  **没有真实 CVEfixes 评测数字**。不把合成 fixture 结果当真实证据。
 
 ## CIC-IDS2018 研判层评测（A4 前置）
 
