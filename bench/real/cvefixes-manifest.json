@@ -1,0 +1,2132 @@
+{
+  "version": 1,
+  "generated_at": "2026-12-07T03:33:17-0700",
+  "source": {
+    "dataset": "CVEfixes v1.0.7",
+    "doi": "10.5281/zenodo.4476563",
+    "data_license": "CC BY 4.0",
+    "code_license": "MIT",
+    "code": "各上游仓库许可证未逐条核实；语料不入库"
+  },
+  "stats": {
+    "rows_examined": 1378,
+    "selected": 38,
+    "cwe_multi": 29,
+    "cwe_unmapped": 679,
+    "path_skip": 472,
+    "change_skip": 137,
+    "hint_miss": 22,
+    "dup_skip": 1,
+    "too_large": 0,
+    "existing_skip": 0,
+    "elapsed_s": 0.72
+  },
+  "cases": [
+    {
+      "id": "1-62814915-boxug-trape-core-stats-py",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "CVE-2017-17713",
+      "aliases": [],
+      "published": "2017-11-05 09:46:10-05:00",
+      "summary": "[{'lang': 'en', 'value': 'Trape before 2017-11-05 has SQL injection via the /nr red parameter, the /nr vId parameter, the /register User-Agent HTTP header, the /register country parameter, the /register countryCode parameter, the /register cpu parameter, the /register isp parameter, the /register la",
+      "repo": "boxug/trape",
+      "commit": "628149159ba25adbfc29a3ae1d4b10c7eb936dd3",
+      "parent": "4035b513aae7f8a94f3bb82ae27b0f56a706463f",
+      "path": "core/stats.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "78917bdf3f10ec052043d20c11f6ceaca263460afc6e45a3d636c5f9e24831fa",
+        "bytes": 2343,
+        "lines": 78,
+        "url": "https://github.com/boxug/trape/blob/4035b513aae7f8a94f3bb82ae27b0f56a706463f/core/stats.py"
+      },
+      "fixed": {
+        "sha256": "c86361c22ce0b885cad9d2e8b622e96225f5446ed394d2863344258611e07a57",
+        "bytes": 2361,
+        "lines": 79,
+        "url": "https://github.com/boxug/trape/blob/628149159ba25adbfc29a3ae1d4b10c7eb936dd3/core/stats.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          50,
+          55,
+          63,
+          64
+        ],
+        "fixed": [
+          54,
+          55,
+          63,
+          64,
+          65
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "1-62814915-boxug-trape-core-victim-py",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "CVE-2017-17713",
+      "aliases": [],
+      "published": "2017-11-05 09:46:10-05:00",
+      "summary": "[{'lang': 'en', 'value': 'Trape before 2017-11-05 has SQL injection via the /nr red parameter, the /nr vId parameter, the /register User-Agent HTTP header, the /register country parameter, the /register countryCode parameter, the /register cpu parameter, the /register isp parameter, the /register la",
+      "repo": "boxug/trape",
+      "commit": "628149159ba25adbfc29a3ae1d4b10c7eb936dd3",
+      "parent": "4035b513aae7f8a94f3bb82ae27b0f56a706463f",
+      "path": "core/victim.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "ec3d584944657f6251677cf122172d59a496b9b7f331186941104bd34104c69b",
+        "bytes": 5148,
+        "lines": 102,
+        "url": "https://github.com/boxug/trape/blob/4035b513aae7f8a94f3bb82ae27b0f56a706463f/core/victim.py"
+      },
+      "fixed": {
+        "sha256": "e9df46dd66c830a6e2a9ee711b1369f0d59b48cf03d2d8ca2cd0fd199b148407",
+        "bytes": 5151,
+        "lines": 102,
+        "url": "https://github.com/boxug/trape/blob/628149159ba25adbfc29a3ae1d4b10c7eb936dd3/core/victim.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          100
+        ],
+        "fixed": [
+          100
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "1-eb31d845-django-django-django-contrib-postgres-aggregates",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "CVE-2020-7471",
+      "aliases": [],
+      "published": "2019-12-31 12:46:06-05:00",
+      "summary": "[{'lang': 'en', 'value': 'Django 1.11 before 1.11.28, 2.2 before 2.2.10, and 3.0 before 3.0.3 allows SQL Injection if untrusted data is used as a StringAgg delimiter (e.g., in Django applications that offer downloads of data as a series of rows with a user-specified column delimiter). By passing a s",
+      "repo": "django/django",
+      "commit": "eb31d845323618d688ad429479c6dda973056136",
+      "parent": "6b178a3e930f72069f3cda2e6a09d1b320fc09ec",
+      "path": "django/contrib/postgres/aggregates/general.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "c3a1a2c6a87f66d189c24a43d53b582ce00a112a65ced2e523a6eb02dfc509ca",
+        "bytes": 1521,
+        "lines": 64,
+        "url": "https://github.com/django/django/blob/6b178a3e930f72069f3cda2e6a09d1b320fc09ec/django/contrib/postgres/aggregates/general.py"
+      },
+      "fixed": {
+        "sha256": "effe5545345a673c1ed7e3537622f22d6f83de9de89826aaba287dd21272d029",
+        "bytes": 1582,
+        "lines": 66,
+        "url": "https://github.com/django/django/blob/eb31d845323618d688ad429479c6dda973056136/django/contrib/postgres/aggregates/general.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          54,
+          58
+        ],
+        "fixed": [
+          2,
+          55,
+          59,
+          60
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "1-eb31d845-django-django-django-contrib-postgres-aggregates-2",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "CVE-2020-7471",
+      "aliases": [],
+      "published": "2019-12-31 12:46:06-05:00",
+      "summary": "[{'lang': 'en', 'value': 'Django 1.11 before 1.11.28, 2.2 before 2.2.10, and 3.0 before 3.0.3 allows SQL Injection if untrusted data is used as a StringAgg delimiter (e.g., in Django applications that offer downloads of data as a series of rows with a user-specified column delimiter). By passing a s",
+      "repo": "django/django",
+      "commit": "eb31d845323618d688ad429479c6dda973056136",
+      "parent": "6b178a3e930f72069f3cda2e6a09d1b320fc09ec",
+      "path": "django/contrib/postgres/aggregates/mixins.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "cd66f0b66f323825df8526747ef442f387781ac8ef4549edaaff41ea557fa489",
+        "bytes": 2083,
+        "lines": 49,
+        "url": "https://github.com/django/django/blob/6b178a3e930f72069f3cda2e6a09d1b320fc09ec/django/contrib/postgres/aggregates/mixins.py"
+      },
+      "fixed": {
+        "sha256": "e46c0cc842bcd900671588df9955a47415dc2597a72063a424976eff3762118d",
+        "bytes": 2087,
+        "lines": 49,
+        "url": "https://github.com/django/django/blob/eb31d845323618d688ad429479c6dda973056136/django/contrib/postgres/aggregates/mixins.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          6,
+          15
+        ],
+        "fixed": [
+          6,
+          15
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "1-fa2797e6-rtxteam-rtx-code-autocomplete-rtxcomplete-py",
+      "vuln_type": "SQL注入",
+      "cwe": [
+        "CWE-89"
+      ],
+      "advisory": "CVE-2022-1531",
+      "aliases": [],
+      "published": "2022-04-20 18:38:35+00:00",
+      "summary": "[{'lang': 'en', 'value': 'SQL injection vulnerability in ARAX-UI Synonym Lookup functionality in GitHub repository rtxteam/rtx prior to checkpoint_2022-04-20 . This vulnerability is critical as it can lead to remote code execution and thus complete server takeover.'}]",
+      "repo": "rtxteam/rtx",
+      "commit": "fa2797e656e3dba18f990a2db1f0f029d41f1921",
+      "parent": "12b9fa79bbe71299dfe3e9211239b381153014df",
+      "path": "code/autocomplete/rtxcomplete.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "b91e64869d03e6f04d11a800de4ccc282d06ed9bc594390e9d8b1d7ab938ed1a",
+        "bytes": 4535,
+        "lines": 137,
+        "url": "https://github.com/rtxteam/rtx/blob/12b9fa79bbe71299dfe3e9211239b381153014df/code/autocomplete/rtxcomplete.py"
+      },
+      "fixed": {
+        "sha256": "c19caece249ad5c53411ba024132e188d971d9c37ece65f8b2d911d81a680f24",
+        "bytes": 4880,
+        "lines": 145,
+        "url": "https://github.com/rtxteam/rtx/blob/fa2797e656e3dba18f990a2db1f0f029d41f1921/code/autocomplete/rtxcomplete.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          106,
+          107
+        ],
+        "fixed": [
+          26,
+          43,
+          44,
+          45,
+          110,
+          111,
+          112,
+          113,
+          114,
+          115
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "2-a966e781-dwisiswant0-apkleaks-apkleaks-apkleaks-py",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-78"
+      ],
+      "advisory": "CVE-2021-21386",
+      "aliases": [],
+      "published": "2021-03-14 22:25:42+07:00",
+      "summary": "[{'lang': 'en', 'value': 'APKLeaks is an open-source project for scanning APK file for URIs, endpoints & secrets. APKLeaks prior to v2.0.3 allows remote attackers to execute arbitrary OS commands via package name inside application manifest. An attacker could include arguments that allow unintended ",
+      "repo": "dwisiswant0/apkleaks",
+      "commit": "a966e781499ff6fd4eea66876d7532301b13a382",
+      "parent": "8577b7af6224bf0a5455b552963c46721308d2ff",
+      "path": "apkleaks/apkleaks.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "88fcd9b62c5e66a9a09061a6ed7e240baf26c5b3596172c90ce3de5631359128",
+        "bytes": 4640,
+        "lines": 144,
+        "url": "https://github.com/dwisiswant0/apkleaks/blob/8577b7af6224bf0a5455b552963c46721308d2ff/apkleaks/apkleaks.py"
+      },
+      "fixed": {
+        "sha256": "feb42b7d7b7b6a3a74265e45f0056df8453cd91ccde7afdf6c0b21d493af1c69",
+        "bytes": 4714,
+        "lines": 146,
+        "url": "https://github.com/dwisiswant0/apkleaks/blob/a966e781499ff6fd4eea66876d7532301b13a382/apkleaks/apkleaks.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          87,
+          88
+        ],
+        "fixed": [
+          5,
+          88,
+          89,
+          90
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "2-b2f668fc-tabatkins-bikeshed-bikeshed-inputsource-py",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-78"
+      ],
+      "advisory": "CVE-2021-23422",
+      "aliases": [],
+      "published": "2021-08-06 17:41:38-07:00",
+      "summary": "[{'lang': 'en', 'value': 'This affects the package bikeshed before 3.0.0. This can occur when an untrusted source file containing Inline Tag Command metadata is processed. When an arbitrary OS command is executed, the command output would be included in the HTML output.'}]",
+      "repo": "tabatkins/bikeshed",
+      "commit": "b2f668fca204260b1cad28d5078e93471cb6b2dd",
+      "parent": "2010cf3f8757d3719e8a8cfcaa99bd8628606ce3",
+      "path": "bikeshed/InputSource.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "97307aa7133f2c6c7a8f27ec356b602ac495b408260dd5a9278115a156f8971f",
+        "bytes": 5961,
+        "lines": 193,
+        "url": "https://github.com/tabatkins/bikeshed/blob/2010cf3f8757d3719e8a8cfcaa99bd8628606ce3/bikeshed/InputSource.py"
+      },
+      "fixed": {
+        "sha256": "1139c80103435349c6b8119ce84d63549a552110b6375e466440f4036f721486",
+        "bytes": 6369,
+        "lines": 200,
+        "url": "https://github.com/tabatkins/bikeshed/blob/b2f668fca204260b1cad28d5078e93471cb6b2dd/bikeshed/InputSource.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          41,
+          48,
+          50,
+          51,
+          160,
+          182
+        ],
+        "fixed": [
+          16,
+          42,
+          49,
+          51,
+          52,
+          161,
+          163,
+          167,
+          168,
+          169,
+          170,
+          171,
+          189
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "2-b2f668fc-tabatkins-bikeshed-bikeshed-spec-py",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-78"
+      ],
+      "advisory": "CVE-2021-23422",
+      "aliases": [],
+      "published": "2021-08-06 17:41:38-07:00",
+      "summary": "[{'lang': 'en', 'value': 'This affects the package bikeshed before 3.0.0. This can occur when an untrusted source file containing Inline Tag Command metadata is processed. When an arbitrary OS command is executed, the command output would be included in the HTML output.'}]",
+      "repo": "tabatkins/bikeshed",
+      "commit": "b2f668fca204260b1cad28d5078e93471cb6b2dd",
+      "parent": "2010cf3f8757d3719e8a8cfcaa99bd8628606ce3",
+      "path": "bikeshed/Spec.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "48dd02c7789e29428605cf5ea1c2220fb7d54eaf538efa30f68e2705be028fc7",
+        "bytes": 28419,
+        "lines": 891,
+        "url": "https://github.com/tabatkins/bikeshed/blob/2010cf3f8757d3719e8a8cfcaa99bd8628606ce3/bikeshed/Spec.py"
+      },
+      "fixed": {
+        "sha256": "41e55c7dd7cb3444cac358b7a713ab452a98617bb6c93e9879ae4d67f534d821",
+        "bytes": 28444,
+        "lines": 891,
+        "url": "https://github.com/tabatkins/bikeshed/blob/b2f668fca204260b1cad28d5078e93471cb6b2dd/bikeshed/Spec.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          61
+        ],
+        "fixed": [
+          61
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "2-b2f668fc-tabatkins-bikeshed-bikeshed-config-main-py",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-78"
+      ],
+      "advisory": "CVE-2021-23422",
+      "aliases": [],
+      "published": "2021-08-06 17:41:38-07:00",
+      "summary": "[{'lang': 'en', 'value': 'This affects the package bikeshed before 3.0.0. This can occur when an untrusted source file containing Inline Tag Command metadata is processed. When an arbitrary OS command is executed, the command output would be included in the HTML output.'}]",
+      "repo": "tabatkins/bikeshed",
+      "commit": "b2f668fca204260b1cad28d5078e93471cb6b2dd",
+      "parent": "2010cf3f8757d3719e8a8cfcaa99bd8628606ce3",
+      "path": "bikeshed/config/main.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "ceb30e1e89ddc8e2679bfd49c8ad9feaf95fddb5ab3c0d2ce81f46c1d25a8c5f",
+        "bytes": 5507,
+        "lines": 191,
+        "url": "https://github.com/tabatkins/bikeshed/blob/2010cf3f8757d3719e8a8cfcaa99bd8628606ce3/bikeshed/config/main.py"
+      },
+      "fixed": {
+        "sha256": "565212d0634c40f1478d042501f0a984485ce18b1566aa499cf9bce960967740",
+        "bytes": 5929,
+        "lines": 206,
+        "url": "https://github.com/tabatkins/bikeshed/blob/b2f668fca204260b1cad28d5078e93471cb6b2dd/bikeshed/config/main.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          171
+        ],
+        "fixed": [
+          7,
+          8,
+          9,
+          174,
+          175,
+          176,
+          177,
+          178,
+          179,
+          180,
+          181,
+          182,
+          183,
+          184,
+          185,
+          186
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "2-b2f668fc-tabatkins-bikeshed-bikeshed-config-retrieve-py",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-78"
+      ],
+      "advisory": "CVE-2021-23422",
+      "aliases": [],
+      "published": "2021-08-06 17:41:38-07:00",
+      "summary": "[{'lang': 'en', 'value': 'This affects the package bikeshed before 3.0.0. This can occur when an untrusted source file containing Inline Tag Command metadata is processed. When an arbitrary OS command is executed, the command output would be included in the HTML output.'}]",
+      "repo": "tabatkins/bikeshed",
+      "commit": "b2f668fca204260b1cad28d5078e93471cb6b2dd",
+      "parent": "2010cf3f8757d3719e8a8cfcaa99bd8628606ce3",
+      "path": "bikeshed/config/retrieve.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "d468724598e386e789cfe1b574281ce7b18945340616f4a0149610f23eb0db0d",
+        "bytes": 4928,
+        "lines": 132,
+        "url": "https://github.com/tabatkins/bikeshed/blob/2010cf3f8757d3719e8a8cfcaa99bd8628606ce3/bikeshed/config/retrieve.py"
+      },
+      "fixed": {
+        "sha256": "1125147eabb312ca3009980bed4254a64821df2983900b6f632501272b92915c",
+        "bytes": 5044,
+        "lines": 132,
+        "url": "https://github.com/tabatkins/bikeshed/blob/b2f668fca204260b1cad28d5078e93471cb6b2dd/bikeshed/config/retrieve.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          66,
+          80,
+          104,
+          105,
+          107,
+          108,
+          109,
+          110
+        ],
+        "fixed": [
+          66,
+          80,
+          104,
+          105,
+          107,
+          108,
+          109,
+          110
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "2-8277cec0-yogeshojha-rengine-web-rengine-common-func-py",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-78"
+      ],
+      "advisory": "CVE-2022-1813",
+      "aliases": [],
+      "published": "2022-05-22 20:59:29+05:18",
+      "summary": "[{'lang': 'en', 'value': 'OS Command Injection in GitHub repository yogeshojha/rengine prior to 1.2.0.'}]",
+      "repo": "yogeshojha/rengine",
+      "commit": "8277cec0f008a0451371a92e7e0bf082ab3f0c34",
+      "parent": "72a5fb2eb766c7b0334a3420af7576a60c95b182",
+      "path": "web/reNgine/common_func.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "77bac053ee1b56ecab5f7264dd04223626f22cfad6881c3d4243333990769bf0",
+        "bytes": 30351,
+        "lines": 710,
+        "url": "https://github.com/yogeshojha/rengine/blob/72a5fb2eb766c7b0334a3420af7576a60c95b182/web/reNgine/common_func.py"
+      },
+      "fixed": {
+        "sha256": "fc7330098627654f3bc165e09b1335dd6870b6183e6ce84dae06ec7988dcd276",
+        "bytes": 30546,
+        "lines": 715,
+        "url": "https://github.com/yogeshojha/rengine/blob/8277cec0f008a0451371a92e7e0bf082ab3f0c34/web/reNgine/common_func.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          671,
+          672
+        ],
+        "fixed": [
+          9,
+          672,
+          673,
+          674,
+          675,
+          676,
+          677
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "2-cdcd48bb-bildsben-itunesrpc-remastered-module-connect-to-",
+      "vuln_type": "命令注入",
+      "cwe": [
+        "CWE-78"
+      ],
+      "advisory": "CVE-2022-23611",
+      "aliases": [],
+      "published": "2022-02-02 20:06:56+00:00",
+      "summary": "[{'lang': 'en', 'value': 'iTunesRPC-Remastered is a Discord Rich Presence for iTunes on Windows utility. In affected versions iTunesRPC-Remastered did not properly sanitize image file paths leading to OS level command injection. This issue has been patched in commit cdcd48b. Users are advised to upg",
+      "repo": "bildsben/iTunesRPC-Remastered",
+      "commit": "cdcd48bbc44009ddcbd07a809b87376dc9ce37f4",
+      "parent": "cbcea0a2c3e21f3a80675576792e783da59457cd",
+      "path": "module/connect_to_server.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "1246aebec40b8a883d2f3d309db0020b6c93088967a548d03d3b66e446f74c1e",
+        "bytes": 1935,
+        "lines": 71,
+        "url": "https://github.com/bildsben/iTunesRPC-Remastered/blob/cbcea0a2c3e21f3a80675576792e783da59457cd/module/connect_to_server.py"
+      },
+      "fixed": {
+        "sha256": "250d5bdabd5e04143fd24c8760c4be9f6f5519709c15efd4f71b735d0ff26ccb",
+        "bytes": 2039,
+        "lines": 73,
+        "url": "https://github.com/bildsben/iTunesRPC-Remastered/blob/cdcd48bbc44009ddcbd07a809b87376dc9ce37f4/module/connect_to_server.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          27
+        ],
+        "fixed": [
+          27,
+          30,
+          31
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "3-e1ff51c0-openstack-swift-swift-common-middleware-memcache",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "CVE-2012-4406",
+      "aliases": [],
+      "published": "2012-06-21 14:37:41+02:00",
+      "summary": "[{'lang': 'en', 'value': 'OpenStack Object Storage (swift) before 1.7.0 uses the loads function in the pickle Python module unsafely when storing and loading metadata in memcached, which allows remote attackers to execute arbitrary code via a crafted pickle object.'}]",
+      "repo": "openstack/swift",
+      "commit": "e1ff51c04554d51616d2845f92ab726cb0e5831a",
+      "parent": "ef3f8bb335de47439211e3e72835ffa50beb3559",
+      "path": "swift/common/middleware/memcache.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "577e8483a9745d5716b8e11a403b1a3fe073b1b5815f8f5fc6f08aa089ec4cc2",
+        "bytes": 1955,
+        "lines": 58,
+        "url": "https://github.com/openstack/swift/blob/ef3f8bb335de47439211e3e72835ffa50beb3559/swift/common/middleware/memcache.py"
+      },
+      "fixed": {
+        "sha256": "796a61c97ef84c2dff9f74e2172402853cf7fea5bc3c99636700122b7aeaf7c6",
+        "bytes": 2668,
+        "lines": 74,
+        "url": "https://github.com/openstack/swift/blob/e1ff51c04554d51616d2845f92ab726cb0e5831a/swift/common/middleware/memcache.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          30,
+          35,
+          36,
+          37,
+          38,
+          39,
+          43
+        ],
+        "fixed": [
+          30,
+          31,
+          32,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          53,
+          54,
+          55,
+          57,
+          58,
+          59
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "3-e1ff51c0-openstack-swift-swift-common-memcached-py",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "CVE-2012-4406",
+      "aliases": [],
+      "published": "2012-06-21 14:37:41+02:00",
+      "summary": "[{'lang': 'en', 'value': 'OpenStack Object Storage (swift) before 1.7.0 uses the loads function in the pickle Python module unsafely when storing and loading metadata in memcached, which allows remote attackers to execute arbitrary code via a crafted pickle object.'}]",
+      "repo": "openstack/swift",
+      "commit": "e1ff51c04554d51616d2845f92ab726cb0e5831a",
+      "parent": "ef3f8bb335de47439211e3e72835ffa50beb3559",
+      "path": "swift/common/memcached.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "0ebde36061b0c50c202df372864fa9d1f177d175c578cc498e1e395f68a7ec10",
+        "bytes": 12205,
+        "lines": 319,
+        "url": "https://github.com/openstack/swift/blob/ef3f8bb335de47439211e3e72835ffa50beb3559/swift/common/memcached.py"
+      },
+      "fixed": {
+        "sha256": "55e6cb127343d8377df1da22b635e1364f3ab91e152c2f85e4d9b060f1bc5819",
+        "bytes": 13563,
+        "lines": 349,
+        "url": "https://github.com/openstack/swift/blob/e1ff51c04554d51616d2845f92ab726cb0e5831a/swift/common/memcached.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          60,
+          133,
+          140,
+          154,
+          155,
+          171,
+          261,
+          271,
+          305
+        ],
+        "fixed": [
+          30,
+          31,
+          32,
+          33,
+          34,
+          40,
+          66,
+          67,
+          79,
+          80,
+          142,
+          143,
+          144,
+          151,
+          154,
+          155,
+          156,
+          168,
+          169,
+          170,
+          186,
+          187,
+          188,
+          189,
+          190,
+          191,
+          281,
+          282,
+          283,
+          293,
+          296,
+          297,
+          298,
+          330,
+          331,
+          332,
+          333,
+          334,
+          335
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "3-2e227f60-fedora-infra-mirrormanager2-mirrormanager2-xmlrp",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "CVE-2016-1000003",
+      "aliases": [],
+      "published": "2016-06-17 18:32:34+00:00",
+      "summary": "[{'lang': 'en', 'value': 'Mirror Manager version 0.7.2 and older is vulnerable to remote code execution in the checkin code.'}]",
+      "repo": "fedora-infra/mirrormanager2",
+      "commit": "2e227f6023477cbdbefd577f15d0846aa40c8775",
+      "parent": "f21c59dcfb8f1bd0a9f48e1f07179d408599c3c8",
+      "path": "mirrormanager2/xmlrpc.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "66bde3424b092b4322d676ee38a8dca6234a6e432021fbb5a68052de2c6e86d9",
+        "bytes": 1645,
+        "lines": 50,
+        "url": "https://github.com/fedora-infra/mirrormanager2/blob/f21c59dcfb8f1bd0a9f48e1f07179d408599c3c8/mirrormanager2/xmlrpc.py"
+      },
+      "fixed": {
+        "sha256": "67c10b72d26d1847252fd7b3e70265f731e4ba6582cdd2610ab3c8883cbda6da",
+        "bytes": 1767,
+        "lines": 55,
+        "url": "https://github.com/fedora-infra/mirrormanager2/blob/2e227f6023477cbdbefd577f15d0846aa40c8775/mirrormanager2/xmlrpc.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          44
+        ],
+        "fixed": [
+          28,
+          45,
+          46,
+          47,
+          48,
+          49
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "3-3a8016d3-bitmessage-pybitmessage-src-messagetypes-init-py",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "CVE-2018-1000070",
+      "aliases": [],
+      "published": "2018-02-13 16:39:35+01:00",
+      "summary": "[{'lang': 'en', 'value': 'Bitmessage PyBitmessage version v0.6.2 (and introduced in or after commit 8ce72d8d2d25973b7064b1cf76a6b0b3d62f0ba0) contains a Eval injection vulnerability in main program, file src/messagetypes/__init__.py function constructObject that can result in Code Execution. This at",
+      "repo": "Bitmessage/PyBitmessage",
+      "commit": "3a8016d31f517775d226aa8b902480f4a3a148a9",
+      "parent": "96ea36cfd245f7dc10209b01278b5fa2970f360c",
+      "path": "src/messagetypes/__init__.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "087e6690727084ce61d9ca0f0ea7e5cab3b384ff66ecb26173909a3f0e346d5a",
+        "bytes": 1278,
+        "lines": 47,
+        "url": "https://github.com/Bitmessage/PyBitmessage/blob/96ea36cfd245f7dc10209b01278b5fa2970f360c/src/messagetypes/__init__.py"
+      },
+      "fixed": {
+        "sha256": "a285a26f63ed310a69f45804a5f8be9051d67495c22c3abbbef6cebed37b61b7",
+        "bytes": 1351,
+        "lines": 48,
+        "url": "https://github.com/Bitmessage/PyBitmessage/blob/3a8016d31f517775d226aa8b902480f4a3a148a9/src/messagetypes/__init__.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          15,
+          16,
+          17
+        ],
+        "fixed": [
+          15,
+          16,
+          17,
+          18
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "3-f8f7019f-pyeve-eve-eve-io-mongo-parser-py",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "CVE-2018-8097",
+      "aliases": [],
+      "published": "2018-01-14 17:51:26+01:00",
+      "summary": "[{'lang': 'en', 'value': 'io/mongo/parser.py in Eve (aka pyeve) before 0.7.5 allows remote attackers to execute arbitrary code via Code Injection in the where parameter.'}]",
+      "repo": "pyeve/eve",
+      "commit": "f8f7019ffdf9b4e05faf95e1f04e204aa4c91f98",
+      "parent": "6d1526bf8ad93a3d259b1fd357f0c40e4ed9dbf5",
+      "path": "eve/io/mongo/parser.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "4ab4bf0aaf4b4f5a56a990cb9932232e9b1f4366130d75033344cccb8ba25959",
+        "bytes": 4463,
+        "lines": 156,
+        "url": "https://github.com/pyeve/eve/blob/6d1526bf8ad93a3d259b1fd357f0c40e4ed9dbf5/eve/io/mongo/parser.py"
+      },
+      "fixed": {
+        "sha256": "6334ea8ad571a4d323a4d0ff49cd15ab85e765b17764bba7e756d6952b0885ba",
+        "bytes": 4510,
+        "lines": 159,
+        "url": "https://github.com/pyeve/eve/blob/f8f7019ffdf9b4e05faf95e1f04e204aa4c91f98/eve/io/mongo/parser.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          125,
+          127,
+          131,
+          132,
+          133,
+          134
+        ],
+        "fixed": [
+          126,
+          127,
+          128,
+          129,
+          133,
+          134,
+          135,
+          136,
+          137
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "3-f7a56aae-triaxtec-openapi-python-client-end-to-end-tests-",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "CVE-2020-15142",
+      "aliases": [],
+      "published": "2020-08-13 13:05:36-04:00",
+      "summary": "[{'lang': 'en', 'value': 'In openapi-python-client before version 0.5.3, clients generated with a maliciously crafted OpenAPI Document can generate arbitrary Python code. Subsequent execution of this malicious client is arbitrary code execution.'}]",
+      "repo": "triaxtec/openapi-python-client",
+      "commit": "f7a56aae32cba823a77a84a1f10400799b19c19a",
+      "parent": "3e7dfae5d0b3685abf1ede1bc6c086a116ac4746",
+      "path": "end_to_end_tests/fastapi_app/__init__.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "3384924c0f6bf564d2bcece805934d0fe71ba11ad258e53ab92f51b8af951eff",
+        "bytes": 2040,
+        "lines": 80,
+        "url": "https://github.com/triaxtec/openapi-python-client/blob/3e7dfae5d0b3685abf1ede1bc6c086a116ac4746/end_to_end_tests/fastapi_app/__init__.py"
+      },
+      "fixed": {
+        "sha256": "2469194123a67586e8b9c73bdf01bc5d0a4cf599d209debec5ab494db606bdc1",
+        "bytes": 2710,
+        "lines": 98,
+        "url": "https://github.com/triaxtec/openapi-python-client/blob/f7a56aae32cba823a77a84a1f10400799b19c19a/end_to_end_tests/fastapi_app/__init__.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          8,
+          46,
+          52
+        ],
+        "fixed": [
+          8,
+          46,
+          52,
+          53,
+          54,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "3-f7a56aae-triaxtec-openapi-python-client-openapi-python-cl",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "CVE-2020-15142",
+      "aliases": [],
+      "published": "2020-08-13 13:05:36-04:00",
+      "summary": "[{'lang': 'en', 'value': 'In openapi-python-client before version 0.5.3, clients generated with a maliciously crafted OpenAPI Document can generate arbitrary Python code. Subsequent execution of this malicious client is arbitrary code execution.'}]",
+      "repo": "triaxtec/openapi-python-client",
+      "commit": "f7a56aae32cba823a77a84a1f10400799b19c19a",
+      "parent": "3e7dfae5d0b3685abf1ede1bc6c086a116ac4746",
+      "path": "openapi_python_client/__init__.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "4c11132b821d630b58d9cd08cba28cb12ed81e895aa50e4b8958bb292d94e85e",
+        "bytes": 9232,
+        "lines": 239,
+        "url": "https://github.com/triaxtec/openapi-python-client/blob/3e7dfae5d0b3685abf1ede1bc6c086a116ac4746/openapi_python_client/__init__.py"
+      },
+      "fixed": {
+        "sha256": "555cfa47c0bd18263a7bf1b68608aeaac6719e39b91b0250f19712613dcf981a",
+        "bytes": 9283,
+        "lines": 241,
+        "url": "https://github.com/triaxtec/openapi-python-client/blob/f7a56aae32cba823a77a84a1f10400799b19c19a/openapi_python_client/__init__.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          99
+        ],
+        "fixed": [
+          99,
+          100,
+          101
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "3-f7a56aae-triaxtec-openapi-python-client-end-to-end-tests--2",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "CVE-2020-15142",
+      "aliases": [],
+      "published": "2020-08-13 13:05:36-04:00",
+      "summary": "[{'lang': 'en', 'value': 'In openapi-python-client before version 0.5.3, clients generated with a maliciously crafted OpenAPI Document can generate arbitrary Python code. Subsequent execution of this malicious client is arbitrary code execution.'}]",
+      "repo": "triaxtec/openapi-python-client",
+      "commit": "f7a56aae32cba823a77a84a1f10400799b19c19a",
+      "parent": "3e7dfae5d0b3685abf1ede1bc6c086a116ac4746",
+      "path": "end_to_end_tests/golden-master/my_test_api_client/models/a_model.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "e8a5be19f1a31857e2fa01f52c13df7dfe125607ce8fc99e8e0ddc193383df80",
+        "bytes": 3371,
+        "lines": 96,
+        "url": "https://github.com/triaxtec/openapi-python-client/blob/3e7dfae5d0b3685abf1ede1bc6c086a116ac4746/end_to_end_tests/golden-master/my_test_api_client/models/a_model.py"
+      },
+      "fixed": {
+        "sha256": "e6f59d5128eb77e702d319c2fbbe4b7e59d2835c08a1d294a510b091959be4bb",
+        "bytes": 3368,
+        "lines": 96,
+        "url": "https://github.com/triaxtec/openapi-python-client/blob/f7a56aae32cba823a77a84a1f10400799b19c19a/end_to_end_tests/golden-master/my_test_api_client/models/a_model.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          4,
+          16,
+          17,
+          21,
+          26,
+          47,
+          48,
+          54,
+          61,
+          62,
+          64,
+          69,
+          75,
+          87,
+          88,
+          94
+        ],
+        "fixed": [
+          3,
+          16,
+          17,
+          18,
+          26,
+          27,
+          28,
+          51,
+          61,
+          62,
+          63,
+          64,
+          66,
+          71,
+          77,
+          91
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "3-f7a56aae-triaxtec-openapi-python-client-openapi-python-cl-2",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "CVE-2020-15142",
+      "aliases": [],
+      "published": "2020-08-13 13:05:36-04:00",
+      "summary": "[{'lang': 'en', 'value': 'In openapi-python-client before version 0.5.3, clients generated with a maliciously crafted OpenAPI Document can generate arbitrary Python code. Subsequent execution of this malicious client is arbitrary code execution.'}]",
+      "repo": "triaxtec/openapi-python-client",
+      "commit": "f7a56aae32cba823a77a84a1f10400799b19c19a",
+      "parent": "3e7dfae5d0b3685abf1ede1bc6c086a116ac4746",
+      "path": "openapi_python_client/parser/openapi.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "12af4a12446e98b21d346926dd44a52f1677ae142ff416df21f5bc610e301ac0",
+        "bytes": 12683,
+        "lines": 318,
+        "url": "https://github.com/triaxtec/openapi-python-client/blob/3e7dfae5d0b3685abf1ede1bc6c086a116ac4746/openapi_python_client/parser/openapi.py"
+      },
+      "fixed": {
+        "sha256": "4545a33e6ea69f1b0693a6e9ccf3e6b42172253f66a8d8d5118b6e244e839d85",
+        "bytes": 12761,
+        "lines": 319,
+        "url": "https://github.com/triaxtec/openapi-python-client/blob/f7a56aae32cba823a77a84a1f10400799b19c19a/openapi_python_client/parser/openapi.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          185
+        ],
+        "fixed": [
+          11,
+          186
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "3-f7a56aae-triaxtec-openapi-python-client-openapi-python-cl-3",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "CVE-2020-15142",
+      "aliases": [],
+      "published": "2020-08-13 13:05:36-04:00",
+      "summary": "[{'lang': 'en', 'value': 'In openapi-python-client before version 0.5.3, clients generated with a maliciously crafted OpenAPI Document can generate arbitrary Python code. Subsequent execution of this malicious client is arbitrary code execution.'}]",
+      "repo": "triaxtec/openapi-python-client",
+      "commit": "f7a56aae32cba823a77a84a1f10400799b19c19a",
+      "parent": "3e7dfae5d0b3685abf1ede1bc6c086a116ac4746",
+      "path": "openapi_python_client/utils.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "7f1f3acee43942fbcb6cccea45825f710afa9522c7eb72c257c70fc82e0f07a6",
+        "bytes": 656,
+        "lines": 26,
+        "url": "https://github.com/triaxtec/openapi-python-client/blob/3e7dfae5d0b3685abf1ede1bc6c086a116ac4746/openapi_python_client/utils.py"
+      },
+      "fixed": {
+        "sha256": "796cfc716a06e353112d395f2f30d69656860562f76e6d7ce0e224f9cc87f0a5",
+        "bytes": 919,
+        "lines": 37,
+        "url": "https://github.com/triaxtec/openapi-python-client/blob/f7a56aae32cba823a77a84a1f10400799b19c19a/openapi_python_client/utils.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          6,
+          7,
+          11,
+          17,
+          21,
+          25
+        ],
+        "fixed": [
+          2,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          18,
+          24,
+          28,
+          32,
+          33,
+          34,
+          35,
+          36
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "3-195caac1-jupyterhub-binderhub-binderhub-repoproviders-py",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "CVE-2021-39159",
+      "aliases": [],
+      "published": "2021-08-19 15:49:43+02:00",
+      "summary": "[{'lang': 'en', 'value': 'BinderHub is a kubernetes-based cloud service that allows users to share reproducible interactive computing environments from code repositories. In affected versions a remote code execution vulnerability has been identified in BinderHub, where providing BinderHub with malic",
+      "repo": "jupyterhub/binderhub",
+      "commit": "195caac172690456dcdc8cc7a6ca50e05abf8182",
+      "parent": "034430adc8ed379135f3ef46ee6ca650781ef67c",
+      "path": "binderhub/repoproviders.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "df801c54c480903c7bb90c58726a79d761545f70a4ea3b78735351c5473fcf5b",
+        "bytes": 33496,
+        "lines": 970,
+        "url": "https://github.com/jupyterhub/binderhub/blob/034430adc8ed379135f3ef46ee6ca650781ef67c/binderhub/repoproviders.py"
+      },
+      "fixed": {
+        "sha256": "90e4c33b30e9a258f534e5e55fefad6884149766536c68ca7b59086fe072e932",
+        "bytes": 33502,
+        "lines": 970,
+        "url": "https://github.com/jupyterhub/binderhub/blob/195caac172690456dcdc8cc7a6ca50e05abf8182/binderhub/repoproviders.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          487
+        ],
+        "fixed": [
+          487
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "3-8b202f08-tensorflow-tensorflow-tensorflow-python-tools-sa",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "CVE-2021-41228",
+      "aliases": [],
+      "published": "2021-09-30 13:35:10-07:00",
+      "summary": "[{'lang': 'en', 'value': \"TensorFlow is an open source platform for machine learning. In affected versions TensorFlow's `saved_model_cli` tool is vulnerable to a code injection as it calls `eval` on user supplied strings. This can be used by attackers to run arbitrary code on the plaform where the C",
+      "repo": "tensorflow/tensorflow",
+      "commit": "8b202f08d52e8206af2bdb2112a62fafbc546ec7",
+      "parent": "349172cf0ac29ba1346d244a40dc4761b4600f2e",
+      "path": "tensorflow/python/tools/saved_model_cli.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "a2c72b7bf3292a244e773ce1c1b83d267c85ad4437a77d2518a6ff5ac5cf5e6e",
+        "bytes": 47018,
+        "lines": 1200,
+        "url": "https://github.com/tensorflow/tensorflow/blob/349172cf0ac29ba1346d244a40dc4761b4600f2e/tensorflow/python/tools/saved_model_cli.py"
+      },
+      "fixed": {
+        "sha256": "0dc7b193617558dd48ba40b57779ae1973600bc6226bd674902567b367925b9f",
+        "bytes": 47518,
+        "lines": 1212,
+        "url": "https://github.com/tensorflow/tensorflow/blob/8b202f08d52e8206af2bdb2112a62fafbc546ec7/tensorflow/python/tools/saved_model_cli.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          524,
+          532,
+          548,
+          549,
+          662,
+          926,
+          927
+        ],
+        "fixed": [
+          23,
+          525,
+          533,
+          535,
+          536,
+          551,
+          552,
+          553,
+          554,
+          555,
+          556,
+          557,
+          558,
+          559,
+          672,
+          936,
+          937,
+          938,
+          939
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "3-8b7a12c5-pytorchlightning-pytorch-lightning-pytorch-light",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "CVE-2022-0845",
+      "aliases": [],
+      "published": "2022-03-05 23:56:16+05:18",
+      "summary": "[{'lang': 'en', 'value': 'Code Injection in GitHub repository pytorchlightning/pytorch-lightning prior to 1.6.0.'}]",
+      "repo": "pytorchlightning/pytorch-lightning",
+      "commit": "8b7a12c52e52a06408e9231647839ddb4665e8ae",
+      "parent": "91052dc6d54c0a9292704440bc6bc1892f8dd4b2",
+      "path": "pytorch_lightning/utilities/argparse.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "e7580923410221caf2d1b5bc1590ae11e313bb32bae33c30fd31d256eac7ace3",
+        "bytes": 12558,
+        "lines": 341,
+        "url": "https://github.com/pytorchlightning/pytorch-lightning/blob/91052dc6d54c0a9292704440bc6bc1892f8dd4b2/pytorch_lightning/utilities/argparse.py"
+      },
+      "fixed": {
+        "sha256": "4c3475c3fc254020d7c39737c1560a80ec57ca15ce536aca9309e1dab84cf768",
+        "bytes": 12595,
+        "lines": 342,
+        "url": "https://github.com/pytorchlightning/pytorch-lightning/blob/8b7a12c52e52a06408e9231647839ddb4665e8ae/pytorch_lightning/utilities/argparse.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          124
+        ],
+        "fixed": [
+          20,
+          125
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "3-c5da7af0-tensorflow-tensorflow-tensorflow-python-tools-sa",
+      "vuln_type": "代码执行",
+      "cwe": [
+        "CWE-94"
+      ],
+      "advisory": "CVE-2022-29216",
+      "aliases": [],
+      "published": "2022-03-07 12:53:21-08:00",
+      "summary": "[{'lang': 'en', 'value': \"TensorFlow is an open source platform for machine learning. Prior to versions 2.9.0, 2.8.1, 2.7.2, and 2.6.4, TensorFlow's `saved_model_cli` tool is vulnerable to a code injection. This can be used to open a reverse shell. This code path was maintained for compatibility rea",
+      "repo": "tensorflow/tensorflow",
+      "commit": "c5da7af048611aa29e9382371f0aed5018516cac",
+      "parent": "0f239549382ac16ff7642138172631c3f52e3fff",
+      "path": "tensorflow/python/tools/saved_model_cli.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "1fd66724ca295c45741f3f266605b09b54c9bb10577f00f90704831287a5ecd4",
+        "bytes": 49831,
+        "lines": 1290,
+        "url": "https://github.com/tensorflow/tensorflow/blob/0f239549382ac16ff7642138172631c3f52e3fff/tensorflow/python/tools/saved_model_cli.py"
+      },
+      "fixed": {
+        "sha256": "9a3f527ed0b42c19dabb89cadc4db7edbade07b626f9df87c8ef7ef39fb498aa",
+        "bytes": 49819,
+        "lines": 1290,
+        "url": "https://github.com/tensorflow/tensorflow/blob/c5da7af048611aa29e9382371f0aed5018516cac/tensorflow/python/tools/saved_model_cli.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          687
+        ],
+        "fixed": [
+          687
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "5-aeb5b036-kovidgoyal-calibre-src-calibre-gui2-viewer-bookm",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "CVE-2018-7889",
+      "aliases": [],
+      "published": "2018-03-07 09:53:56+05:18",
+      "summary": "[{'lang': 'en', 'value': 'gui2/viewer/bookmarkmanager.py in Calibre 3.18 calls cPickle.load on imported bookmark data, which allows remote attackers to execute arbitrary code via a crafted .pickle file, as demonstrated by Python code that contains an os.system call.'}]",
+      "repo": "kovidgoyal/calibre",
+      "commit": "aeb5b036a0bf657951756688b3c72bd68b6e4a7d",
+      "parent": "706c3ba805e30d720ca919e5ea124a9a201f9094",
+      "path": "src/calibre/gui2/viewer/bookmarkmanager.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "194fc5357fea652bcbd1952f5ce1661956e04f33df7bd4bd2d73662909073cc7",
+        "bytes": 8556,
+        "lines": 233,
+        "url": "https://github.com/kovidgoyal/calibre/blob/706c3ba805e30d720ca919e5ea124a9a201f9094/src/calibre/gui2/viewer/bookmarkmanager.py"
+      },
+      "fixed": {
+        "sha256": "146f9fa672f2934e904f7799d498e1f8bb756832882e2ef45ad0acb4dbcc6e88",
+        "bytes": 8560,
+        "lines": 233,
+        "url": "https://github.com/kovidgoyal/calibre/blob/aeb5b036a0bf657951756688b3c72bd68b6e4a7d/src/calibre/gui2/viewer/bookmarkmanager.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          9,
+          189,
+          192,
+          200,
+          202,
+          203,
+          207,
+          213,
+          214
+        ],
+        "fixed": [
+          9,
+          189,
+          192,
+          200,
+          202,
+          203,
+          207,
+          213,
+          214
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "5-aeb5b036-kovidgoyal-calibre-src-calibre-srv-code-py",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "CVE-2018-7889",
+      "aliases": [],
+      "published": "2018-03-07 09:53:56+05:18",
+      "summary": "[{'lang': 'en', 'value': 'gui2/viewer/bookmarkmanager.py in Calibre 3.18 calls cPickle.load on imported bookmark data, which allows remote attackers to execute arbitrary code via a crafted .pickle file, as demonstrated by Python code that contains an os.system call.'}]",
+      "repo": "kovidgoyal/calibre",
+      "commit": "aeb5b036a0bf657951756688b3c72bd68b6e4a7d",
+      "parent": "706c3ba805e30d720ca919e5ea124a9a201f9094",
+      "path": "src/calibre/srv/code.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "0285d3715b336ec812387089c036490c8be7524fd9212c93713ccf036ecfc181",
+        "bytes": 14060,
+        "lines": 397,
+        "url": "https://github.com/kovidgoyal/calibre/blob/706c3ba805e30d720ca919e5ea124a9a201f9094/src/calibre/srv/code.py"
+      },
+      "fixed": {
+        "sha256": "882d9972c51a42a9d87c7536240590e77693dbd45bde709bffbfc1e96dd57de5",
+        "bytes": 14108,
+        "lines": 397,
+        "url": "https://github.com/kovidgoyal/calibre/blob/aeb5b036a0bf657951756688b3c72bd68b6e4a7d/src/calibre/srv/code.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          29,
+          396
+        ],
+        "fixed": [
+          29,
+          396
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "5-f8c2095f-tenable-integration-jira-cloud-tenable-jira-cli-",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "CVE-2021-21371",
+      "aliases": [],
+      "published": "2021-03-04 08:58:38-06:00",
+      "summary": "[{'lang': 'en', 'value': 'Tenable for Jira Cloud is an open source project designed to pull Tenable.io vulnerability data, then generate Jira Tasks and sub-tasks based on the vulnerabilities\\' current state. It published in pypi as \"tenable-jira-cloud\". In tenable-jira-cloud before version 1.1.21, i",
+      "repo": "tenable/integration-jira-cloud",
+      "commit": "f8c2095fd529e664e7fa25403a0a4a85bb3907d0",
+      "parent": "fa838db45f1ae5581a47e1965f74919c12488cf5",
+      "path": "tenable_jira/cli.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "2f1891d7828c3cb34e0080eca3e2f788f664b0ba0b71bfbc8537325872f9a2f2",
+        "bytes": 10354,
+        "lines": 232,
+        "url": "https://github.com/tenable/integration-jira-cloud/blob/fa838db45f1ae5581a47e1965f74919c12488cf5/tenable_jira/cli.py"
+      },
+      "fixed": {
+        "sha256": "cd76df7438b75738c1e7129f286e7ccdd3e94c0a0809c6ebbf76c8de3ba5b445",
+        "bytes": 10339,
+        "lines": 232,
+        "url": "https://github.com/tenable/integration-jira-cloud/blob/f8c2095fd529e664e7fa25403a0a4a85bb3907d0/tenable_jira/cli.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          65
+        ],
+        "fixed": [
+          65
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "5-dbeb87af-cvandeplas-pystemon-pystemon-config-py",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "CVE-2021-27213",
+      "aliases": [],
+      "published": "2021-02-13 22:54:38+05:18",
+      "summary": "[{'lang': 'en', 'value': 'config.py in pystemon before 2021-02-13 allows code execution via YAML deserialization because SafeLoader and safe_load are not used.'}]",
+      "repo": "cvandeplas/pystemon",
+      "commit": "dbeb87afefdb63de2f4cff69b6f10c5965d14b54",
+      "parent": "8ea148589d3b8c860436b816b85b99b25fae9995",
+      "path": "pystemon/config.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "b4a0be7437e26a0b6bc0686b5fe9f415f79abe6715e7785f4e40a306624c9ffb",
+        "bytes": 17057,
+        "lines": 449,
+        "url": "https://github.com/cvandeplas/pystemon/blob/8ea148589d3b8c860436b816b85b99b25fae9995/pystemon/config.py"
+      },
+      "fixed": {
+        "sha256": "3e2ebbd11de8fdcf4850e8a7b5d316afd5122a94b512f36ce2e5537204e3657d",
+        "bytes": 17067,
+        "lines": 449,
+        "url": "https://github.com/cvandeplas/pystemon/blob/dbeb87afefdb63de2f4cff69b6f10c5965d14b54/pystemon/config.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          307,
+          309,
+          318
+        ],
+        "fixed": [
+          307,
+          309,
+          318
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "5-bb49e128-zmister2016-mrdoc-app-doc-import-utils-py",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "CVE-2021-32568",
+      "aliases": [],
+      "published": "2021-09-03 10:04:52+08:00",
+      "summary": "[{'lang': 'en', 'value': 'mrdoc is vulnerable to Deserialization of Untrusted Data'}]",
+      "repo": "zmister2016/mrdoc",
+      "commit": "bb49e1287700b4e7681eab544c61093821ce72f6",
+      "parent": "ce0c9f1c63b107827f70c1bb47752aad5d22fd42",
+      "path": "app_doc/import_utils.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "b57158567bd21a0722cd1784c2e9ec63784732b644e05813c761cf458ca58b3a",
+        "bytes": 11981,
+        "lines": 273,
+        "url": "https://github.com/zmister2016/mrdoc/blob/ce0c9f1c63b107827f70c1bb47752aad5d22fd42/app_doc/import_utils.py"
+      },
+      "fixed": {
+        "sha256": "0e3ee98bdcf75640011a012042e300b028723ece19863d714f1d929ff8c13789",
+        "bytes": 11986,
+        "lines": 273,
+        "url": "https://github.com/zmister2016/mrdoc/blob/bb49e1287700b4e7681eab544c61093821ce72f6/app_doc/import_utils.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          61
+        ],
+        "fixed": [
+          61
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "5-bb49e128-zmister2016-mrdoc-mrdoc-settings-py",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "CVE-2021-32568",
+      "aliases": [],
+      "published": "2021-09-03 10:04:52+08:00",
+      "summary": "[{'lang': 'en', 'value': 'mrdoc is vulnerable to Deserialization of Untrusted Data'}]",
+      "repo": "zmister2016/mrdoc",
+      "commit": "bb49e1287700b4e7681eab544c61093821ce72f6",
+      "parent": "ce0c9f1c63b107827f70c1bb47752aad5d22fd42",
+      "path": "MrDoc/settings.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "8b6e4fafd2e17b05330d69e7dfde27c0aca0a40418f4ae86215e1a5d659da88c",
+        "bytes": 7142,
+        "lines": 240,
+        "url": "https://github.com/zmister2016/mrdoc/blob/ce0c9f1c63b107827f70c1bb47752aad5d22fd42/MrDoc/settings.py"
+      },
+      "fixed": {
+        "sha256": "9b6be29a41f7882f7faad86d0819cbaf914b324d27405d014b07a80db52a8e9f",
+        "bytes": 7142,
+        "lines": 240,
+        "url": "https://github.com/zmister2016/mrdoc/blob/bb49e1287700b4e7681eab544c61093821ce72f6/MrDoc/settings.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          43
+        ],
+        "fixed": [
+          43
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "5-23d6383e-tensorflow-tensorflow-tensorflow-python-keras-en",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "CVE-2021-37678",
+      "aliases": [],
+      "published": "2021-08-03 11:20:20-07:00",
+      "summary": "[{'lang': 'en', 'value': 'TensorFlow is an end-to-end open source platform for machine learning. In affected versions TensorFlow and Keras can be tricked to perform arbitrary code execution when deserializing a Keras model from YAML format. The [implementation](https://github.com/tensorflow/tensorfl",
+      "repo": "tensorflow/tensorflow",
+      "commit": "23d6383eb6c14084a8fc3bdf164043b974818012",
+      "parent": "e1ec21ffbd969144d7cae7c71561faa970673d76",
+      "path": "tensorflow/python/keras/engine/functional.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "46f670daa5c47bcd1fb5a2c6d94d5eaeda7182033dd37f148e6a946fc5135f9a",
+        "bytes": 58381,
+        "lines": 1447,
+        "url": "https://github.com/tensorflow/tensorflow/blob/e1ec21ffbd969144d7cae7c71561faa970673d76/tensorflow/python/keras/engine/functional.py"
+      },
+      "fixed": {
+        "sha256": "afbe91da3d924e73b75cba8c755e9ab906212e026de4ac225839676df1b8d0c0",
+        "bytes": 58371,
+        "lines": 1447,
+        "url": "https://github.com/tensorflow/tensorflow/blob/23d6383eb6c14084a8fc3bdf164043b974818012/tensorflow/python/keras/engine/functional.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          56
+        ],
+        "fixed": [
+          56
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "5-23d6383e-tensorflow-tensorflow-tensorflow-python-keras-sa",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "CVE-2021-37678",
+      "aliases": [],
+      "published": "2021-08-03 11:20:20-07:00",
+      "summary": "[{'lang': 'en', 'value': 'TensorFlow is an end-to-end open source platform for machine learning. In affected versions TensorFlow and Keras can be tricked to perform arbitrary code execution when deserializing a Keras model from YAML format. The [implementation](https://github.com/tensorflow/tensorfl",
+      "repo": "tensorflow/tensorflow",
+      "commit": "23d6383eb6c14084a8fc3bdf164043b974818012",
+      "parent": "e1ec21ffbd969144d7cae7c71561faa970673d76",
+      "path": "tensorflow/python/keras/saving/model_config.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "5582d179240e7f5fdb04654f54a5c89d11c832646c3319513fdaae6b7c156653",
+        "bytes": 4367,
+        "lines": 127,
+        "url": "https://github.com/tensorflow/tensorflow/blob/e1ec21ffbd969144d7cae7c71561faa970673d76/tensorflow/python/keras/saving/model_config.py"
+      },
+      "fixed": {
+        "sha256": "1cdbd05096d1f920c6780d9063d6ee20bafb6b6e9744c5cbdb971fa5a0e7eac3",
+        "bytes": 3711,
+        "lines": 105,
+        "url": "https://github.com/tensorflow/tensorflow/blob/23d6383eb6c14084a8fc3bdf164043b974818012/tensorflow/python/keras/saving/model_config.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          32,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          88,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100
+        ],
+        "fixed": [
+          25,
+          59,
+          60,
+          72,
+          74,
+          75,
+          76,
+          77,
+          78
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "5-23d6383e-tensorflow-tensorflow-tensorflow-python-keras-en-2",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "CVE-2021-37678",
+      "aliases": [],
+      "published": "2021-08-03 11:20:20-07:00",
+      "summary": "[{'lang': 'en', 'value': 'TensorFlow is an end-to-end open source platform for machine learning. In affected versions TensorFlow and Keras can be tricked to perform arbitrary code execution when deserializing a Keras model from YAML format. The [implementation](https://github.com/tensorflow/tensorfl",
+      "repo": "tensorflow/tensorflow",
+      "commit": "23d6383eb6c14084a8fc3bdf164043b974818012",
+      "parent": "e1ec21ffbd969144d7cae7c71561faa970673d76",
+      "path": "tensorflow/python/keras/engine/training.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "eb8c588f07562057cd3ae270b5fba9e5bd689ba319830de25d10e71fcb83490d",
+        "bytes": 128764,
+        "lines": 3006,
+        "url": "https://github.com/tensorflow/tensorflow/blob/e1ec21ffbd969144d7cae7c71561faa970673d76/tensorflow/python/keras/engine/training.py"
+      },
+      "fixed": {
+        "sha256": "07dc7e7b6257a74d28b542ffa6a0828a2be9d857d30bdb511eb60eee18d46a2c",
+        "bytes": 128837,
+        "lines": 3004,
+        "url": "https://github.com/tensorflow/tensorflow/blob/23d6383eb6c14084a8fc3bdf164043b974818012/tensorflow/python/keras/engine/training.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          90,
+          91,
+          92,
+          93,
+          94,
+          2434,
+          2436,
+          2437,
+          2438,
+          2439
+        ],
+        "fixed": [
+          2414,
+          2415,
+          2416,
+          2432,
+          2434,
+          2435,
+          2436,
+          2437
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "5-4374fa2a-facebookresearch-parlai-parlai-crowdsourcing-tas",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "CVE-2021-39207",
+      "aliases": [],
+      "published": "2021-02-03 17:52:21+00:00",
+      "summary": "[{'lang': 'en', 'value': 'parlai is a framework for training and evaluating AI models on a variety of openly available dialogue datasets. In affected versions the package is vulnerable to YAML deserialization attack caused by unsafe loading which leads to Arbitary code execution. This security bug i",
+      "repo": "facebookresearch/ParlAI",
+      "commit": "4374fa2aba383db6526ab36e939eb1cf8ef99879",
+      "parent": "15fbf55f32e64722c452c907425e10fdb977f62e",
+      "path": "parlai/crowdsourcing/tasks/model_chat/model_chat_blueprint.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "5430a87b975b8bec3448786ff9f45e6a65b79323c1f8c4bf8861b248f6b5ef24",
+        "bytes": 22346,
+        "lines": 562,
+        "url": "https://github.com/facebookresearch/ParlAI/blob/15fbf55f32e64722c452c907425e10fdb977f62e/parlai/crowdsourcing/tasks/model_chat/model_chat_blueprint.py"
+      },
+      "fixed": {
+        "sha256": "10d17248fe00a63b21de384eab8a931e79918bcf56f6d21747128e94df21be55",
+        "bytes": 22356,
+        "lines": 562,
+        "url": "https://github.com/facebookresearch/ParlAI/blob/4374fa2aba383db6526ab36e939eb1cf8ef99879/parlai/crowdsourcing/tasks/model_chat/model_chat_blueprint.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          456,
+          560
+        ],
+        "fixed": [
+          456,
+          560
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "5-507d066e-facebookresearch-parlai-parlai-chat-service-util",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "CVE-2021-39207",
+      "aliases": [],
+      "published": "2021-01-26 21:06:01+00:00",
+      "summary": "[{'lang': 'en', 'value': 'parlai is a framework for training and evaluating AI models on a variety of openly available dialogue datasets. In affected versions the package is vulnerable to YAML deserialization attack caused by unsafe loading which leads to Arbitary code execution. This security bug i",
+      "repo": "facebookresearch/ParlAI",
+      "commit": "507d066ef432ea27d3e201da08009872a2f37725",
+      "parent": "c2c800e5c6c8ad2ffb2119e0edde795e587c560d",
+      "path": "parlai/chat_service/utils/config.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "9c93add203c655568b528d7e99558618dc02e2833f36728474446e4e84f4d7e1",
+        "bytes": 2449,
+        "lines": 73,
+        "url": "https://github.com/facebookresearch/ParlAI/blob/c2c800e5c6c8ad2ffb2119e0edde795e587c560d/parlai/chat_service/utils/config.py"
+      },
+      "fixed": {
+        "sha256": "731c01382b81ec9f5ba6e4ebcea0c6c0844d9f5b728cfcdb5aab1e3414245f24",
+        "bytes": 2449,
+        "lines": 73,
+        "url": "https://github.com/facebookresearch/ParlAI/blob/507d066ef432ea27d3e201da08009872a2f37725/parlai/chat_service/utils/config.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          39
+        ],
+        "fixed": [
+          39
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    },
+    {
+      "id": "5-62f1e82e-pytorchlightning-pytorch-lightning-pytorch-light",
+      "vuln_type": "不安全反序列化",
+      "cwe": [
+        "CWE-502"
+      ],
+      "advisory": "CVE-2021-4118",
+      "aliases": [],
+      "published": "2021-12-17 21:27:15+01:00",
+      "summary": "[{'lang': 'en', 'value': 'pytorch-lightning is vulnerable to Deserialization of Untrusted Data'}]",
+      "repo": "pytorchlightning/pytorch-lightning",
+      "commit": "62f1e82e032eb16565e676d39e0db0cac7e34ace",
+      "parent": "8508cce37d4f18266715d6bcebed4b382b704380",
+      "path": "pytorch_lightning/core/saving.py",
+      "license": "UNKNOWN",
+      "license_note": "CVEfixes 数据 CC BY 4.0；上游仓库许可未逐条核实",
+      "vulnerable": {
+        "sha256": "7adc51db1069dab69f0f240a5d24558712f94cf5e662a409ed4ec04ac5304bc2",
+        "bytes": 16118,
+        "lines": 415,
+        "url": "https://github.com/pytorchlightning/pytorch-lightning/blob/8508cce37d4f18266715d6bcebed4b382b704380/pytorch_lightning/core/saving.py"
+      },
+      "fixed": {
+        "sha256": "e35dede779f18d6115dc43333facfb734c728449f385c9f21ecafe365961eb79",
+        "bytes": 16097,
+        "lines": 415,
+        "url": "https://github.com/pytorchlightning/pytorch-lightning/blob/62f1e82e032eb16565e676d39e0db0cac7e34ace/pytorch_lightning/core/saving.py"
+      },
+      "changed_lines": {
+        "vulnerable": [
+          347
+        ],
+        "fixed": [
+          347
+        ]
+      },
+      "labels": {
+        "file": "vulnerable",
+        "review": "pending"
+      },
+      "provenance": {
+        "source": "cvefixes",
+        "version": "v1.0.7",
+        "doi": "10.5281/zenodo.4476563"
+      }
+    }
+  ]
+}
