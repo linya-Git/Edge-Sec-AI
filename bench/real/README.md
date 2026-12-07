@@ -173,9 +173,24 @@ python3 -m bench.real.scan_cases --manifest bench/real/cvefixes-manifest.json \
   硬编码凭证 N/A（本版过滤后 0 案例）；
 - 对照 OSV 集（69 案例、17 命中、229 候选）：两集语料与年份不同，只作方向对照，
   **不合并分数**；
-- 读法：CVEfixes 的 SQL 样本规则全漏，反序列化命中明显高于 OSV 集；这说明规则在
-  不同真实语料上的偏科，不是模型能力。CWE 仍是分类不是根因，`cwe_unmapped` 679 条
+- 读法：反序列化命中明显高于 OSV 集；SQL 0/5 经 2026-12-07 复核不是「规则全漏」
+  （见下节），不能直接当规则偏科的证据。CWE 仍是分类不是根因，`cwe_unmapped` 679 条
   未进入评测，结论不能外推到未覆盖 CWE；案例均未人工复核，证据等级 E3-。
+
+### SQL 0/5 复核（2026-12-07）
+
+逐案例看 5 个 SQL 类 CVE 的 `vulnerable.py` 与 `fixed.py`：
+
+| 案例 | 漏报原因 | 结论 |
+| --- | --- | --- |
+| boxug/trape `core/stats.py` | SQL 文本在 `db.sentences_stats()` 的实现文件里，所选文件对只有调用 | 跨文件数据流，单文件正则看不到 sink |
+| boxug/trape `core/victim.py` | 同上，`db.sentences_victim()` 把参数交给库内拼接 | 跨文件数据流 |
+| django `postgres/aggregates/general.py` | 漏洞在 `StringAgg.template` 类属性里用 `%` 拼 SQL，不是 `execute()` 调用 | 规则若覆盖类属性模板会非常宽，易误报 |
+| django `postgres/aggregates/mixins.py` | 文件里是 ordering / F 表达式处理，没有 SQL 文本 sink | 不在单文件规则范围 |
+| rtxteam/rtx `rtxcomplete.py` | 扫描器**已命中**第 112 行 `%` 格式化 `execute`；但 CVE 改动行是 106-107（参数化 INSERT），且修复版第 120 行仍保留同一条 LIKE 查询 | 0/5 是改动行窗口与标签问题，不是规则漏报；该案例标签本身需复核 |
+
+结论：不从这 5 个案例新增 SQL 正则规则。能修的只有 rtx 案例的标签/窗口口径，
+不是规则覆盖；SQL 规则在 CSIC 上的增量（2026-12-07）仍是独立证据，两者不互相外推。
 
 ## CSIC 2010 检测层覆盖对表（2026-12-05，2026-12-07 复核）
 
