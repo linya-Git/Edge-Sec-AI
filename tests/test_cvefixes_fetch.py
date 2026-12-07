@@ -12,8 +12,10 @@ from bench.real.fetch_cvefixes import (
     CvefixesError,
     build_cases,
     check_schema,
+    is_modify,
     main,
     normalize_cwe,
+    parse_parents,
     repo_slug,
 )
 
@@ -42,11 +44,11 @@ def seed_db(path: Path) -> None:
     conn.execute("INSERT INTO cve VALUES ('CVE-2020-2', 'SQL injection and command injection')")
     conn.execute("INSERT INTO fixes VALUES ('CVE-2020-1','h1','https://github.com/acme/app')")
     conn.execute("INSERT INTO fixes VALUES ('CVE-2020-2','h2','https://github.com/acme/app')")
-    conn.execute("INSERT INTO commits VALUES ('h1','https://github.com/acme/app','p1','2020-01-01')")
+    conn.execute("INSERT INTO commits VALUES ('h1','https://github.com/acme/app',\"['p1']\",'2020-01-01')")
     conn.execute("INSERT INTO commits VALUES ('h2','https://github.com/acme/app','p2','2020-01-02')")
     rows = [
         # 正常一条
-        (1, "h1", "app/db.py", "app/db.py", "app/db.py", "modified", diff,
+        (1, "h1", "app/db.py", "app/db.py", "app/db.py", "ModificationType.MODIFY", diff,
          None, 1, 1, after, before, 100, 1.0, 50, "Python"),
         # 同一路径重复行，应被去重
         (2, "h1", "app/db.py", "app/db.py", "app/db.py", "modified", diff,
@@ -78,6 +80,18 @@ class NormalizeTest(unittest.TestCase):
         self.assertEqual(normalize_cwe("89"), "CWE-89")
         self.assertEqual(normalize_cwe("cwe-89"), "CWE-89")
         self.assertIsNone(normalize_cwe(None))
+
+    def test_change_type_enum_and_plain(self):
+        self.assertTrue(is_modify("ModificationType.MODIFY"))
+        self.assertTrue(is_modify("modified"))
+        self.assertFalse(is_modify("ModificationType.ADD"))
+        self.assertFalse(is_modify("ModificationType.DELETE"))
+        self.assertFalse(is_modify(None))
+
+    def test_parse_parents(self):
+        self.assertEqual(parse_parents("['a','b']"), ["a", "b"])
+        self.assertEqual(parse_parents("[]"), [])
+        self.assertEqual(parse_parents(""), [])
 
     def test_repo_slug(self):
         self.assertEqual(repo_slug("https://github.com/acme/app.git"), "acme/app")

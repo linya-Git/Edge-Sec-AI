@@ -14,39 +14,87 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import re
 import sqlite3
 import sys
 import time
 from pathlib import Path
 
 CHUNK = 1 << 20
+BATCH = 1 << 20
+CONTROL_RE = re.compile(
+    r"^(?:BEGIN(?:\s+(?:TRANSACTION|DEFERRED|IMMEDIATE|EXCLUSIVE))?"
+    r"|COMMIT(?:\s+TRANSACTION)?|END(?:\s+TRANSACTION)?)\s*;?$",
+    re.IGNORECASE,
+)
 
 
 def iter_statements(lines, *, stats: dict | None = None):
-    """从文本块迭代器切出完整 SQL 语句，逐条 yield（去掉首尾空白）。"""
-    buf = ""
-    pos = 0
+    """从文本块迭代器切出完整 SQL 语句，逐条 yield（去掉首尾空白）。
+
+    只做一次线性扫描：用 `find` 跳引号和分号，单引号串里的分号/换行不算语句边界。
+    `sqlite3.complete_statement` 在每个候选分号上重扫前缀，遇到整文件源码这种
+    含上千个分号的超长 INSERT 会退化成平方复杂度，实测只有 ~1 MB/s，所以不用它。
+    """
+    pending: list[str] = []
+    in_quote = False
+    carry = ""
     for chunk in lines:
         if not chunk:
             continue
-        buf += chunk
-        while True:
-            idx = buf.find(";", pos)
-            if idx < 0:
-                pos = len(buf)
-                break
-            candidate = buf[: idx + 1]
-            if sqlite3.complete_statement(candidate):
-                stmt = candidate.strip()
-                if stmt:
-                    if stats is not None:
-                        stats["statements"] = stats.get("statements", 0) + 1
-                    yield stmt
-                buf = buf[idx + 1 :]
-                pos = 0
+        text = carry + chunk if carry else chunk
+        carry = ""
+        seg = 0
+        pos = 0
+        n = len(text)
+        while pos < n:
+            if not in_quote:
+                q = text.find("'", pos)
+                s = text.find(";", pos)
+                if q < 0 and s < 0:
+                    pos = n
+                    break
+                if s >= 0 and (q < 0 or s < q):
+                    pending.append(text[seg : s + 1])
+                    stmt = "".join(pending).strip()
+                    pending = []
+                    if stmt:
+                        if stats is not None:
+                            stats["statements"] = stats.get("statements", 0) + 1
+                        yield stmt
+                    pos = s + 1
+                    seg = pos
+                elif q == n - 1:
+                    # 引号落在块尾，无法判断是开引号还是 '' 转义的前半，留到下一块
+                    pending.append(text[seg:q])
+                    carry = text[q:]
+                    pos = n
+                    seg = 0
+                    break
+                else:
+                    in_quote = True
+                    pos = q + 1
             else:
-                pos = idx + 1
-    tail = buf.strip()
+                q = text.find("'", pos)
+                if q < 0:
+                    pos = n
+                    break
+                if q == n - 1:
+                    pending.append(text[seg:q])
+                    carry = text[q:]
+                    pos = n
+                    seg = 0
+                    break
+                if text[q + 1] == "'":
+                    pos = q + 2  # '' 转义，仍在字符串内
+                else:
+                    in_quote = False
+                    pos = q + 1
+        if not carry:
+            pending.append(text[seg:])
+    if carry:
+        pending.append(carry)
+    tail = "".join(pending).strip()
     if tail:
         raise ValueError(f"dump 末尾有未闭合的 SQL（{len(tail)} 字符）：{tail[:120]!r}")
 
@@ -87,21 +135,40 @@ def restore(source, db_path: Path, *, force: bool = False, quiet: bool = False) 
     conn.execute("PRAGMA synchronous=OFF")
     conn.execute("PRAGMA temp_store=MEMORY")
     conn.execute("PRAGMA cache_size=-200000")
-    stats = {"statements": 0}
+    stats = {"statements": 0, "batches": 0, "skipped_control": 0}
     started = time.perf_counter()
+    batch: list[str] = []
+    batch_bytes = 0
     try:
         for stmt in iter_statements(source, stats=stats):
-            try:
-                conn.execute(stmt)
-            except sqlite3.DatabaseError as exc:
-                raise RuntimeError(
-                    f"第 {stats['statements']} 条语句失败：{exc}\n语句开头：{stmt[:200]!r}"
-                ) from exc
-            if not quiet and stats["statements"] % 100_000 == 0:
-                print(
-                    f"  {stats['statements']} 条语句，{time.perf_counter() - started:.0f}s",
-                    file=sys.stderr,
-                )
+            if CONTROL_RE.match(stmt):
+                # dump 自带的 BEGIN/COMMIT 去掉：executescript 每批会自动提交，
+                # 留着最后一条 COMMIT 会报 "no transaction is active"
+                stats["skipped_control"] += 1
+                continue
+            batch.append(stmt)
+            batch.append("\n")
+            batch_bytes += len(stmt) + 1
+            if batch_bytes >= BATCH:
+                try:
+                    conn.executescript("".join(batch))
+                except sqlite3.DatabaseError as exc:
+                    raise RuntimeError(
+                        f"第 {stats['batches'] + 1} 批失败：{exc}\n"
+                        f"批首语句：{batch[0][:200]!r}"
+                    ) from exc
+                stats["batches"] += 1
+                batch = []
+                batch_bytes = 0
+                if not quiet and stats["batches"] % 20 == 0:
+                    print(
+                        f"  {stats['statements']} 条语句，"
+                        f"{time.perf_counter() - started:.0f}s",
+                        file=sys.stderr,
+                    )
+        if batch:
+            conn.executescript("".join(batch))
+            stats["batches"] += 1
         tables = conn.execute(
             "SELECT count(*) FROM sqlite_master WHERE type='table'"
         ).fetchone()[0]

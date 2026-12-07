@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from codescan.scanner import Scanner  # noqa: E402
+from codescan.scanner import Scanner, default_rules_dir  # noqa: E402
 from codescan.suppress import explain_safe  # noqa: E402
 
 DEFAULT_MANIFEST = ROOT / "bench" / "real" / "manifest.json"
@@ -301,7 +301,7 @@ def main(argv=None) -> int:
         print("清单为空", file=sys.stderr)
         return 1
 
-    rules_dir = Path(ROOT / "data" / "rules")
+    rules_dir = Path(default_rules_dir())
     scanner = Scanner(rules_dir=str(rules_dir), scan_dir=str(ROOT / "data" / "tmp"))
     judge = None
     model = None

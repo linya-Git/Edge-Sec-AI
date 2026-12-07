@@ -32,6 +32,12 @@ class StatementsTest(unittest.TestCase):
         self.assertIn("'a;b\nc'", stmts[3])
         self.assertEqual(stats["statements"], 6)
 
+    def test_one_char_chunks_with_escaped_quote(self):
+        dump = "CREATE TABLE t(x TEXT);\nINSERT INTO t VALUES ('it''s;ok');\n"
+        stmts = list(iter_statements(chunked(dump, 1)))
+        self.assertEqual(len(stmts), 2)
+        self.assertTrue(stmts[1].endswith("'it''s;ok');"))
+
     def test_unterminated_tail_rejected(self):
         with self.assertRaises(ValueError):
             list(iter_statements(["CREATE TABLE t (x);\nINSERT INTO t VALUES (1"]))

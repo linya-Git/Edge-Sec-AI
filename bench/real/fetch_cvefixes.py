@@ -131,6 +131,24 @@ def repo_slug(repo_url: str) -> str:
     return text.rsplit("/", 1)[-1]
 
 
+def is_modify(change_type) -> bool:
+    """CVEfixes 存的是枚举名（ModificationType.MODIFY），也兼容普通写法。"""
+    text = str(change_type or "").strip().upper()
+    if not text:
+        return False
+    leaf = text.rsplit(".", 1)[-1]
+    return leaf in {"M", "MODIFY", "MODIFIED", "MODIFICATION"}
+
+
+def parse_parents(value) -> list[str]:
+    """commits.parents 是 Python 列表字面量的字符串，如 \"['abc', 'def']\"。"""
+    text = str(value or "").strip()
+    if not text or text in {"[]", "()"}:
+        return []
+    tokens = re.split(r"[,\s]+", text.strip("[]()"))
+    return [token.strip("'\"") for token in tokens if token.strip("'\"")]
+
+
 def _cwe_ids(conn: sqlite3.Connection, cve_id: str, cache: dict[str, list[str]]) -> list[str]:
     if cve_id not in cache:
         rows = conn.execute(
@@ -226,7 +244,7 @@ def build_cases(
             break
         if sum(len(v) for v in by_type.values()) >= per_type * len(TYPE_ORDER):
             break
-        if (change_type or "").lower() not in {"modified", "m", "modify"}:
+        if not is_modify(change_type):
             stats["change_skip"] += 1
             continue
         path = new_path or old_path or filename or ""
@@ -243,11 +261,11 @@ def build_cases(
             continue
         if len(by_type[vuln_type]) >= per_type:
             continue
-        parent = (parents or "").replace(",", " ").split()
-        if not parent:
+        parent_list = parse_parents(parents)
+        if not parent_list:
             stats["change_skip"] += 1
             continue
-        parent = parent[0]
+        parent = parent_list[0]
         repo = repo_slug(repo_url)
         key = (repo, commit_hash, path)
         if key in seen:
