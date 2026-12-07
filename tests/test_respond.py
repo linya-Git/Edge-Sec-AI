@@ -179,6 +179,47 @@ class PlanTest(unittest.TestCase):
         self.assertFalse(imported & {"subprocess", "os", "pty"})
 
 
+def _plan_for_command(action: str, target: str):
+    spec = ACTIONS[action]
+    return respond.ActionPlan(
+        action=action,
+        label=spec.label,
+        target=target,
+        reason="单测",
+        evidence=[],
+        confidence="medium",
+        risk=spec.risk,
+        level=spec.level,
+        requires_approval=spec.level != "L2",
+        reversible=spec.reversible,
+        blast_radius=respond.BLAST_RADIUS[action],
+    )
+
+
+class CommandTextTest(unittest.TestCase):
+    def test_isolate_host_has_structured_steps_and_rollback(self):
+        plan = _plan_for_command("isolate_host", "198.51.100.9")
+        commands, rollback, steps = respond._build_commands(plan)
+        self.assertEqual(commands, [])
+        self.assertIn("恢复 198.51.100.9", rollback)
+        self.assertTrue(any("交换机" in step for step in steps))
+        self.assertTrue(any(step.startswith("回滚：") for step in steps))
+
+    def test_kill_process_snapshots_before_kill(self):
+        plan = _plan_for_command("kill_process", "4321")
+        commands, rollback, steps = respond._build_commands(plan)
+        self.assertEqual(
+            commands,
+            [
+                "ps -o pid,ppid,user,lstart,cmd -p 4321",
+                "ps -p 4321 -o cmd=",
+                "kill -TERM 4321",
+            ],
+        )
+        self.assertIn("不可逆", rollback)
+        self.assertTrue(any("PID" in step for step in steps))
+
+
 class TransitionTest(unittest.TestCase):
     def test_happy_path(self):
         status = "pending"

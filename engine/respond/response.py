@@ -244,13 +244,27 @@ def _build_commands(plan: ActionPlan) -> tuple[list[str], str, list[str]]:
         return [f"passwd -l {user}"], f"passwd -u {user}", ["AD 域环境改用域控的账号禁用/启用"]
     if plan.action == "isolate_host":
         host = validate_target("host", plan.target)
-        return [], "", [
-            f"在交换机/防火墙侧对 {host} 做 VLAN 隔离或端口 shutdown",
-            "隔离前确认该主机承载的业务与责任人",
+        # 隔离实施点在交换机或防火墙，厂商命令因设备而异；这里不生成通用命令，
+        # 只把人工步骤结构化，并补上当前缺失的回滚路径。
+        return [], f"恢复 {host} 原 VLAN / 端口状态，确认业务恢复", [
+            f"实施点：接入交换机或防火墙（按院内拓扑确认；不对 {host} 直接下发命令）",
+            "前置：确认该主机承载的业务、责任人、带外管理通道，先通知业务方",
+            f"操作：在交换机/防火墙侧对 {host} 做 VLAN 隔离或端口 shutdown",
+            "验证：其它网段到该主机的连接应失败；管理通道按院内策略保留",
+            f"回滚：恢复 {host} 原 VLAN/端口状态，验证业务恢复",
         ]
     if plan.action == "kill_process":
         pid = validate_target("process", plan.target)
-        return [f"kill -TERM {pid}"], "", ["进程终止后不可恢复，需业务方确认"]
+        # kill 不可逆：先留进程快照、核对 PID 未复用，再终止。
+        return [
+            f"ps -o pid,ppid,user,lstart,cmd -p {pid}",
+            f"ps -p {pid} -o cmd=",
+            f"kill -TERM {pid}",
+        ], "不可逆，无自动回滚；如误杀由业务方按运维手册重启服务", [
+            "先执行前两行：留进程快照，并核对命令行与告警/业务确认一致",
+            "PID 可能被复用；命令行不符或无法确认归属时停手，转业务方确认",
+            "进程终止后不可恢复；快照用于事后追溯",
+        ]
     return [], "", []
 
 
