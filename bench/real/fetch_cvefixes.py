@@ -179,6 +179,7 @@ def build_cases(
     existing_manifest: Path | None = None,
     no_hints: bool = False,
     max_rows: int | None = None,
+    dataset_version: str = DATASET_VERSION,
 ) -> tuple[list[dict], dict]:
     cols = check_schema(conn)
     existing_commit_path, existing_cve_path = _existing_keys(existing_manifest)
@@ -323,7 +324,7 @@ def build_cases(
                 "labels": {"file": "vulnerable", "review": "pending"},
                 "provenance": {
                     "source": "cvefixes",
-                    "version": DATASET_VERSION,
+                    "version": dataset_version,
                     "doi": DATASET_DOI,
                 },
             }
@@ -348,6 +349,10 @@ def main(argv=None) -> int:
         help="按 (repo, commit, path) 与现有 OSV 清单去重；文件不存在则忽略",
     )
     parser.add_argument("--no-hints", action="store_true", help="不按 CWE 关键词过滤")
+    parser.add_argument(
+        "--dataset-version", default=DATASET_VERSION,
+        help="写进清单的数据版本（本地库实际版本，如 v1.0.7）",
+    )
     args = parser.parse_args(argv)
 
     if not args.db.exists():
@@ -370,6 +375,7 @@ def main(argv=None) -> int:
             existing_manifest=args.existing_manifest,
             no_hints=args.no_hints,
             max_rows=args.max_rows,
+            dataset_version=args.dataset_version,
         )
     except CvefixesError as exc:
         print(str(exc), file=sys.stderr)
@@ -381,7 +387,7 @@ def main(argv=None) -> int:
         "version": 1,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "source": {
-            "dataset": f"CVEfixes {DATASET_VERSION}",
+            "dataset": f"CVEfixes {args.dataset_version}",
             "doi": DATASET_DOI,
             "data_license": "CC BY 4.0",
             "code_license": "MIT",

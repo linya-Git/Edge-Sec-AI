@@ -135,6 +135,8 @@ gunzip -c CVEfixes.sql.gz | sqlite3 bench/real/.cache/cvefixes/CVEfixes.db
 
 # 按 Python + 五类 CWE + modified 过滤，生成与 OSV 清单同构的案例
 python3 -m bench.real.fetch_cvefixes --db bench/real/.cache/cvefixes/CVEfixes.db --per-type 15
+# 本地库不是 v1.0.8 时，把实际版本写进清单
+python3 -m bench.real.fetch_cvefixes --db <db> --dataset-version v1.0.7
 
 # 复用现有扫描管线
 python3 -m bench.real.scan_cases --manifest bench/real/cvefixes-manifest.json \
