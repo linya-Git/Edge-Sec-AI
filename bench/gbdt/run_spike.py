@@ -2,7 +2,7 @@
 """GBDT spike runner：训练 + 评估 + 抗注入对比。
 
 用法：
-    python3 bench/spike/gbdt/run_spike.py
+    python3 bench/gbdt/run_spike.py
 
 产出：
 - 训练/评估准确率、推理延迟 P50/P95
@@ -22,7 +22,7 @@ if str(ROOT) not in sys.path:
 
 from engine.ingest.ingest import Alert  # noqa: E402
 from engine.adjudicate.gbdt_sklearn import GBDTAdjudicator, extract_features  # noqa: E402
-from bench.spike.gbdt.synth_alerts import generate  # noqa: E402
+from bench.gbdt.synth_alerts import generate  # noqa: E402
 
 
 def to_alert(s):

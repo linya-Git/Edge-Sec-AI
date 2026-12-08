@@ -1,7 +1,7 @@
 """L2：GBDT 纯 numpy 推理的延迟基准（本机 x86，约束模拟不等于板端）。
 
 用法：
-    python3 -m bench.spike.gbdt.latency_bench --model /tmp/gbdt_demo.npz --n 2000
+    python3 -m bench.gbdt.latency_bench --model /tmp/gbdt_demo.npz --n 2000
 
 输出 JSON：N、P50/P95/P99 单条延迟（ms）、吞吐（条/秒）。
 注意：这是开发机 x86 的数字，不是 RK3588 板端；只用于判断数量级与回退。

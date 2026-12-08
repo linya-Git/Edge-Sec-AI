@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import unittest
 
-from bench.spike.gbdt.calibration import (
+from bench.gbdt.calibration import (
     brier_score,
     expected_calibration_error,
     reliability_bins,

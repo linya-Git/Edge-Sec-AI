@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from bench.spike.gbdt.train_cli import run
+from bench.gbdt.train_cli import run
 from engine.adjudicate.gbdt_runtime import PortableGBDT
 from engine.ingest.ingest import Alert
 

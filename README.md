@@ -147,7 +147,7 @@ EDGE_PROFILE=edge python3 -m engine.main /var/log/app.log --follow
 ```text
 engine/     常驻服务：采集 → 检测 → 研判 → 处置（干跑）；casework/ 是确定性案件工作流；contracts/ 是统一契约层
 codescan/   代码漏洞线与 semgrep 规则库
-bench/      评测台：合成题、真实 CVE 集（real/）、CIC-IDS2018 基准、微调管道（finetune/）、本机 spike（spike/）
+bench/      评测台：合成题与探针、真实 CVE 集（real/）、GBDT（gbdt/）、微调管道（finetune/）、阶段 B 回放（agent_lite/）、RKLLM 转换 spike（spike/）
 examples/   可扫示例：漏洞版与修复版成对
 scripts/    离线包（bundle.py）与旧路径兼容层；扫描/研判走 engine.main scan|triage
 tests/      单测（默认 discover 全跑，数量以实际输出为准）

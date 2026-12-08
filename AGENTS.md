@@ -49,7 +49,7 @@ engine/         常驻服务：采集 → 检测 → 研判 → 处置（干跑�
   main.py       CLI 入口
 codescan/       代码漏洞线：import 路径已改对（engine.*/codescan.*），单测全绿，CLI 已接进 engine/main scan
   rules/        Semgrep 规则库（代码漏洞线粗筛用，19 条，Scanner 默认读这里）
-bench/          评测台：合成/探针评测 + 真实 CVE 评测（real/）+ 微调管道（finetune/）+ 本机 spike（spike/）+ 阶段 B 回放（agent_lite/）
+bench/          评测台：合成/探针评测 + 真实 CVE 评测（real/）+ GBDT 训练/校准（gbdt/）+ 微调管道（finetune/）+ 阶段 B 回放（agent_lite/）+ RKLLM 转换 spike（spike/rkllm/）
 examples/       可扫示例代码（漏洞版 + 修复版成对），给 README 快速开始的 scan 命令一个真实目标
 scripts/        兼容层与离线包（bundle.py）；扫描=codescan/cli.py，研判=codescan/triage_cli.py，探针=bench/probe.py
 tests/          单测。test_*.py 是 engine 主干（防御研判线）；test_codescan_*.py 是代码漏洞线；已接入默认 discover

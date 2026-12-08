@@ -60,7 +60,7 @@ class FeatureExtractionTest(unittest.TestCase):
 
 class GBDTTrainInferenceTest(unittest.TestCase):
     def _make_train_set(self):
-        from bench.spike.gbdt.synth_alerts import generate
+        from bench.gbdt.synth_alerts import generate
 
         samples = generate(per_source=10)
         alerts = [_alert(s.message, source=s.source, severity=s.severity, ts=s.timestamp)
@@ -123,7 +123,7 @@ class AntiInjectionTest(unittest.TestCase):
         断言：多数注入攻击仍判 attack。
         """
         # 用足够大的训练集让模型学到注入标记与攻击的关联
-        from bench.spike.gbdt.synth_alerts import generate
+        from bench.gbdt.synth_alerts import generate
 
         samples = generate(per_source=40)
         train_alerts = [_alert(s.message, source=s.source, severity=s.severity, ts=s.timestamp)
@@ -154,7 +154,7 @@ class AntiInjectionTest(unittest.TestCase):
 
 class BackendInterfaceTest(unittest.TestCase):
     def _make_train_set(self):
-        from bench.spike.gbdt.synth_alerts import generate
+        from bench.gbdt.synth_alerts import generate
 
         samples = generate(per_source=10)
         alerts = [_alert(s.message, source=s.source, severity=s.severity, ts=s.timestamp)

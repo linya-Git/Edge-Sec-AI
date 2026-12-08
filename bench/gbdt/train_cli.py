@@ -5,8 +5,8 @@
 - `<out>.npz`：纯 numpy 可移植模型（边缘推理用，engine/adjudicate/gbdt_runtime）。
 
 用法：
-    python3 -m bench.spike.gbdt.train_cli --demo --out /tmp/gbdt_demo
-    python3 -m bench.spike.gbdt.train_cli --input labeled.jsonl --out /tmp/gbdt
+    python3 -m bench.gbdt.train_cli --demo --out /tmp/gbdt_demo
+    python3 -m bench.gbdt.train_cli --input labeled.jsonl --out /tmp/gbdt
 
 JSONL 每行至少含：source, severity, message, label(0/1)；可选 timestamp, raw。
 

@@ -16,7 +16,7 @@ import numpy as np
 
 from engine.ingest.ingest import Alert
 from engine.adjudicate.gbdt_sklearn import GBDTAdjudicator, extract_features
-from bench.spike.gbdt.portable import PortableGBDT, export_gbdt
+from engine.adjudicate.gbdt_runtime import PortableGBDT, export_gbdt
 
 
 def _alert(msg, source="web", severity="medium", ts="2026-12-05T12:00:00"):
@@ -97,7 +97,7 @@ class PortableNoSklearnTest(unittest.TestCase):
 
             code = (
                 "import sys\n"
-                "from bench.spike.gbdt.portable import PortableGBDT\n"
+                "from engine.adjudicate.gbdt_runtime import PortableGBDT\n"
                 "from engine.ingest.ingest import Alert\n"
                 f"m = PortableGBDT({str(npz)!r})\n"
                 "a = Alert(0,'web','medium','2026-12-05T12:00:00','GET /api/health 200 OK','GET /api/health 200 OK')\n"
