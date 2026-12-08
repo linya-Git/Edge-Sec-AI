@@ -67,7 +67,7 @@ class GymEvalTest(unittest.TestCase):
 
     def test_temporal_split_is_ordered(self):
         rows = load_slice(self.db, ["2026-01-01T02"])
-        train, test = temporal_split(rows, 0.66)
+        train, test = temporal_split(rows, 0.7)
         self.assertEqual([r["id"] for r in train], [2, 3])
         self.assertEqual([r["id"] for r in test], [5])
         with self.assertRaises(ValueError):
