@@ -162,6 +162,7 @@ docs/       技术报告、蓝图、里程碑、复盘、数据源调研
   自己生成的写法，不能当真实效果。
 - **真实 CVE 集**（[bench/real/README.md](bench/real/README.md)）：OSV 公告 + 修复提交的
   弱标签集。当前 1.5B 判定不伤召回，但在这批真实代码上不降噪，准确率仍取决于规则。
+- **阶段零指标**（`python3 -m bench.metrics bench/real/ids_report.json`）：从评测报告取Recall / FPR / P95；抑制率与升级比例需逐条分数（报告只有聚合值）。
 - **CIC-IDS2018 研判层基准**（[bench/real/ids-manifest.json](bench/real/ids-manifest.json)）：
   同一测试集、同 FPR 口径下 GBDT 明显强于零样本 0.5B LLM（LLM AUC 0.616）；覆盖限制与切分
   口径写在清单里，全部 E3-。

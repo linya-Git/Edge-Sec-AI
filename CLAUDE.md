@@ -49,6 +49,7 @@ python3 -m unittest discover -s tests -v        # 全量单测，改动后必跑
 python3 -m engine.main examples/sample-alerts.jsonl --backend cpu
 python3 -m engine.main /var/log/app.log --follow
 python3 -m engine.main scan examples/vulnerable --no-llm
+python3 -m bench.metrics bench/real/ids_report.json        # 阶段零指标（只读报告）
 ```
 
 测试数、延迟、分数以命令实际输出为准，不在文档里多手维护。
