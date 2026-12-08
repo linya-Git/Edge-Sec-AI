@@ -2,8 +2,10 @@
 
 完成 V1.1 缺的那组真实数字：
 1. 规则层：在同一时间片上的召回（按来源）与误报率；
-2. GBDT：文本特征、留一小时交叉验证下的 Recall/FPR；校准前/后 ECE 与 T；
-3. 分数带：低段抑制、高段自动、中段升级的占比与高段精确率。
+2. GBDT：text / eBPF 结构化 / hybrid 三种特征、留一小时交叉验证下的
+   Recall/FPR；校准前/后 ECE 与 T；
+3. 分数带：低段抑制、高段自动、中段升级的占比与高段精确率；
+4. 特征抽取见 `bench/real/gym_features.py`（剥内嵌时间戳、不用 pid/小时）。
 
 口径与免责：
 - 数据为 Security-Gym v4 `exp_7d_brute_v4`（Apache-2.0），标签由编排器按
@@ -206,66 +208,112 @@ def rule_metrics(rows: list[dict]) -> dict:
     }
 
 
-def gbdt_metrics(train: list[dict], val: list[dict], test: list[dict], *, threshold: float = 0.5) -> dict:
-    """文本特征 GBDT：三段切分；温度在验证集上拟合，测试集只用来报告。"""
+def gbdt_metrics(train: list[dict], val: list[dict], test: list[dict], *,
+                 threshold: float = 0.5, feature_mode: str = "hybrid") -> dict:
+    """GBDT：留一小时交叉验证；温度在验证折上拟合，测试集只用来报告。
+
+    特征由 `bench.real.gym_features` 生成（已剥内嵌时间戳、不用绝对 pid）。
+    训练用 HistGradientBoosting（同参数、同数据可比），特征模式 text/ebpf/hybrid。
+    """
     import numpy as np
+    from sklearn.ensemble import HistGradientBoostingClassifier
     from engine.adjudicate.calibrate import (
         apply_temperature, expected_calibration_error, fit_temperature,
     )
-    from engine.adjudicate.gbdt_sklearn import GBDTAdjudicator
     from bench.metrics import band_summary
+    from bench.real.gym_features import feature_names, vector
 
-    def alerts(rows):
-        return [to_alert(r, i) for i, r in enumerate(rows)]
+    def X(rows):
+        return np.array([vector(r, feature_mode) for r in rows], dtype=float)
 
-    train_alerts, val_alerts, test_alerts = alerts(train), alerts(val), alerts(test)
-    train_labels = np.array([r["label"] for r in train], dtype=float)
-    val_labels = np.array([r["label"] for r in val], dtype=float)
-    test_labels = np.array([r["label"] for r in test], dtype=float)
+    y_train = np.array([r["label"] for r in train], dtype=int)
+    y_val = np.array([r["label"] for r in val], dtype=float)
+    y_test = np.array([r["label"] for r in test], dtype=float)
 
-    model = GBDTAdjudicator(threshold=threshold)
+    model = HistGradientBoostingClassifier(
+        max_iter=200, max_leaf_nodes=31, learning_rate=0.1, random_state=42
+    )
     t0 = time.perf_counter()
-    model.fit(train_alerts, train_labels.tolist())
+    model.fit(X(train), y_train)
     fit_s = time.perf_counter() - t0
 
-    def score(rows_alerts):
-        return np.clip(np.array([model.predict_proba(a) for a in rows_alerts], dtype=float), 1e-6, 1 - 1e-6)
+    def score(rows):
+        p = model.predict_proba(X(rows))[:, 1]
+        return np.clip(np.array(p, dtype=float), 1e-6, 1 - 1e-6)
 
-    val_scores, test_scores = score(val_alerts), score(test_alerts)
-    temperature = fit_temperature(val_scores, val_labels)  # 验证集拟合，避免样本内
-    temperature_in_sample = fit_temperature(score(train_alerts), train_labels)
+    val_scores, test_scores = score(val), score(test)
+    temperature = fit_temperature(val_scores, y_val)              # 验证折拟合
+    temperature_in_sample = fit_temperature(score(train), y_train)  # 仅对照
 
     predicted = test_scores >= threshold
-    mal, benign = test_labels == 1, test_labels == 0
-    cal_val_t = apply_temperature(test_scores, temperature)
-    bands = band_summary(list(cal_val_t), list(test_labels), low=0.35, high=0.85)
-    low = bands["bands"]["low"]
+    mal, ben = y_test == 1, y_test == 0
+    cal = apply_temperature(test_scores, temperature)
+    bands = band_summary(list(cal), list(y_test), low=0.35, high=0.85)
 
     return {
+        "feature_mode": feature_mode,
+        "n_features": len(feature_names(feature_mode)),
         "fit_s": fit_s,
         "threshold": threshold,
         "recall_at_threshold": float(predicted[mal].mean()) if mal.any() else None,
-        "fpr_at_threshold": float(predicted[benign].mean()) if benign.any() else None,
-        "ece_before": expected_calibration_error(test_scores, test_labels),
+        "fpr_at_threshold": float(predicted[ben].mean()) if ben.any() else None,
+        "ece_before": expected_calibration_error(test_scores, y_test),
         "temperature_val": temperature,
-        "ece_after_val_t": expected_calibration_error(cal_val_t, test_labels),
+        "ece_after_val_t": expected_calibration_error(cal, y_test),
         "temperature_in_sample": temperature_in_sample,
         "ece_after_in_sample_t": expected_calibration_error(
-            apply_temperature(test_scores, temperature_in_sample), test_labels
-        ),
+            apply_temperature(test_scores, temperature_in_sample), y_test),
         "bands": bands,
-        "malicious_in_low_band": int(((cal_val_t < low) & mal).sum()),
+        "malicious_in_low_band": int(((cal < 0.35) & mal).sum()),
         "test_hits": list(predicted),
         "test_scores": list(test_scores),
     }
+
+
+def _mode_summary(model_reports: list[dict], fold_reports: list[dict]) -> dict:
+    n_test = sum(f["test_n"] for f in fold_reports)
+    mal_test = sum(f["test_malicious"] for f in fold_reports)
+    tp = sum(round(m["recall_at_threshold"] * f["test_malicious"])
+             for m, f in zip(model_reports, fold_reports))
+    fp = sum(round(m["fpr_at_threshold"] * (f["test_n"] - f["test_malicious"]))
+             for m, f in zip(model_reports, fold_reports))
+    return {
+        "recall": tp / mal_test if mal_test else None,
+        "fpr": fp / (n_test - mal_test) if n_test > mal_test else None,
+        "recall_per_fold_min": min(m["recall_at_threshold"] for m in model_reports),
+        "recall_per_fold_max": max(m["recall_at_threshold"] for m in model_reports),
+        "fpr_per_fold_max": max(m["fpr_at_threshold"] for m in model_reports),
+        "ece_before_mean": sum(m["ece_before"] for m in model_reports) / len(model_reports),
+        "ece_after_val_t_mean": sum(m["ece_after_val_t"] for m in model_reports) / len(model_reports),
+        "ece_in_sample_t_mean": sum(m["ece_after_in_sample_t"] for m in model_reports) / len(model_reports),
+        "temperature_val_range": [min(m["temperature_val"] for m in model_reports),
+                                  max(m["temperature_val"] for m in model_reports)],
+        "n_features": model_reports[0]["n_features"],
+        "fit_s_mean": sum(m["fit_s"] for m in model_reports) / len(model_reports),
+    }
+
+
+def _windows_summary(layer_reports: list[dict]) -> dict:
+    out = {
+        "windows": sum(w["windows"] for w in layer_reports),
+        "malicious_windows": sum(w["malicious_windows"] for w in layer_reports),
+        "benign_windows": sum(w["benign_windows"] for w in layer_reports),
+        "hit_malicious_windows": sum(round((w["recall"] or 0.0) * w["malicious_windows"])
+                                     for w in layer_reports),
+        "alerted_benign_windows": sum(w["alerted_benign_windows"] for w in layer_reports),
+    }
+    out["recall"] = (out["hit_malicious_windows"] / out["malicious_windows"]
+                     if out["malicious_windows"] else None)
+    out["false_positive_rate"] = (out["alerted_benign_windows"] / out["benign_windows"]
+                                  if out["benign_windows"] else None)
+    return out
 
 
 def render_markdown(report: dict) -> str:
     def pct(v):
         return "—" if v is None else f"{v * 100:.2f}%"
 
-    r, s = report["rule"], report["summary"]
-    w = s["windows"]
+    r, s, modes = report["rule"], report["summary"], report["modes"]
     lines = [
         "# Security-Gym 7 天流：规则层与 GBDT 真实评估",
         "",
@@ -273,8 +321,13 @@ def render_markdown(report: dict) -> str:
         "> **非人工逐条复核**，结论按 E3- 表述，不外推到其他数据或生产环境。",
         "",
         f"- 时间片（含攻击的小时）：{', '.join(report['hours'])}",
-        f"- 样本：{report['slice']['n']} 条，恶意 {report['slice']['malicious']}（{pct(report['slice']['malicious_rate'])}）",
+        f"- 样本：{report['slice']['n']} 条，恶意 {report['slice']['malicious']}"
+        f"（{pct(report['slice']['malicious_rate'])}）",
         f"- 切分：留一小时交叉验证 {s['folds']} 折；每折测试一个整小时，验证用下一个小时，其余训练",
+        f"- 模型：HistGradientBoosting（max_iter 200、31 叶），特征模式 {', '.join(modes)}",
+        "",
+        "> 泄漏处理：`raw_line` 内嵌的时间戳（恶意集中 `2026-03-01T22:4x`、背景 `2026-03-21`）",
+        "> 与事件时间标签无关，特征抽取先剥掉；不用内嵌时间、绝对 pid、绝对小时。",
         "",
         "## 规则层（确定性检测，全时间片）",
         "",
@@ -285,64 +338,75 @@ def render_markdown(report: dict) -> str:
         "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for src, ss in r["by_source"].items():
-        lines.append(f"| {src} | {ss['n']} | {ss['malicious']} | {ss['hit_tp']} | {ss['hit_fp']} | {pct(ss['recall'])} | {pct(ss['fpr'])} |")
+        lines.append(f"| {src} | {ss['n']} | {ss['malicious']} | {ss['hit_tp']} | {ss['hit_fp']} | "
+                     f"{pct(ss['recall'])} | {pct(ss['fpr'])} |")
     lines += [
         "",
         "> 规则层面向日志文本；7 天流的恶意 92% 是 eBPF 文件事件，规则对它们天然无效。",
         "",
-        "## GBDT 逐折结果（留一小时交叉验证，温度在验证折上拟合）",
+        "## 特征模式对比（汇总，测试折并集）",
         "",
-        "| 测试小时 | 样本 | 恶意 | Recall@0.5 | FPR@0.5 | ECE 前 | T_val | ECE（验证 T） | ECE（样本内 T） |",
+        "| 模式 | 特征数 | Recall@0.5 | FPR@0.5 | 逐折 Recall 区间 | 逐折 FPR 最大 | ECE 前 | ECE（验证 T） | T 区间 |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
-    for f in report["folds"]:
-        g = f["gbdt"]
+    for mode in modes:
+        m = s["modes"][mode]
         lines.append(
-            f"| {f['test_hour']} | {f['test_n']} | {f['test_malicious']} | "
-            f"{pct(g['recall_at_threshold'])} | {pct(g['fpr_at_threshold'])} | "
-            f"{g['ece_before']:.4f} | {g['temperature_val']:.3f} | {g['ece_after_val_t']:.4f} | "
-            f"{g['ece_after_in_sample_t']:.4f} |"
+            f"| {mode} | {m['n_features']} | {pct(m['recall'])} | {pct(m['fpr'])} | "
+            f"{pct(m['recall_per_fold_min'])}–{pct(m['recall_per_fold_max'])} | "
+            f"{pct(m['fpr_per_fold_max'])} | {m['ece_before_mean']:.4f} | "
+            f"{m['ece_after_val_t_mean']:.4f} | {m['temperature_val_range'][0]:.2f}–{m['temperature_val_range'][1]:.2f} |"
         )
     lines += [
         "",
-        f"- 汇总 Recall {pct(s['recall'])} / FPR {pct(s['fpr'])}"
-        f"（逐折 Recall 区间 {pct(s['recall_per_fold_min'])}–{pct(s['recall_per_fold_max'])}，"
-        f"FPR 最大 {pct(s['fpr_per_fold_max'])}）",
-        f"- ECE 均值 {s['ece_before_mean']:.4f} → {s['ece_after_val_t_mean']:.4f}"
-        f"（T_val 区间 {s['temperature_val_range'][0]:.2f}–{s['temperature_val_range'][1]:.2f}）",
-        f"- 对照：样本内温度校准的 ECE 均值 {sum(f['gbdt']['ece_after_in_sample_t'] for f in report['folds']) / len(report['folds']):.4f}"
-        "（V1.1 口径，只作对比，不可用于线上）",
+        "> 跨小时温度校准不迁移；样本内 T 的 ECE 只作对照，不用于线上。",
         "",
-        "> 结论：同一批数据上样本内温度缩放能降 ECE，但跨小时留出后不降反升；",
-        "> 各攻击小时是独立 campaign，分布漂移使单一温度不迁移。可行方向（未验证）：",
-        "> 用最近一个已标注时段拟合温度，或按来源分桶校准；不要用样本内 T 上线。",
+        "## 逐折结果",
         "",
+    ]
+    for mode in modes:
+        lines += [
+            f"### {mode}",
+            "",
+            "| 测试小时 | 样本 | 恶意 | Recall@0.5 | FPR@0.5 | ECE 前 | T_val | ECE（验证 T） | ECE（样本内 T） |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        ]
+        for f in report["folds"]:
+            g = f["models"][mode]["metrics"]
+            lines.append(
+                f"| {f['test_hour']} | {f['test_n']} | {f['test_malicious']} | "
+                f"{pct(g['recall_at_threshold'])} | {pct(g['fpr_at_threshold'])} | "
+                f"{g['ece_before']:.4f} | {g['temperature_val']:.3f} | {g['ece_after_val_t']:.4f} | "
+                f"{g['ece_after_in_sample_t']:.4f} |"
+            )
+        lines.append("")
+    lines += [
         "## 窗口级评估（各折测试小时汇总，5 分钟窗口）",
         "",
         "> 事件级标签由编排器的时间窗生成，“这一条是不是攻击”本身不可判定；",
-        "> 对运维有意义的是“这 5 分钟要不要看”，因此再给窗口级召回与误报。",
+        "> 对运维有意义的是“这 5 分钟要不要看”。因为单窗数千条事件，“任一条命中”几乎必亮，",
+        "> 这里只给聚合门槛档与高置信段。",
         "",
-        "| 层（窗口判定） | 窗口 | 恶意窗口 | 命中 | 窗口召回 | 良性窗口 | 误报 | 窗口 FPR |",
+        "| 判定 | 窗口 | 恶意窗口 | 命中 | 窗口召回 | 良性窗口 | 误报 | 窗口 FPR |",
         "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
-    rows = [
-        ("rule1", "规则（≥1 条）"),
-        ("rule3", "规则（≥3 条）"),
-        ("gbdt3", "GBDT@0.5（≥3 条）"),
-        ("gbdt_high", "GBDT 高段（校准后 ≥0.85）"),
-    ]
-    for k, label in rows:
-        x = w[k]
-        lines.append(
-            f"| {label} | {x['windows']} | {x['malicious_windows']} | {x['hit_malicious_windows']} | "
-            f"{pct(x['recall'])} | {x['benign_windows']} | {x['alerted_benign_windows']} | {pct(x['false_positive_rate'])} |"
-        )
+    win = s["windows"]
+    for label, key in (("规则（≥1 条）", "rule1"), ("规则（≥3 条）", "rule3")):
+        x = win[key]
+        lines.append(f"| {label} | {x['windows']} | {x['malicious_windows']} | "
+                     f"{x['hit_malicious_windows']} | {pct(x['recall'])} | {x['benign_windows']} | "
+                     f"{x['alerted_benign_windows']} | {pct(x['false_positive_rate'])} |")
+    for mode in modes:
+        for label, key in ((f"{mode}@0.5（≥3 条）", "gbdt3"),
+                           (f"{mode} 高段（校准后 ≥0.85）", "gbdt_high")):
+            x = win[mode][key]
+            lines.append(f"| {label} | {x['windows']} | {x['malicious_windows']} | "
+                         f"{x['hit_malicious_windows']} | {pct(x['recall'])} | {x['benign_windows']} | "
+                         f"{x['alerted_benign_windows']} | {pct(x['false_positive_rate'])} |")
     lines += [
         "",
-        "> 单窗约数千条事件，“任一条命中”几乎必亮（窗口误报 91.7%），因此给聚合门槛；",
-        "> GBDT 高段用验证折温度校准后的概率与自动段阈值 0.85。",
-        "> 注意：这里的良性窗口只表示该 5 分钟没有事件被标注为恶意，仍紧邻 campaign，",
-        "> 是弱负样本；要压到可用的窗口误报，需要窗口级特征（比例、去重、序列），本版未做。",
+        "> 良性窗口只表示该 5 分钟没有事件被标注为恶意，仍紧邻 campaign，是弱负样本；",
+        "> 要压到可用的窗口误报，需要窗口级特征（比例、去重、序列），本版未做。",
         "> severity 统一为 medium，避免标注器赋值的 severity 泄漏标签。",
         "",
     ]
@@ -355,27 +419,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out-md", help="Markdown 报告输出")
     parser.add_argument("--out-json", help="JSON 报告输出")
     parser.add_argument("--hours", nargs="*", help="只跑指定小时（冒烟用），默认全部含攻击的小时")
+    parser.add_argument("--modes", nargs="*", default=["text", "ebpf", "hybrid"],
+                        help="特征模式（默认 text ebpf hybrid）")
     args = parser.parse_args(argv)
 
+    modes = list(args.modes)
     hours = args.hours or attack_hours(args.db)
     rows = load_slice(args.db, hours)
     mal = sum(r["label"] for r in rows)
-    rule = rule_metrics(rows)          # 全量，供来源表
+    rule = rule_metrics(rows)
     rule_hits = rule["hits"]
 
-    folds = hour_folds(rows)
     from engine.adjudicate.calibrate import apply_temperature
 
-    def calibrated_high(gm):
-        cal = apply_temperature(gm["test_scores"], gm["temperature_val"])
-        return [c >= 0.85 for c in cal]
-
+    folds = hour_folds(rows)
     fold_reports = []
     for fold in folds:
         test_ids = {id(r) for r in fold["test"]}
         rule_test_hits = [h for r, h in zip(rows, rule_hits) if id(r) in test_ids]
-        gm = gbdt_metrics(fold["train"], fold["val"], fold["test"])
-        fold_reports.append({
+        entry = {
             "test_hour": fold["test_hour"],
             "val_hour": fold["val_hour"],
             "test_n": len(fold["test"]),
@@ -383,48 +445,42 @@ def main(argv: list[str] | None = None) -> int:
             "windows": {
                 "rule1": window_metrics(fold["test"], rule_test_hits),
                 "rule3": window_metrics(fold["test"], rule_test_hits, min_hits=3),
-                "gbdt3": window_metrics(fold["test"], gm["test_hits"], min_hits=3),
-                "gbdt_high": window_metrics(fold["test"], calibrated_high(gm)),
             },
-            "gbdt": {k: v for k, v in gm.items() if k not in ("test_hits", "test_scores")},
-        })
+            "models": {},
+        }
+        for mode in modes:
+            gm = gbdt_metrics(fold["train"], fold["val"], fold["test"], feature_mode=mode)
+            cal = apply_temperature(gm["test_scores"], gm["temperature_val"])
+            entry["models"][mode] = {
+                "metrics": {k: v for k, v in gm.items() if k not in ("test_hits", "test_scores")},
+                "windows": {
+                    "gbdt3": window_metrics(fold["test"], gm["test_hits"], min_hits=3),
+                    "gbdt_high": window_metrics(fold["test"], [c >= 0.85 for c in cal]),
+                },
+            }
+        fold_reports.append(entry)
 
-    gb = [f["gbdt"] for f in fold_reports]
-    n_test = sum(f["test_n"] for f in fold_reports)
-    mal_test = sum(f["test_malicious"] for f in fold_reports)
-    # 每折训练即测试一次自身小时，汇总即全量样本的回召/FPR（按样本加权）
-    tp = sum(round(g["recall_at_threshold"] * f["test_malicious"]) for g, f in zip(gb, fold_reports))
-    fp = sum(round(g["fpr_at_threshold"] * (f["test_n"] - f["test_malicious"])) for g, f in zip(gb, fold_reports))
     summary = {
         "folds": len(fold_reports),
-        "test_n": n_test,
-        "test_malicious": mal_test,
-        "recall": tp / mal_test if mal_test else None,
-        "fpr": fp / (n_test - mal_test) if n_test > mal_test else None,
-        "recall_per_fold_min": min(g["recall_at_threshold"] for g in gb),
-        "recall_per_fold_max": max(g["recall_at_threshold"] for g in gb),
-        "fpr_per_fold_max": max(g["fpr_at_threshold"] for g in gb),
-        "ece_before_mean": sum(g["ece_before"] for g in gb) / len(gb),
-        "ece_after_val_t_mean": sum(g["ece_after_val_t"] for g in gb) / len(gb),
-        "temperature_val_range": [min(g["temperature_val"] for g in gb),
-                                  max(g["temperature_val"] for g in gb)],
+        "modes": {
+            mode: _mode_summary([f["models"][mode]["metrics"] for f in fold_reports], fold_reports)
+            for mode in modes
+        },
         "windows": {
-            layer: {
-                "windows": sum(f["windows"][layer]["windows"] for f in fold_reports),
-                "malicious_windows": sum(f["windows"][layer]["malicious_windows"] for f in fold_reports),
-                "benign_windows": sum(f["windows"][layer]["benign_windows"] for f in fold_reports),
-                "hit_malicious_windows": sum(
-                    round((f["windows"][layer]["recall"] or 0.0) * f["windows"][layer]["malicious_windows"])
-                    for f in fold_reports),
-                "alerted_benign_windows": sum(f["windows"][layer]["alerted_benign_windows"] for f in fold_reports),
-            }
-            for layer in ("rule1", "rule3", "gbdt3", "gbdt_high")
+            **{k: _windows_summary([f["windows"][k] for f in fold_reports])
+               for k in ("rule1", "rule3")},
+            **{
+                f"{mode}_{k}": _windows_summary([f["models"][mode]["windows"][k] for f in fold_reports])
+                for mode in modes for k in ("gbdt3", "gbdt_high")
+            },
         },
     }
-    for layer, w in summary["windows"].items():
-        w["recall"] = w["hit_malicious_windows"] / w["malicious_windows"] if w["malicious_windows"] else None
-        w["false_positive_rate"] = (w["alerted_benign_windows"] / w["benign_windows"]
-                                    if w["benign_windows"] else None)
+    # 窗口键名重排为 render 期待的形状：{rule1, rule3, mode: {gbdt3, gbdt_high}}
+    flat = summary["windows"]
+    summary["windows"] = {"rule1": flat["rule1"], "rule3": flat["rule3"]}
+    for mode in modes:
+        summary["windows"][mode] = {"gbdt3": flat[f"{mode}_gbdt3"],
+                                    "gbdt_high": flat[f"{mode}_gbdt_high"]}
 
     report = {
         "source": str(args.db),
@@ -432,6 +488,7 @@ def main(argv: list[str] | None = None) -> int:
         "slice": {"n": len(rows), "malicious": mal,
                   "malicious_rate": mal / len(rows) if rows else 0.0},
         "split": {"order": "leave-one-hour-out (grouped)", "folds": len(fold_reports)},
+        "modes": modes,
         "rule": {k: v for k, v in rule.items() if k != "hits"},
         "summary": summary,
         "folds": fold_reports,
@@ -446,17 +503,12 @@ def main(argv: list[str] | None = None) -> int:
     def pct(v):
         return "—" if v is None else f"{v * 100:.2f}%"
 
-    s = summary
-    print(json.dumps({"hours": hours, "slice": report["slice"],
-                      "summary": {k: v for k, v in s.items() if k != "windows"}},
-                     ensure_ascii=False, indent=2))
-    print(
-        f"留一小时交叉验证 {s['folds']} 折：规则召回 {pct(rule['recall'])}；"
-        f"GBDT Recall {pct(s['recall'])} / FPR {pct(s['fpr'])}"
-        f"（折间 Recall {pct(s['recall_per_fold_min'])}–{pct(s['recall_per_fold_max'])}）；"
-        f"ECE {s['ece_before_mean']:.4f} -> {s['ece_after_val_t_mean']:.4f}"
-        f"（T {s['temperature_val_range'][0]:.2f}–{s['temperature_val_range'][1]:.2f}）"
-    )
+    print(f"留一小时交叉验证 {len(fold_reports)} 折；规则召回 {pct(rule['recall'])}")
+    for mode in modes:
+        m = summary["modes"][mode]
+        print(f"{mode:6s} Recall {pct(m['recall'])} / FPR {pct(m['fpr'])}"
+              f"（折间 {pct(m['recall_per_fold_min'])}–{pct(m['recall_per_fold_max'])}；"
+              f"FPR 最大 {pct(m['fpr_per_fold_max'])}；ECE {m['ece_before_mean']:.4f}->{m['ece_after_val_t_mean']:.4f}）")
     return 0
 
 
