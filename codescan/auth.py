@@ -38,7 +38,7 @@ def load_digest(environ: dict | None = None) -> str | None:
         return None
     if len(raw) != _DIGEST_LENGTH or any(ch not in "0123456789abcdef" for ch in raw):
         raise AuthConfigError(
-            f"{TOKEN_ENV} 必须是 SHA-256 的 64 位十六进制值（见 docs/部署.md）"
+            f"{TOKEN_ENV} 必须是 SHA-256 的 64 位十六进制值"
         )
     return raw
 

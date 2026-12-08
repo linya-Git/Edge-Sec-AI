@@ -52,7 +52,7 @@ bench/          评测台：合成/探针评测 + 真实 CVE 评测（real/）+ 
 examples/       可扫示例代码（漏洞版 + 修复版成对），给 README 快速开始的 scan 命令一个真实目标
 scripts/        离线包（bundle.py）、探针、目录扫描、告警研判四个 CLI
 tests/          单测。test_*.py 是 engine 主干（防御研判线）；test_codescan_*.py 是代码漏洞线；已接入默认 discover
-docs/           新蓝图、里程碑、技术调研。legacy/ 是旧项目历史参考，不代表本项目现状
+docs/           技术报告、蓝图、里程碑、复盘、数据源调研
 ```
 
 ## 怎么跑、怎么测

@@ -33,7 +33,7 @@ log = logging.getLogger("secai.bench")
 MAX_ENDPOINT_BYTES = 1_000_000
 # 单题端点总时限：连接 3s + 读 15s 管不住“每 14s 吐一个字节”的连接。
 ENDPOINT_TOTAL_TIMEOUT = 20.0
-# 默认拒绝回环/内网/保留地址；院内自建端点需显式开启（见 docs/部署.md）。
+# 默认拒绝回环/内网/保留地址；院内自建端点需显式开启（BENCH_ALLOW_PRIVATE_ENDPOINTS=1）。
 ALLOW_PRIVATE_ENDPOINTS = os.getenv(
     "BENCH_ALLOW_PRIVATE_ENDPOINTS", ""
 ).strip().lower() in ("1", "true", "yes", "on")
