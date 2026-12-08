@@ -61,7 +61,7 @@ python3 bench/finetune/build_pairs.py \
 # 2. 装训练依赖（开发机；Blackwell 用 cu128）
 python3 -m venv .venv && . .venv/bin/activate
 pip install torch --index-url https://download.pytorch.org/whl/cu128
-pip install -r requirements-train.txt
+先在 requirements.txt 里取消微调依赖注释，再 pip install -r requirements.txt
 
 # 3. 训练（0.5B，8G 显存够）
 python3 bench/finetune/train_lora.py \

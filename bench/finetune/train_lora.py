@@ -88,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
         )
     except ImportError as exc:  # pragma: no cover - 环境问题
         raise SystemExit(
-            f"训练依赖未安装：{exc}\n先装 requirements-train.txt"
+            f"训练依赖未安装：{exc}\n先在 requirements.txt 里取消微调依赖注释并安装"
         ) from exc
 
     rows = load_rows(args.data)

@@ -54,14 +54,14 @@ examples/       可扫示例代码（漏洞版 + 修复版成对），给 README
 scripts/        兼容层与离线包（bundle.py）；扫描=codescan/cli.py，研判=codescan/triage_cli.py，探针=bench/probe.py
 tests/          单测，平铺一层。test_*.py 是 engine 主干；test_codescan_*.py 是代码漏洞线；test_gbdt_* 是 GBDT；默认 discover 全跑
                 （子目录同名会与顶层包撞名，不要给 tests/ 分子目录，见 2026-12-08 复盘）
-docs/           技术报告、蓝图、里程碑、复盘、数据源调研
+docs/           新蓝图（含受控处置/智能体附录）、技术报告、里程碑、复盘、数据源调研、A4
 ```
 
 ## 怎么跑、怎么测
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt -r requirements-codescan.txt
+pip install -r requirements.txt
 
 python3 -m engine.main examples/sample-alerts.jsonl --backend cpu  # 单批研判（cpu=纯规则，不需要 Ollama）
 python3 -m engine.main /var/log/app.log --follow    # 常驻盯日志

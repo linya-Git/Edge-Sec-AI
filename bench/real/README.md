@@ -249,11 +249,11 @@ python3 -m bench.real.scan_cases --manifest bench/real/cvefixes-manifest.json \
 | `cic_llm_eval.py` | 零样本 / LoRA 微调 LLM 腿（Qwen2.5-Coder-0.5B，约束式二分类打分；`--adapter` 合并 adapter，`--short-names` 用 f1..fN 压缩 token） |
 | `cic_llm_finetune.py` | LoRA 微调腿：只从 temporal 训练侧平衡抽样，prompt/答案 token 与 `cic_llm_eval` 完全一致；adapter 放 `.cache`，不入库 |
 | `cic_eval_config.json` | 固定复现字段：切分、seed、模型参数、阈值网格、漂移复查提案 |
-| `ids_report*.md/.json` | 各日基线与 balanced 变体 |
+| `ids_report.md/.json`、`ids_report_balanced.*` | 主日基线与 balanced 变体（历史逐日变体见 archive） |
 | `ids_threshold_report.md` | S1 阈值扫描，none/balanced 逐点相邻并列 |
 | `ids_pooled_report.md` | S2 多日 pooled temporal 初筛（按日分组） |
 | `ids_llm_report.md` | A4 的 LLM 零样本腿结果与同 FPR 对比 |
-| `ids_llm_short_report.md` | 短名（f1..f78）零样本对照腿，给微调腿同格式基线 |
+| `ids_llm_short_report.md` | 短名对照腿（已归档到 `archive/`，复跑命令仍在） |
 | `ids_llm_lora_report.md` | LoRA 微调腿结果：AUC、同 FPR 召回、延迟与边界 |
 
 常用命令（仓库根目录）：

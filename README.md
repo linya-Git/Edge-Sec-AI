@@ -33,7 +33,7 @@
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt -r requirements-codescan.txt
+pip install -r requirements.txt
 ```
 
 单批研判示例告警（cpu = 纯规则后端）：
@@ -182,8 +182,7 @@ docs/       技术报告、蓝图、里程碑、复盘、数据源调研
 
 - [docs/技术报告.md](docs/技术报告.md)：按“结论 → 架构 → 选型 → 评测 → 局限”组织的当前技术报告
 - [docs/新蓝图.md](docs/新蓝图.md)：方向、取舍、A4 判据与当前进展
-- [docs/新蓝图-受控自动处置.md](docs/新蓝图-受控自动处置.md)：从干跑到受控执行的阶段边界与验收（设计稿）
-- [docs/新蓝图-安全智能体.md](docs/新蓝图-安全智能体.md)：智能体方向的硬件/模型可行性、分档路线与阶段门槛；阶段 A/B 已落地（x86 固定集，E2），C（RK3588）未开工
+- [docs/新蓝图.md](docs/新蓝图.md)：方向、取舍、A4 判据与当前进展（附录 A 受控自动处置、附录 B 安全智能体）
 - [docs/A4-证据汇总.md](docs/A4-证据汇总.md)：GBDT vs 零样本 LLM 的全部证据与复现口径
 - [docs/复盘.md](docs/复盘.md)：关键决策与踩坑（含检测层 ReDoS 防护的边界）
 - [docs/里程碑.md](docs/里程碑.md)：已开发的版本与完成判据
