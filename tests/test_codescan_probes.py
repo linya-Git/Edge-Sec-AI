@@ -1,4 +1,4 @@
-"""误报探针集（bench/probes.py）与静态层的一致性单测。
+"""误报探针集（bench/probe_cases.py）与静态层的一致性单测。
 
 探针本身是数据，但数据错了会让“缺口”统计失真，所以要在单测里钉住：
 - 期望静态排除的探针，`explain_safe` 必须给出理由；
@@ -14,7 +14,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from types import SimpleNamespace
 from unittest import mock
 
-from bench.probes import (
+from bench.probe_cases import (
     CONFIRM,
     POLICY,
     PROBES,
@@ -23,7 +23,7 @@ from bench.probes import (
     probes_by_expectation,
 )
 from codescan.suppress import explain_safe
-from scripts import probe as probe_cli
+from bench import probe as probe_cli
 
 # 每类漏洞的“告警行”应出现的 sink 关键字；行号写偏到 def/if 行时这里会失败。
 SINK_KEYWORDS = {

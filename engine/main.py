@@ -1,4 +1,4 @@
-"""CLI 入口：代码漏洞线扫描（`scan`）、确定性案件工作流（`case`）或防御研判线（默认）。
+"""CLI 入口：代码漏洞线扫描（`scan`）、离线告警研判（`triage`）、确定性案件工作流（`case`）或防御研判线（默认）。
 
 防御研判线：采集→检测→研判→处置（干跑），只读分析，不执行任何处置命令。
       用法不变：python -m engine.main alerts.jsonl [--follow]
@@ -7,6 +7,8 @@
 案件工作流：单条告警→case 装配→模板摘要→可选 trace（首个参数为 case，不接模型）。
       用法：python -m engine.main case <告警文件> [--trace out.jsonl]
             python -m engine.main case --replay out.jsonl
+离线告警研判：告警导出→掩码→规则提示→小模型→人工核查报告（首个参数为 triage，只读）。
+      用法：python -m engine.main triage <告警文件> [--out ...] [--no-llm]
 
 退出码：0 成功；1 有疑似攻击/确认告警或回放不一致；2 参数/IO 错误。
 """
@@ -36,6 +38,7 @@ EXIT_USAGE = 2
 # （input 是可选位置参数，subparser 会把防御研判线的文件名当成子命令）。
 SCAN_SUBCOMMAND = "scan"
 CASE_SUBCOMMAND = "case"
+TRIAGE_SUBCOMMAND = "triage"
 
 
 def _is_scan(argv: list[str]) -> bool:
@@ -44,6 +47,12 @@ def _is_scan(argv: list[str]) -> bool:
 
 def _is_case(argv: list[str]) -> bool:
     return bool(argv) and argv[0] == CASE_SUBCOMMAND
+
+
+def _is_triage(argv: list[str]) -> bool:
+    return bool(argv) and argv[0] == TRIAGE_SUBCOMMAND
+
+
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -314,6 +323,8 @@ def run(argv: list[str] | None = None) -> int:
         return _run_scan(argv)
     if _is_case(argv):
         return _run_case(argv)
+    if _is_triage(argv):
+        return _run_triage(argv)
     return _run_alert(argv)
 
 
@@ -322,6 +333,16 @@ def _run_scan(argv: list[str]) -> int:
     args = build_scan_parser().parse_args(argv)
     from codescan.cli import run as scan_run
     return scan_run(args)
+
+
+def _run_triage(argv: list[str]) -> int:
+    """离线告警研判：把 triage 子命令参数转给 codescan.triage_cli。"""
+    from codescan.triage_cli import build_parser as build_triage_parser
+    from codescan.triage_cli import run as triage_run
+
+    # 去掉首参 triage，其余参数语义与独立入口一致；参数唯一来源是 codescan.triage_cli。
+    args = build_triage_parser().parse_args(argv[1:])
+    return triage_run(args)
 
 
 def _run_alert(argv: list[str]) -> int:

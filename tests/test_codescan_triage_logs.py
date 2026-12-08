@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 from codescan.triage import TriageResult
-from scripts.triage_logs import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE, build_parser, run
+from codescan.triage_cli import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE, build_parser, run
 
 
 class FakeTriage:
