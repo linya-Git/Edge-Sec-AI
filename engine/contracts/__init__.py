@@ -1,0 +1,34 @@
+"""V1.0 契约层：统一 Finding / Evidence / Asset / Verdict / Plan 结构。
+
+本片只建结构、只依赖标准库，不改动任何既有管线行为；后续适配层再把
+engine/ 现有输出映射进来。字段与版本号口径见 AGENTS.md「V1.0 目标分层」。
+"""
+from engine.contracts.asset import Asset
+from engine.contracts.evidence import Evidence, make_evidence_id
+from engine.contracts.finding import Finding, make_finding_id
+from engine.contracts.plan import Plan, PlanAction
+from engine.contracts.schema import SCHEMA_VERSION
+from engine.contracts.serde import from_dict, to_dict
+from engine.contracts.verdict import (
+    VERDICTS,
+    VERIFICATION_STATUSES,
+    Verdict,
+    validate_verification_status,
+)
+
+__all__ = [
+    "SCHEMA_VERSION",
+    "Asset",
+    "Evidence",
+    "Finding",
+    "Plan",
+    "PlanAction",
+    "Verdict",
+    "VERDICTS",
+    "VERIFICATION_STATUSES",
+    "make_evidence_id",
+    "make_finding_id",
+    "validate_verification_status",
+    "to_dict",
+    "from_dict",
+]
