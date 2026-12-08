@@ -226,7 +226,7 @@ def _lazy_retrieve(warn):
                 state["fn"] = RagStore(
                     persist_dir=os.getenv("CHROMA_DIR", str(BASE_DIR / "data" / "chroma")),
                     templates_path=os.getenv(
-                        "TEMPLATES_PATH", str(BASE_DIR / "data" / "templates.json")
+                        "TEMPLATES_PATH", str(BASE_DIR / "codescan" / "templates.json")
                     ),
                     model_name=os.getenv("EMBED_MODEL", "BAAI/bge-small-zh-v1.5"),
                 ).retrieve

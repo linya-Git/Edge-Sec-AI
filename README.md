@@ -100,7 +100,7 @@ python3 -m engine.main case --replay /tmp/case-trace.jsonl
 边缘板：
 
 ```bash
-pip install -r requirements-edge.txt
+pip install -r requirements.txt
 EDGE_PROFILE=edge python3 -m engine.main /var/log/app.log --follow
 ```
 

@@ -52,7 +52,8 @@ codescan/       代码漏洞线：import 路径已改对（engine.*/codescan.*�
 bench/          评测台：合成/探针评测 + 真实 CVE 评测（real/）+ GBDT 训练/校准（gbdt/）+ 微调管道（finetune/）+ 阶段 B 回放（agent_lite/）+ RKLLM 转换 spike（spike/rkllm/）
 examples/       可扫示例代码（漏洞版 + 修复版成对），给 README 快速开始的 scan 命令一个真实目标
 scripts/        兼容层与离线包（bundle.py）；扫描=codescan/cli.py，研判=codescan/triage_cli.py，探针=bench/probe.py
-tests/          单测。test_*.py 是 engine 主干（防御研判线）；test_codescan_*.py 是代码漏洞线；已接入默认 discover
+tests/          单测，平铺一层。test_*.py 是 engine 主干；test_codescan_*.py 是代码漏洞线；test_gbdt_* 是 GBDT；默认 discover 全跑
+                （子目录同名会与顶层包撞名，不要给 tests/ 分子目录，见 2026-12-08 复盘）
 docs/           技术报告、蓝图、里程碑、复盘、数据源调研
 ```
 
@@ -71,7 +72,7 @@ python3 -m engine.main scan examples/vulnerable --no-llm  # 代码漏洞线
 python3 -m unittest discover -s tests -v            # 全量单测；数量以实际输出为准
 ```
 
-边缘板额外装 `requirements-edge.txt`，设 `EDGE_PROFILE=edge`。测试数以命令实际输出为准，
+边缘板装同一份 `requirements.txt`（rknn-toolkit2 以瑞芯微官方 wheel 为准），设 `EDGE_PROFILE=edge`。测试数以命令实际输出为准，
 不要在多处文档里手工复制。
 
 ## 硬约束（动手前必读）

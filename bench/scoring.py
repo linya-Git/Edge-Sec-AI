@@ -23,7 +23,7 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_CASES_PATH = BASE_DIR / "bench" / "cases.json"
-TEMPLATES_PATH = BASE_DIR / "data" / "templates.json"
+TEMPLATES_PATH = BASE_DIR / "codescan" / "templates.json"
 
 VULN_BASE = 10
 LINE_BONUS = 2
