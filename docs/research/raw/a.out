@@ -1,0 +1,242 @@
+query_date_utc 2026-12-08T09:17:43.913166+00:00 token True
+rate core 4790 search 30
+## REPOS (repo | stars | last_push | license | src | note)
+cisagov/Malcolm | 2648 | 2026-12-04T23:16:26Z | NOASSERTION | api |  | Malcolm is a powerful, easily deployable network traffic analysis tool suite for
+Security-Onion-Solutions/securityonion | 5047 | 2026-12-08T02:31:45Z | NOASSERTION | api |  | Security Onion is a free and open platform for threat hunting, enterprise securi
+kubearmor/KubeArmor | 2655 | 2026-12-07T21:59:09Z | Apache-2.0 | api |  | Runtime Security Enforcement System. Workload hardening/sandboxing and implement
+Yamato-Security/hayabusa | 3550 | 2026-12-07T08:16:43Z | AGPL-3.0 | api |  | Hayabusa (隼) is a sigma-based threat hunting and fast forensics timeline generat
+WithSecureOpenSource/chainsaw | 3770 | 2026-11-29T13:13:03Z | GPL-3.0 | api |  | Rapidly Search and Hunt through Windows Forensic Artefacts
+elastic/detection-rules | 3032 | 2026-12-08T09:14:38Z | NOASSERTION | api |  | 
+projectdiscovery/naabu | 6434 | 2026-12-07T13:49:35Z | MIT | api |  | A fast port scanner written in go with a focus on reliability and simplicity. De
+projectdiscovery/httpx | 10709 | 2026-12-07T18:32:36Z | MIT | api |  | httpx is a fast and multi-purpose HTTP toolkit that allows running multiple prob
+projectdiscovery/nuclei-templates | 13486 | 2026-12-08T06:19:15Z | MIT | api |  | Community curated list of templates for the nuclei engine to find security vulne
+shadow1ng/fscan | 14875 | 2026-12-04T03:04:08Z | MIT | api |  | 一款内网综合扫描工具，方便一键自动化、全方位漏扫扫描。(An intranet comprehensive scanning tool, enabling on
+chaitin/xray | 11801 | 2024-10-29T16:15:53Z | NOASSERTION | api |  | 一款长亭自研的完善的安全评估工具，支持常见 web 安全问题扫描和自定义 poc | 使用之前务必先阅读文档
+DefectDojo/django-DefectDojo | 5367 | 2026-12-08T05:11:35Z | BSD-3-Clause | api |  | Open-Source Unified Vulnerability Management, DevSecOps & ASPM
+DependencyTrack/dependency-track | 4593 | 2026-12-08T09:12:57Z | Apache-2.0 | api |  | Dependency-Track is an intelligent Component Analysis platform that allows organ
+greenbone/gvmd | 384 | 2026-12-08T09:15:01Z | AGPL-3.0 | api |  | Greenbone Vulnerability Manager - The database backend for the Greenbone Communi
+rapid7/metasploit-framework | 39768 | 2026-12-08T09:18:05Z | NOASSERTION | api |  | Metasploit Framework
+vulhub/vulhub | 21566 | 2026-10-17T20:59:41Z | MIT | api |  | Pre-Built Vulnerable Environments Based on Docker-Compose
+OWASP-Benchmark/BenchmarkJava | 852 | 2026-11-30T18:09:44Z | GPL-2.0 | api |  | OWASP Benchmark is a test suite designed to verify the speed and accuracy of sof
+secureIT-project/CVEfixes | 381 | 2024-07-30T22:47:00Z | NOASSERTION | api |  | CVEfixes: Automated Collection of Vulnerabilities and Their Fixes from Open-Sour
+airockchip/rknn_model_zoo | 2947 | 2026-10-20T08:40:16Z | Apache-2.0 | api |  | 
+mlc-ai/mlc-llm | 23518 | 2026-11-21T11:46:42Z | Apache-2.0 | api |  | Universal LLM Deployment Engine with ML Compilation
+ARM-software/armnn | 1319 | 2026-12-04T16:00:58Z | MIT | api |  | Arm NN ML Software.
+Pelochus/ezrknn-llm | 200 | 2025-08-03T13:29:06Z | NOASSERTION | api |  | Easier usage of LLMs in Rockchip's NPU on SBCs like Orange Pi 5 and Radxa Rock 5
+microsoft/onnxruntime | 47 | 2026-12-08T08:30:49Z | MIT | api |  | ONNX Runtime: cross-platform, high performance ML inferencing and training accel
+zeek/spicy | 306 | 2026-12-07T21:44:47Z | NOASSERTION | api |  | C++ parser generator for dissecting protocols & files.
+westonbrown/Cyber-AutoAgent | 549 | 2025-11-29T19:02:24Z | MIT | api | ARCHIVED | AI agent for autonomous cyber operations
+OTRF/Security-Datasets | 1862 | 2024-03-20T20:19:19Z | MIT | api |  | Re-play Security Events
+ubc-provenance/kairos | 134 | 2023-08-23T23:50:20Z | None | api |  | 
+FDUDSDE/MAGIC | 157 | 2024-10-24T05:48:38Z | MIT | api |  | Codes and data for USENIX Security 24 paper "MAGIC: Detecting Advanced Persisten
+aya-rs/aya | 4956 | 2026-12-08T09:05:50Z | Apache-2.0 | api |  | Aya is an eBPF library for the Rust programming language, built with a focus on 
+iovisor/bcc | 22775 | 2026-12-07T06:10:16Z | Apache-2.0 | api |  | BCC - Tools for BPF-based Linux IO analysis, networking, monitoring, and more
+cilium/ebpf | 8056 | 2026-12-01T14:49:46Z | MIT | api |  | ebpf-go is a pure-Go library to read, modify and load eBPF programs and attach t
+ntop/PF_RING | 2998 | 2026-12-02T13:39:14Z | LGPL-2.1 | api |  | High-speed packet processing framework
+xdp-project/xdp-tools | 917 | 2026-11-28T21:07:33Z | NOASSERTION | api |  | Utilities and example programs for use with XDP
+cisagov/icsnpp-modbus | 24 | 2026-10-17T17:52:51Z | BSD-3-Clause | api |  | Zeek Modbus Extension Scripts - CISA ICSNPP
+DLVulDet/PrimeVul | 286 | 2024-09-07T02:13:07Z | MIT | api |  | Repository for PrimeVul Vulnerability Detection Dataset
+wagner-group/diversevul | 194 | 2024-10-23T01:24:25Z | None | api |  | DiverseVul: A New Vulnerable Source Code Dataset for Deep Learning Based Vulnera
+## search: llm soc alert triage | total 252
+    beenuar/AiSOC | 9745 | 2026-12-08 | AGPL-3.0 | Open-source AI Security Operations Center: alert fusion, LLM-agent triage, MITRE ATT&CK in
+    gensecaihq/Wazuh-MCP-Server | 291 | 2026-12-06 | MIT | Production-grade MCP server for Wazuh SIEM — 55 security tools for alert triage, threat hu
+    aaronphifer/triagewall | 16 | 2026-11-07 | AGPL-3.0 | Local-LLM alert triage for self-hosted SOCs.
+    Ninadjos/SOCGPT-AI-Powered-SOC-Assistant | 12 | 2025-06-11 | MIT | Security analysts are overwhelmed with thousands of alerts daily, leading to alert fatigue
+    chalithah/soc-automation-lab | 10 | 2025-11-25 | MIT | Fully automated, end-to-end SOC pipeline showcasing proficiency in SOAR (n8n), SIEM (Splun
+    romrocha/SOC_triage_AI_agent | 8 | 2026-07-02 | MIT | A personal research project exploring whether an autonomous LLM agent can perform L1 SOC a
+## search: ai soc agent | total 3894
+    beenuar/AiSOC | 9745 | 2026-12-08 | AGPL-3.0 | Open-source AI Security Operations Center: alert fusion, LLM-agent triage, MITRE ATT&CK in
+    ScrapeCreators/social-media-research-skills | 9046 | 2026-08-26 | MIT | AI agent skills for social media research. Outlier posts, comment mining, competitor teard
+    baserow/baserow | 6455 | 2026-12-08 | NOASSERTION | Build databases, automations, apps & agents with AI — no code.  Open source platform avail
+    scadastrangelove/awesome-ai-security-tools | 1799 | 2026-11-24 | NOASSERTION | A curated list of public-source, research, and commercial tools for AI security and AI-ass
+    Sec-Link/Argus-Agentic-SOC-Platform | 1498 | 2026-12-08 | Apache-2.0 | An open source AI-native agentic SOC platform
+    FunnyWolf/agentic-soc-platform | 1254 | 2026-09-29 | None | Agentic SOC Platform: A powerful, flexible, open-source, and agent-centric automated secur
+## search: llm penetration testing agent | total 173
+    GreyDGL/PentestGPT | 16785 | 2026-07-14 | MIT | Automated Penetration Testing Agentic Framework Powered by Large Language Models
+    jiwoochris/artex-global | 6117 | 2026-11-19 | AGPL-3.0 | Global edition of ARTEX — an LLM multi-agent autonomous penetration-testing framework. Eng
+    GH05TCREW/pentestagent | 3364 | 2026-12-07 | MIT | PentestAgent is an AI agent framework for black-box security testing, supporting bug bount
+    xalgorix/xalgorix | 1574 | 2026-12-04 | Apache-2.0 | Open-source AI penetration testing agent that exploit-verifies every finding. Autonomous 2
+    SanMuzZzZz/LuaN1aoAgent | 1514 | 2026-12-04 | AGPL-3.0 | LuaN1aoAgent is a fully autonomous AI-driven penetration testing agent powered by graph-ba
+    ASCIT31/Dark-Moon | 1444 | 2026-12-07 | AGPL-3.0 | Open-source autonomous AI penetration testing. 50 specialist agents across web, API, cloud
+## search: graph neural network intrusion detection | total 86
+    swati1024/torrents | 110 | 2020-02-23 | None | Skip to content   Search… All gists Back to GitHub Sign in Sign up Instantly share code, n
+    zhenlus/GNN-IDS | 35 | 2024-08-12 | MIT | A Graph Neural Network-based Intrusion Detection System
+    musimathicslab/network-intrusion-detection-gnn | 23 | 2023-08-01 | MIT | :computer: Network System Intrusion Detection using Graph Neural Networks
+    andreaventuri01/Structural_attacks_GNN_NIDS | 17 | 2024-07-31 | None | Official repository for the paper "Problem space structural adversarial attacks for Networ
+    LMP851/IDS | 15 | 2023-01-16 | None | A study on Deep Learning and Graph Neural Network for Intrusion Detection and Prevention (
+    ZhangYichi1994/GID | 11 | 2024-01-19 | NOASSERTION | This is the source code of "Intrusion Detection of Industrial Internet-of-Things Based on 
+## search: zeek dicom | total 1
+    blacktaler1/zeekarad-dicom-viewer | 0 | 2026-08-10 | None | In-browser DICOM decoding and window/level rendering from ZeekaRad. Parser, WASM codecs an
+## search: hl7 dicom security | total 3
+    shaan3000/dicomghost | 3 | 2026-03-23 | None | Passive CLI tool for medical device network security assessments. Detects PHI leakage, une
+    danielguillaumont/bifrost | 0 | 2026-12-03 | None | How a hospital's scans get to the cloud safely, and the Norse gods who keep it running. A 
+    csphu/radbridge | 0 | 2026-02-12 | MIT | Healthcare data bridge for securely connecting on-premises radiology DICOM imaging and HL7
+## search: rk3588 security | total 10
+    zzqgyd/RK3588-Lab-Security-System | 6 | 2026-11-09 | None | 基于RK3588的实验室多路智能安防人员管理系统 | 8路1080p视频实时AI推理 | 人脸识别考勤 | 设备管理 | 录像回放 | 双屏显示 | ESP32/米家插座联动
+    hhhhlxy/Intelligent-Security-System-Based-on-RK3588 | 4 | 2026-07-09 | None | 本项目面向工业安防场景，设计并实现了一套基于RK3588的多模态云边协同系统。系统融合可见光与红外热成像双光谱，实现黑夜、浓烟等极端环境下的火灾预警；集成气体传感器实时探测有毒气体
+    Terminatorxs/AI_V8_SYSTEM | 1 | 2026-07-09 | MIT | RK3588 Multi-Scenario Smart Security Personnel Detection
+    fyfpyp/An-End-Side-Human-Situation-Awareness-and-Intelligent-Security-Early-Warning-System-Based-on-RK3588 | 1 | 2026-06-27 | None | RK3588 edge AI system uses YOLOv8 to detect humans, spotting trespass, crowd gathering and
+    DLDLDL13579/rk_security_ai | 1 | 2026-11-05 | None | RK3588 板端多人实时行为识别与安防事件上报工程，YOLO + 姿态关键点 + 行为 TCN，权威目录 rk_pose_authoritative
+    Chen-anP/rk3588-security-showcase | 0 | 2026-11-12 | None | RK3588 embedded Linux access control and video surveillance showcase
+## search: medical device network security | total 19
+    Aryia-Behroziuan/References | 79 | 2022-09-02 | None |  Poole, Mackworth & Goebel 1998, p. 1.  Russell & Norvig 2003, p. 55.  Definition of AI as
+    mayawar88/Blockchain-Project | 6 | 2022-08-20 | None | Recent years have witnessed a paradigm shift in the storage of Electronic Health Records (
+    sumododda/Intrusion-Detection-System-based-on-anomaly | 5 | 2021-03-05 | None | Digital assaults assurance or discovery is by and by among the most testing research subje
+    atanu1982/Texting-and-E-mail-with-Patients-Patient-Requests-and-Complying-with-HIPAA | 5 | 2018-05-23 | None |  In the past few years, opportunities to communicate electronically have increased signifi
+    RieckyWilliams/Cyber-Security-Imperative-for-Healthcare-Industry | 4 | 2018-04-28 | None | In healthcare sector where the expenses of a treatment or the cost of a more advanced surg
+    shaan3000/dicomghost | 3 | 2026-03-23 | None | Passive CLI tool for medical device network security assessments. Detects PHI leakage, une
+## search: provenance graph intrusion detection | total 6
+    DART-Laboratory/Flash-IDS | 18 | 2024-05-15 | None | Flash-IDS is an open-source system developed by the DART Laboratory for advanced intrusion
+    devang1304/provex | 2 | 2026-10-13 | MIT | PROVEX: Explainable Provenance-Based Intrusion Detection  XAI framework for temporal graph
+    lrzmslm/Provenance-Graph-Articles | 0 | 2025-04-17 | None | Articles in the field of intrusion detection through provenance graphs
+    1515536391/Provenance-Graph-Based-Intrusion-Detection-in-Kubernetes | 0 | 2026-06-09 | None | 
+    Ilya-Jahed/kernel-to-provenance-notes | 0 | 2026-09-05 | None | Technical notes on Linux OS primitives, system call boundaries, and VFS abstraction for pr
+    Dannavv/Causal-Behavioral-State-Reasoning-for-Cyber-Threat-Inference-in-Provenance-Graphs | 0 | 2026-06-19 | None | Source code, thesis, and paper for Causal Behavioral State Reasoning (CBSR). A novel hybri
+## search: lightweight network intrusion detection | total 296
+    dnif-archive/docker-snort | 27 | 2017-04-20 | Apache-2.0 | Snort is an open-source, free and lightweight network intrusion detection system (NIDS) so
+    netmoth/netmoth | 23 | 2026-03-23 | Apache-2.0 | 🚀 A lightweight, fast, and comprehensive solution for traffic analysis and intrusion detec
+    PS-003R32/armata-nids | 10 | 2025-12-26 | MIT | A very lightweight network intrusion detection system using Neural Network classifier trai
+    B3TA-BLOCKER/Raspberry-Pi-based-Intrusion-Detection-System | 7 | 2026-11-04 | MIT | Raspberry Pi-based Intrusion Detection System is a lightweight and efficient security solu
+    smridhgupta/alpha-nids | 5 | 2025-12-30 | GPL-3.0 | A lightweight Network Intrusion Detection System
+    allwwq/pyNIDS | 5 | 2026-10-01 | MIT | Lightweight Network Intrusion Detection System — real-time packet capture, port scan and f
+####  https://raw.githubusercontent.com/airockchip/rknn-llm/HEAD/README.md lines 157
+    - RKLLM-Toolkit is a software development kit for users to perform model conversionand quantization on PC.
+    # Support Platform
+    - RK3588 Series
+    # Support Models
+    ./demo demo.jpg ./qwen2_5_vl_3b_vision_rk3588.rknn "" "" ./qwen2.5-vl-3b-w8a8_level1_rk3588.rkllm 2048 4096 3 rk3588 "<|vision_start|>" "<|vision_end|>" "<|image_pad|>"
+    ./demo demo.jpg ./qwen3-vl-2b_vision_rk3588.rknn "" "" ./qwen3-vl-2b-instruct_w8a8_rk3588.rkllm 2048 4096 3 rk3588 "<|vision_start|>" "<|vision_end|>" "<|image_pad|>"
+    ./demo demo.jpg ./Qwen3.5-0.8B_vision_rk3588.rknn "" "" ./Qwen3.5-0.8B_w8a8_rk3588.rkllm 2048 4096 3 rk3588 "<|vision_start|>" "<|vision_end|>" "<|image_pad|>"
+    ./demo demo.jpg ./internvl3-1b_vision_fp16_rk3588.rknn "" "" ./internvl3-1b_w8a8_rk3588.rkllm 2048 4096 3 rk3588 "<img>" "</img>" "<IMG_CONTEXT>"
+    ./demo demo.jpg ./deepseekocr_vision_rk3588.rknn "" "" ./deepseekocr_w8a8_rk3588.rkllm 2048 4096 3 rk3588 "" "" "reserved"
+    ./demo demo.jpg ./gemma-4-E2B-it-vision_rk3588.rknn ./demo.wav ./gemma-4-E2B-it-audio_rk3588.rknn ./gemma-4-E2B-it_fp16_rk3588.rkllm 2048 4096 3 rk3588 "<|image>" "<image|>" "<|image|>" "<|audio>" "<audio|>" "<|audio|>"
+    2. Execute `export RKLLM_LOG_LEVEL=1` on the device to log model inference performance and memory usage.
+    - The supported Python versions are:
+    - RWKV model conversion only supports Python 3.12. Please use `requirements_rwkv7.txt` to set up the pip environment.
+    - Latest version: [ <u>v1.3.1](https://github.com/airockchip/rknn-llm/releases/tag/release-v1.3.1)</u>
+    - Added support for LFM2.5-VL-450M and Spark-X2.5 models.
+    for older version, please refer [CHANGELOG](CHANGELOG.md)
+####  https://raw.githubusercontent.com/airockchip/rknn_model_zoo/HEAD/README.md lines 208
+    - Support `RK3562`, `RK3566`, `RK3568`, `RK3576`, `RK3588` , `RV1126B`  platforms.
+    - Limited support `RV1103`, `RV1106`
+    - Support  `RV1109`, `RV1126`, `RK1808` platforms.
+    `RKNN Model Zoo` relies on `RKNN-Toolkit2` for model conversion. The Android compilation tool chain is required when compiling the Android demo, and the Linux compilation tool chain is required when compiling the Linux demo. For t
+    - Please note that the Android compilation tool chain recommends using `version r18 or r19`. Using other versions may encounter the problem of Cdemo compilation failure.
+    - Please note that the Linux compilation tool chain recommends using `gcc-linaro-6.3.1(aarch64)/gcc-arm-8.3(armhf)/armhf-uclibcgnueabihf(armhf for RV1106/RV1103 series)`. Using other versions may encounter the problem of Cdemo com
+    ## Model support
+    | Category | Name | Dtype | Model Download Link | Support platform |
+    | Classification | [mobilenet](https://github.com/onnx/models/tree/8e893eb39b131f6d3970be6ebd525327d3df34ea/vision/classification/mobilenet/model/mobilenetv2-12.onnx) | FP16/INT8 | [mobilenetv2-12.onnx](https://ftrg.zbox.filez.com
+    | Classification | [resnet](https://github.com/onnx/models/tree/8e893eb39b131f6d3970be6ebd525327d3df34ea/vision/classification/resnet/model/resnet50-v2-7.onnx) | FP16/INT8 | [resnet50-v2-7.onnx](https://ftrg.zbox.filez.com/v2/deli
+    | Object Detection | [yolov5](https://github.com/airockchip/yolov5) | FP16/INT8 | [./yolov5s_relu.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/yolov5/yolov5s_relu.onnx)<br/>[./yolov5
+    | Object Detection | [yolov6](https://github.com/airockchip/yolov6) | FP16/INT8 | [./yolov6n.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/yolov6/yolov6n.onnx)<br/>[./yolov6s.onnx](ht
+    | Object Detection | [yolov7](https://github.com/airockchip/yolov7) | FP16/INT8 | [./yolov7-tiny.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/yolov7/yolov7-tiny.onnx)<br/>[./yolov7.o
+    | Object Detection | [yolov8](https://github.com/airockchip/ultralytics_yolov8) | FP16/INT8 | [./yolov8n.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/yolov8/yolov8n.onnx)<br/>[./yolo
+    | Object Detection | [yolov8_obb](https://github.com/airockchip/ultralytics_yolov8) | INT8 | [./yolov8n-obb.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/yolov8_obb/yolov8n-obb.onnx) 
+    | Object Detection | [yolov10](https://github.com/THU-MIG/yolov10) | FP16/INT8 | [./yolov10n.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/yolov10/yolov10n.onnx)<br/>[./yolov10s.onnx]
+    | Object Detection | [yolo11](https://github.com/airockchip/ultralytics_yolo11) | FP16/INT8 | [./yolo11n.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/yolo11/yolo11n.onnx)<br/>[./yolo
+    | Object Detection | [yolo26](https://github.com/ultralytics/ultralytics?tab=readme-ov-file) | FP16/INT8 | [./yolo26n.onnx](https://meta.zbox.filez.com/v/link/view/dddfdaa76107404a8a358673fa31a041)<br/>[./yolo26s.onnx](https://ftr
+    | Object Detection | [yolox](https://github.com/airockchip/YOLOX) | FP16/INT8 | [./yolox_s.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/yolox/yolox_s.onnx)<br/>[./yolox_m.onnx](https
+    | Object Detection | [ppyoloe](https://github.com/PaddlePaddle/PaddleDetection/blob/release/2.6/configs/ppyoloe) | FP16/INT8 | [./ppyoloe_s.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/exampl
+    | Object Detection | [yolo_world](https://github.com/AILab-CVC/YOLO-World) | FP16/INT8 | [./yolo_world_v2s.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/yolo_world/yolo_world_v2s.onnx
+    | Body Pose | [yolov8_pose](https://github.com/airockchip/ultralytics_yolov8) | INT8 | [./yolov8n-pose.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/yolov8_pose/yolov8n-pose.onnx) | R
+    | Image Segmentation | deeplabv3 | FP16/INT8 | [./deeplab-v3-plus-mobilenet-v2.pb](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/deeplabv3/deeplab-v3-plus-mobilenet-v2.pb) | RK3562\|RK3566\
+    | Image Segmentation | [yolov5_seg](https://github.com/airockchip/yolov5) | FP16/INT8 | [./yolov5n-seg.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/yolov5_seg/yolov5n-seg.onnx)<br/>[
+    | Image Segmentation | [yolov8_seg](https://github.com/airockchip/ultralytics_yolov8) | FP16/INT8 | [./yolov8n-seg.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/yolov8_seg/yolov8n-seg
+    | Image Segmentation | [ppseg](https://github.com/PaddlePaddle/PaddleSeg/tree/release/2.8) | FP16/INT8 | [pp_liteseg_cityscapes.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/ppseg/pp_
+    | Image Segmentation | [mobilesam](https://github.com/ChaoningZhang/MobileSAM) | FP16 | [mobilesam_encoder_tiny.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/mobilesam/mobilesam_encod
+    | Face Key Points | [RetinaFace](https://github.com/biubug6/Pytorch_Retinaface) | INT8 | [RetinaFace_mobile320.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/RetinaFace/RetinaFace_mobi
+    | Car Plate Recognition | [LPRNet](https://github.com/sirius-ai/LPRNet_Pytorch/) | FP16/INT8 | [./lprnet.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/LPRNet/lprnet.onnx) | RK3562\|RK
+    | Text Detection | [PPOCR-Det](https://github.com/PaddlePaddle/PaddleOCR/tree/release/2.7) | FP16/INT8 | [../ppocrv4_det.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/PPOCR/ppocrv4_de
+    | Text Recognition | [PPOCR-Rec](https://github.com/PaddlePaddle/PaddleOCR/tree/release/2.7) | FP16 | [../ppocrv4_rec.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/PPOCR/ppocrv4_rec.o
+    | Neural Machine Translation | [lite_transformer](https://github.com/airockchip/lite-transformer) | FP16 | [lite-transformer-encoder-16.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/l
+    | Image-Text Matching | [clip](https://huggingface.co/openai/clip-vit-base-patch32) | FP16 | [./clip_images.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/clip/clip_images.onnx)<br/>[.
+    | Speech Recognition | [wav2vec2](https://github.com/facebookresearch/fairseq/tree/main/examples/wav2vec#wav2vec-20) | FP16 | [wav2vec2_base_960h_20s.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f
+    | Speech Recognition | [whisper](https://github.com/openai/whisper) | FP16 | [whisper_encoder_base_20s.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/whisper/whisper_encoder_base_20s.o
+    | Speech Recognition | [zipformer](https://huggingface.co/csukuangfj/k2fsa-zipformer-bilingual-zh-en-t) | FP16 | [encoder-epoch-99-avg-1.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/
+    | Speech Classification | [yamnet](https://www.tensorflow.org/hub/tutorials/yamnet) | FP16 | [yamnet_3s.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/yamnet/yamnet_3s.onnx) | RK3562\|
+    | Text to Speech | [mms_tts](https://huggingface.co/facebook/mms-tts-eng) | FP16 | [mms_tts_eng_encoder_200.onnx](https://ftrg.zbox.filez.com/v2/delivery/data/95f00b0fc900458ba134f8b180b3f7a1/examples/mms_tts/mms_tts_eng_encoder_2
+    ## Model performance benchmark(FPS)
+    | demo             | model_name                   | inputs_shape            | dtype | RK3566 RK3568 | RK3562     | RK3588 @single_core | RK3576 @single_core | RV1126B   | RV1109     | RV1126     | RK1808     |
+    - `/` means currently not support.
+    -t : target (rk356x/rk3576/rk3588/rv1106/rv1126b/rv1126/rk1808)
+    -t : target (rk356x/rk3576/rk3588)
+    | Version | Description                                                  |
+    | 2.5.0   | Update version. |
+    | 2.4.2   | Add support for yolo26, and bugfix. |
+    | 2.3.2   | Add support for `RV1126B`. |
+    | 2.1.0   | New demo release, including yolov8_pose, yolov8_obb, yolov10, yolo_world, clip, whisper, yamnet<br>`RK1808`, `RV1109`, `RV1126` platform support of these demo will be added in next version. |
+    | 2.0.0   | Add support for `RK3576`.<br />Add support for `RK1808`,  `RV1109`, `RV1126`. |
+    | 1.6.0   | New demo release, including object detection, image segmentation, OCR, car plate detection&recognition etc.<br />Full support for `RK3566`, `RK3568`, `RK3588`, `RK3562` platforms.<br />Limited support for `RV1103`, `RV
+####  https://raw.githubusercontent.com/airockchip/rknn-toolkit2/HEAD/README.md lines 100
+    In order to use RKNPU, users need to first run the RKNN-Toolkit2 tool on the computer, convert the trained model into an RKNN format model, and then inference on the development board using the RKNN C API or Python API.
+    - RKNN-Toolkit2 is a software development kit for users to perform model conversion, inference and performance evaluation on PC and Rockchip NPU platforms.
+    - RKNN-Toolkit-Lite2 provides Python programming interfaces for Rockchip NPU platform to help users deploy RKNN models and accelerate the implementation of AI applications.
+    - RKNN Runtime provides C/C++ programming interfaces for Rockchip NPU platform to help users deploy RKNN models and accelerate the implementation of AI applications.
+    # Support Platform
+    - RK3588 Series
+    - You can also download all packages, docker image, examples, docs and platform-tools from [RKNPU2_SDK](https://console.zbox.filez.com/l/I00fc3), fetch code: rknn
+    - The supported Python versions are:
+    - Python 3.6
+    - Python 3.7
+    - Python 3.8
+    - Python 3.9
+    - Python 3.10
+    - Python 3.11
+    - Python 3.12
+    - Latest version:v2.5.0
+    ## v2.5.0
+    - Support mini-runtime for RV1126B / RK3562 with `mini_rknn` model conversion
+    - Support QAT sparse inference
+    - Improve operator support: GRU (NPU/GPU, multi-batch), GridSample (GPU), Sin/Cos, ReduceMax, CumSum, DepthToSpace, And, ReduceLogSumExp (CPU), Transpose, Reshape, Pow/TopK (CPU), exNorm, etc
+    - Support model conversion with/without first conv, enable core0 only and fp16 positve weight share option
+    - Improve graph optimization: update model conversion and fusion rules for better conversion quality on some models
+    - MatMul API: support RV1126B and w4a8/w4a16 for RK3562
+    - Improve operator support, including Conv, LSTM, Transpose, GRU, BN, ALU, Pooling for RK2118
+    for older version, please refer [CHANGELOG](CHANGELOG.md)
+    # Feedback and Community Support
+#### toolkit2 doc files: []
+## DATASET LINKS
+CICIDS2017 | 200 | https://www.unb.ca/cic/datasets/ids-2017.html | IDS 2017 | Datasets | Research | Canadian Institute for Cybersecurity | UNB
+     > oral Fellow, Canadian Institute for Cybersecurity and Q&amp;A with Dr. Windhya Rankothge. License The CICIDS2017 dataset consists of labeled network flows, including full packet payloads 
+     > CSV.zip) are publicly available for researchers. If you are using our dataset, you should cite our related paper which outlining the details of the dataset and its underlying principle
+CSE-CIC-IDS2018 | 200 | https://www.unb.ca/cic/datasets/ids-2018.html | IDS 2018 | Datasets | Research | Canadian Institute for Cybersecurity | UNB
+     >  specific amount of time (these are extraordinary vulnerabilities which sometimes affects millions of servers or victims, and normally it takes months to patch all vulnerable computers ar
+     > s the victim machine. For a list of passwords, we use a large dictionary that contains 90 million words. 2.2.2 Heartbleed attack One of the most famous tools to exploit Heartbleed is Hear
+     > es. And then, you can use the data mining techniques for analyzing the generated data. 5. License You may redistribute, republish, and mirror the CSE-CIC-IDS2018 dataset in any form. Howe
+CICIoMT2024 | 200 | https://www.unb.ca/cic/datasets/iomt-dataset-2024.html | IoMT Dataset 2024 | Datasets | Research | Canadian Institute for Cybersecurity | UNB
+UNSW-NB15 | 200 | https://research.unsw.edu.au/projects/unsw-nb15-dataset | The UNSW-NB15 Dataset | UNSW Research
+     > es and synthetic contemporary attack behaviours. The tcpdump tool was utilised to capture 100 GB of the raw traffic (e.g., Pcap files). This dataset has nine types of attacks, namely, Fu
+     > bel. These features are described in the UNSW-NB15_features.csv file. The total number of records is two million and 540,044 which are stored in the four CSV files, namely, UNSW-NB15_1.cs
+     > training-set.csv&nbsp;and&nbsp;UNSW_NB15_testing-set.csv&nbsp;respectively. The number of records in the training set is 175,341 records and the testing set is 82,332 records from the dif
+     >  of Things (IoT), SCADA, Industrial IoT, and Industry 4.0.&nbsp; It is preferable to&nbsp;cite the following papers while comparing with your studies: Moustafa, Nour, et al. "An Ensemb
+TON_IoT | 200 | https://research.unsw.edu.au/projects/toniot-datasets | The TON_IoT Datasets | UNSW Research
+     > our datasets were described in the ‘Description_stats_datasets’ folder, and the number of records including normal and attack types is also demonstrated in this folder. 3. Train_Test_data
+     > of new cyber security application-based AI and machine learning algorithms. The number of records including normal and attack types for training and testing the algorithms are listed in t
+     > licants/ , and UNSW Canberra.&nbsp;To whom intend the use of the TON_IoT datasets have to cite the above eight papers. -----------------------------------------------------------------
+NF-UQ-NIDS | 200 | https://staff.itee.uq.edu.au/marius/NIDS_datasets/ | ML-Based NIDS Datasets
+     >  The publicly available pcaps of the ToN-IoT dataset are utilised to generate its NetFlow records, leading to a NetFlow-based IoT network dataset called NF-ToN-IoT. The total number of da
+     > luded in the injection attacks category. The NF-UQ-NIDS dataset has a total of 75,987,976 records, out of which 25,165,295 (33.12%) are benign flows and 50,822,681 (66.88%) are attacks. T
+     > . We utilised the publicly available pcaps of the ToN-IoT dataset to generate its NetFlow records, leading to a NetFlow-based IoT network dataset called NF-ToN-IoT. The total number of da
+     > luded in the injection attacks category. The NF-UQ-NIDS dataset has a total of 11,994,893 records, out of which 9,208,048 (76.77%) are benign flows and 2,786,845 (23.23%) attacks. The tab
+OWASP_Benchmark | 200 | https://owasp.org/projects/benchmark | OWASP Benchmark | OWASP Foundation
+     > oject Leader Email Project Information 🧪 Lab Project Classification 🛠️ Tool Language Java License GNU General Public License v2.0 Contributors 70 GitHub Stars 852 Downloads 0 Corporate Su
+Juliet_C | 200 | https://samate.nist.gov/SARD/test-suites/112 | Juliet C/C++ 1.3 - NIST Software Assurance Reference Dataset
+     > ersion 1.3, the Test Suite is being made available to you under the CC0 1.0 Public Domain License. Documentation Release Log for Juliet 1.3 Juliet 1.3 Test Suite: Changes From 1.2 Display
+Juliet_Java | 200 | https://samate.nist.gov/SARD/test-suites/111 | Juliet Java 1.3 - NIST Software Assurance Reference Dataset
+     > ersion 1.3, the Test Suite is being made available to you under the CC0 1.0 Public Domain License. Documentation Release Log for Juliet 1.3 Juliet 1.3 Test Suite: Changes From 1.2 Display
+LANL_2015 | 200 | https://csr.lanl.gov/data/cyber1/ | Comprehensive, Multi-Source Cyber-Security Events - Cyber Security Research
+     > s.txt.gz (177M) redteam.txt.gz (4.8K) Citing If you use this data in a publication please cite the following paper: A. D. Kent, &quot;Cybersecurity Data Sources for Dynamic Network Res
+     > ks in Cybersecurity}, month = jun, publisher = {Imperial College Press} } The data can be cited with the following: A. D. Kent, “Comprehensive, Multi-Source Cybersecurity Events,” Los 
+     > ear = {2015}, howpublished = {Los Alamos National Laboratory}, doi = {10.17021/1179829} } License To the extent possible under law, Los Alamos National Laboratory has waived all copyright
+DARPA_TC | 200 | https://github.com/darpa-i2o/Transparent-Computing | GitHub - darpa-i2o/Transparent-Computing: Material from the DARPA Transparent Computing Pr
+CTU13 | 200 | https://www.stratosphereips.org/datasets-ctu13 | The CTU-13 Dataset. A Labeled Dataset with Botnet, Normal and Background traffic. &mdash; 
+     > s. Here you can download the big file with all the dataset: CTU-13-Dataset.tar.bz2 &nbsp;(1.9GB) And here you can access each scenario individually: CTU-Malware-Capture-Botnet-42 CTU-Ma
+     > les here . However keep in mind that the main site is the authoritative copy. CITATION To cite the dataset please cite the paper "An empirical comparison of botnet detection methods" S
+HAI | 200 | https://github.com/icsdataset/hai | GitHub - icsdataset/hai: HIL-based Augmented ICS (HAI) Security Dataset · GitHub
+WUSTL_EHMS | 200 | https://www.cse.wustl.edu/~jain/ehms/index.html | WUSTL EHMS 2020 Dataset for Internet of Medical Things (IoMT) Cybersecurity Research
+CICIDS2017_fixed_WTMC2021 | 200 | https://intrusion-detection.distrinet-research.be/WTMC2021/ | Troubleshooting an Intrusion Detection Dataset: the CICIDS2017 Case Study | Home
+Security_Datasets | 200 | https://github.com/OTRF/Security-Datasets | GitHub - OTRF/Security-Datasets: Re-play Security Events · GitHub
+     > must be signed in to star a repository About Re-play Security Events Resources Readme MIT license Activity Custom properties Stars 1.9k stars Watchers 91 watching Forks 265 forks Report r
+     > ocs scripts scripts .gitignore .gitignore CHANGELOG.md CHANGELOG.md Dockerfile Dockerfile LICENSE LICENSE Pipfile Pipfile Pipfile.lock Pipfile.lock README.md README.md View all files Repo
+     > sitory files navigation README MIT license More items Security Datasets The Security Datasets project is an open-source initiatve th
+     > brary of datasets for the InfoSec community!. Learn more about how you could do it here ! License: GPL-3.0 Security Datasets 's GNU General Public License About Re-play Security Events Re

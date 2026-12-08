@@ -1,0 +1,51 @@
+repo,category,stars,forks,last_push,created,license,language,archived,size_kb,description
+dmlc/xgboost,ML 库,29072,9011,2026-12-07,2014-02-06,Apache-2.0,C++,no,39436,"Scalable, Portable and Distributed Gradient Boosting (GBDT, GBRT or GBM) Library,  for Python, R, Java, Scala, C and more. Runs on single machine, Hadoop, Spark"
+Tencent/ncnn,边缘/推理框架,24168,4572,2026-12-08,2017-06-30,NOASSERTION,C++,no,39106,ncnn is a high-performance neural network inference framework optimized for the mobile platform
+lightgbm-org/LightGBM,ML 库,19061,4128,2026-12-03,2016-08-05,MIT,C++,no,26838,"A fast, distributed, high performance gradient boosting (GBT, GBDT, GBRT, GBM or MART) framework based on decision tree algorithms, used for ranking, classifica"
+state-spaces/mamba,时序/SSM,19043,1850,2026-11-08,2023-12-01,Apache-2.0,Python,no,2139,Mamba SSM architecture
+wazuh/wazuh,SIEM/XDR,18133,2666,2026-12-08,2015-08-11,NOASSERTION,C++,no,583198,Wazuh - The Open Source Security Platform. Unified XDR and SIEM protection for endpoints and cloud workloads.
+alibaba/MNN,边缘/推理框架,16741,2566,2026-12-08,2019-04-15,Apache-2.0,C++,no,370706,"MNN: A blazing-fast, lightweight inference engine battle-tested by Alibaba, powering high-performance on-device LLMs and Edge AI."
+0x4m4/hexstrike-ai,AI 攻防/MCP,14277,2993,2026-08-03,2025-07-10,MIT,Python,no,2175,"HexStrike AI MCP Agents is an advanced MCP server that lets AI agents (Claude, GPT, Copilot, etc.) autonomously run 150+ cybersecurity tools for automated pente"
+google/oss-fuzz,漏洞发现/模糊测试,13011,3031,2026-12-07,2016-07-20,Apache-2.0,Shell,no,54361,OSS-Fuzz - continuous fuzzing for open source software.
+FlagOpen/FlagEmbedding,嵌入模型,12394,962,2026-10-27,2023-08-02,MIT,Python,no,53481,Retrieval and Retrieval-augmented LLMs
+beenuar/AiSOC,AI SOC,9745,954,2026-12-08,2026-05-02,AGPL-3.0,Python,no,241625,"Open-source AI Security Operations Center: alert fusion, LLM-agent triage, MITRE ATT&CK investigation, and a replayable decision ledger for every agent step. Se"
+falcosecurity/falco,主机/eBPF,9667,1125,2026-12-07,2016-01-19,Apache-2.0,C++,no,22904,Cloud Native Runtime Security
+catboost/catboost,ML 库,9236,1366,2026-12-08,2017-07-18,Apache-2.0,C++,no,1741463,"A fast, scalable, high performance Gradient Boosting on Decision Trees library, used for ranking, classification, regression and other machine learning tasks fo"
+zeek/zeek,网络/NDR,8344,1484,2026-12-08,2012-07-06,NOASSERTION,C++,no,307811,Zeek is a powerful network analysis framework that is much different from the typical IDS you may know.
+OISF/suricata,网络/NIDS,7001,1812,2026-12-07,2012-08-14,GPL-2.0,C,no,86974,"Suricata is a network Intrusion Detection System, Intrusion Prevention System and Network Security Monitoring engine developed by the OISF and the Suricata comm"
+AFLplusplus/AFLplusplus,漏洞发现/模糊测试,6935,1356,2026-12-06,2019-05-28,AGPL-3.0,C,no,38252,"AFL++ is a state-of-the-art fuzzer, and #1 in benchmarks. It was originally based on AFL. Today it comes with qemu 5.1, collision-free coverage, enhanced laf-in"
+cilium/tetragon,主机/eBPF,5268,655,2026-12-08,2022-03-23,Apache-2.0,C,no,101649,eBPF-based Security Observability and Runtime Enforcement
+pytorch/executorch,边缘/推理框架,5216,1299,2026-12-08,2022-02-25,NOASSERTION,Python,no,440099,"On-device AI across mobile, embedded and edge for PyTorch"
+aquasecurity/tracee,主机/eBPF,4701,524,2026-12-01,2019-09-18,Apache-2.0,Go,no,211054,Linux Runtime Security and Forensics using eBPF
+snort3/snort3,网络/NIDS,3502,697,2026-12-08,2014-12-11,NOASSERTION,C++,no,85177,Snort++
+tensorflow/tflite-micro,TinyML,3179,1099,2026-12-08,2021-04-08,Apache-2.0,C++,no,38384,Infrastructure to enable deployment of ML models to low-power resource-constrained embedded targets (including microcontrollers and digital signal processors).
+StamusNetworks/Clear-NDR-ISO,网络/NDR,1590,285,2025-09-13,2014-05-15,GPL-3.0,Shell,no,12602,A Suricata based NDR distribution
+Sec-Link/Argus-Agentic-SOC-Platform,AI SOC,1498,104,2026-12-08,2026-02-27,Apache-2.0,Python,no,20237,An open source AI-native agentic SOC platform
+rockchip-linux/rknn-toolkit2,边缘/NPU 工具链,1215,179,2024-03-25,2021-06-02,BSD-3-Clause,C,no,1140069,
+Western-OC2-Lab/Intrusion-Detection-System-Using-Machine-Learning,网络/ML-IDS,603,162,2026-04-01,2021-05-25,MIT,Jupyter Notebook,no,21256,"Code for IDS-ML: intrusion detection system development using machine learning algorithms (Decision tree, random forest, extra trees, XGBoost, stacking, k-means"
+ymirsky/Kitsune-py,网络/ML-IDS,404,121,2026-03-24,2018-07-01,MIT,Python,no,26242,A network intrusion detection system based on incremental statistics (AfterImage) and an ensemble of autoencoders (KitNET)
+kpolley/redai,AI 漏洞验证,356,36,2026-05-05,2026-04-13,MIT,TypeScript,no,1719,AI-driven vulnerability discovery and live validation
+SecurityClaw/SecurityClaw,AI SOC,281,31,2026-10-19,2026-03-03,MIT,Python,no,3890,"A modular, skill-based autonomous Security Operations Center (SOC) agent that monitors OpenSearch/Elasticsearch data, builds RAG-based behavioral memory, and va"
+lockc-project/lockc,主机/容器,232,21,2024-06-02,2021-04-22,Apache-2.0,Rust,no,2554,Making containers more secure with eBPF and Linux Security Modules (LSM)
+lewandofskee/MambaAD,时序/SSM,222,12,2025-03-13,2024-04-09,none,Python,no,10122,[NeurIPS 2024] Official implementation of MambaAD: Exploring State Space Models for Multi-class Unsupervised Anomaly Detection.
+zimingttkx/Network-Security-Based-On-ML,网络/ML-IPS,209,27,2026-10-02,2025-07-03,MIT,Python,no,16789,NIPS — Machine-Learning-Based Network Intrusion Prevention System | Kitsune/LUCID integrated | Online unsupervised anomaly detection | Kernel-level real-time tr
+ubc-provenance/PIDSMaker,溯源/IDS框架,157,57,2026-12-06,2025-04-09,Apache-2.0,Python,no,69904,"A framework for building intrusion detection systems with neural networks (KDD'26, USENIX Sec'25)"
+Clouditera/VulnHunter,AI 漏洞发现,136,31,2026-11-02,2026-08-03,NOASSERTION,TypeScript,no,11985,VulnHunter open-core (AGPL-3.0) — AI-driven vulnerability discovery platform
+willfindlay/bpfcontain-rs,主机/容器,61,12,2022-06-30,2020-12-29,GPL-2.0,C,no,1544,BPFContain is a container security daemon for GNU/Linux leveraging the power and safety of eBPF and Rust.
+zhenlus/GNN-IDS,图学习,35,9,2024-08-12,2024-06-07,MIT,Jupyter Notebook,no,20242,A Graph Neural Network-based Intrusion Detection System
+Asbatel/ContainerHIDS,主机/审计,26,5,2023-05-15,2022-09-08,MIT,Python,no,253,Contextualizing System Calls in Containers for Anomaly-Based Intrusion Detection (CHIDS) - CCSW'22
+localzet/audit,主机/审计,23,0,2025-12-19,2025-12-19,AGPL-3.0,Python,no,22,Research prototype for Linux system auditing and ML-based IDS/IPS anomaly detection
+DART-Laboratory/Flash-IDS,溯源/IDS,18,4,2024-05-15,2023-10-28,none,Jupyter Notebook,no,46029,Flash-IDS is an open-source system developed by the DART Laboratory for advanced intrusion detection using provenance graph representation learning. It implemen
+elijahu1/ebpf-container-security,主机/容器,17,0,2026-04-27,2025-03-10,AGPL-3.0,C,no,784,eBPF container escape detector prototype | Kernel 6.8+ | Early dev phase | Expect kernel panics ⚠️
+j-klawson/security-gym,安全基准/RL,11,1,2026-12-06,2026-02-17,Apache-2.0,Python,no,1644,Gymnasium environments for cybersecurity threat detection with continual learning.
+lorenzo9uerra/theseus,溯源/评测,9,2,2026-09-05,2025-11-24,Apache-2.0,Python,no,2504,How Benchmarks and Evaluation Protocols Shape Conclusions in Provenance-Based Intrusion Detection (NDSS 2027)
+open-defender/open-defender,主机/EDR,8,0,2026-12-08,2026-07-11,GPL-3.0,Go,no,2389,"Open Defender is a free, open-source, standalone security agent for Linux servers, combining endpoint detection and response (EDR), eBPF runtime monitoring, bru"
+viksit/lmbpf,LLM运行时/主机,5,0,2026-12-05,2026-12-04,MIT,Python,no,828,"Wire Linux eBPF directly into an LLM's output head for per-container, microsecond kernel-governed token security."
+sageMe12/eBPF-Powered-Runtime-Container-Intrusion-Drift-Detector,主机/容器,4,0,2026-12-06,2026-12-05,MIT,Rust,no,64,Rust & Aya eBPF runtime container intrusion and drift detector that learns Docker process/network baselines and streams security drift alerts over WebSocket.
+hxuu/ataree,主机/eBPF,4,0,2026-04-22,2026-02-17,none,Go,no,36127,eBPF-based Runtime Security Tool for Linux
+krishitag/syscall-anomaly-detection,主机/审计,3,0,2026-10-24,2026-09-16,none,Python,no,2274,System Call Anomaly Detection System for Docker Containers using eBPF and Autoencoders
+zyjOwO/mimigen,溯源/对抗攻击,3,0,2026-08-26,2026-07-22,none,Jupyter Notebook,no,1441,MimiGen: Generative Mimicry Attacks against Provenance-based Intrusion Detection Systems
+gwokfun/sec-auditd,主机/审计,2,0,2026-05-04,2026-04-30,MIT,Python,no,247,based on Linux auditd for anomaly detection
+Akidul47/Provenance-based-IDS-using-Hypergraph-and-Attention,溯源/模型,2,0,2025-10-31,2025-10-31,Apache-2.0,Jupyter Notebook,no,27,Provenance-based Intrusion Detection using Hypergraph and Attention
+phSOLAIRE/provenance-benchmark-explorer,溯源/评测,2,0,2026-05-10,2026-03-12,GPL-3.0,Jupyter Notebook,no,244720,Documentation about benchmark datasets for provenance-based intrusion detection is fragmented and dataset contents themselves are opaque. This is an attempt to 
+thc1006/SpikeIDS-MCU,MCU IDS,2,0,2026-09-30,2026-03-07,Apache-2.0,Python,no,11400,Hardware-verified SNN-equivalent intrusion detection system (IDS) on STM32N6 Neural-ART NPU. INT8 quantized MLP achieving 0.4561ms inference at 800MHz. First pu
