@@ -21,7 +21,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from engine.ingest.ingest import Alert  # noqa: E402
-from bench.spike.gbdt.classifier import GBDTAdjudicator, extract_features  # noqa: E402
+from engine.adjudicate.gbdt_sklearn import GBDTAdjudicator, extract_features  # noqa: E402
 from bench.spike.gbdt.synth_alerts import generate  # noqa: E402
 
 

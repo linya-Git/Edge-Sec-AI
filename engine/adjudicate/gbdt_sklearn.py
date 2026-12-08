@@ -1,7 +1,7 @@
 """GBDT 打底分类器（训练侧，spike 依赖 sklearn）。
 
 特征抽取已上移到 engine/adjudicate/gbdt_features.py（纯 Python），本模块只剩
-训练/持久化；特征相关符号在这里重新导出，保持 `from bench.spike.gbdt.classifier
+训练/持久化；特征相关符号在这里重新导出，保持 `from engine.adjudicate.gbdt_sklearn
 import extract_features, FEATURE_NAMES` 的旧路径可用。
 
 ⚠️ 训练用 sklearn（spike 依赖，不进 requirements.txt）；**推理**走

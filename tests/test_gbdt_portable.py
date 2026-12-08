@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from engine.ingest.ingest import Alert
-from bench.spike.gbdt.classifier import GBDTAdjudicator, extract_features
+from engine.adjudicate.gbdt_sklearn import GBDTAdjudicator, extract_features
 from bench.spike.gbdt.portable import PortableGBDT, export_gbdt
 
 

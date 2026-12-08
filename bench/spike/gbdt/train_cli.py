@@ -19,7 +19,7 @@ import json
 from pathlib import Path
 
 from engine.ingest.ingest import Alert
-from bench.spike.gbdt.classifier import GBDTAdjudicator
+from engine.adjudicate.gbdt_sklearn import GBDTAdjudicator
 from engine.adjudicate.gbdt_runtime import export_gbdt
 
 _DEMO_ATTACK = [

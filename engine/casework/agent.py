@@ -17,7 +17,7 @@ from engine.casework.tools import (
     ToolResult,
     validate_tool_call,
 )
-from engine.ingest.redact import redact_quoted
+from engine.redact import redact_quoted
 
 MAX_STEPS = 3
 MAX_TURNS = MAX_STEPS + 4

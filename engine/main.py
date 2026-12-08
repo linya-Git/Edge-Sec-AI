@@ -66,12 +66,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def build_scan_parser() -> argparse.ArgumentParser:
-    """代码漏洞线 `scan` 子命令的解析器；参数与 scripts/scan_dir.py 同步。"""
+    """代码漏洞线 `scan` 子命令的解析器；参数与 codescan/cli.py 同步。"""
     parser = argparse.ArgumentParser(
         prog="edge-secai scan",
         description="代码漏洞扫描：粗筛→模型判定→修复模板（代码漏洞线）。",
     )
-    from scripts.scan_dir import (
+    from codescan.cli import (
         DEFAULT_MAX_FILES,
         DEFAULT_MAX_FILE_BYTES,
         DEFAULT_MAX_TOTAL_BYTES,
@@ -345,7 +345,7 @@ def run(argv: list[str] | None = None) -> int:
 def _run_scan(argv: list[str]) -> int:
     """代码漏洞线：把 scan 子命令参数转给 codescan 的目录扫描。"""
     args = build_scan_parser().parse_args(argv)
-    from scripts.scan_dir import run as scan_run
+    from codescan.cli import run as scan_run
     return scan_run(args)
 
 

@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 from engine.ingest.ingest import Alert
-from bench.spike.gbdt.classifier import (
+from engine.adjudicate.gbdt_sklearn import (
     GBDTAdjudicator,
     extract_features,
     FEATURE_NAMES,

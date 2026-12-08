@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import quote
 
-from engine.ingest.redact import redact_quoted
+from engine.redact import redact_quoted
 
 DISCLAIMER = "仅供参考，需人工复核。"
 SAFE_WORDING = "未发现已知风险"

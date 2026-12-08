@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Optional, Protocol
 
 from engine.ingest.ingest import Alert
-from engine.ingest.redact import redact_quoted
+from engine.redact import redact_quoted
 
 MAX_FIELD_CHARS = 400
 MAX_FINDINGS = 8

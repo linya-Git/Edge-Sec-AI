@@ -187,7 +187,7 @@ class RknnBackend:
 class GBDTBackend:
     """GBDT 低层分类后端（本机适配支线 dev-only）。
 
-    惰性 import `bench.spike.gbdt.classifier`，避免引擎默认路径导入 sklearn。
+    惰性 import `engine.adjudicate.gbdt_sklearn`，避免引擎默认路径导入 sklearn。
     模型文件缺失或加载失败时显式降级 unknown——不崩溃、也不假装判过，与
     CpuBackend/RknnBackend 的「无模型可用」语义同构。
 
@@ -224,7 +224,7 @@ class GBDTBackend:
 
                 impl = PortableGBDT(p, threshold=self.threshold)
             else:
-                from bench.spike.gbdt.classifier import GBDTAdjudicator
+                from engine.adjudicate.gbdt_sklearn import GBDTAdjudicator
 
                 impl = GBDTAdjudicator(threshold=self.threshold)
                 impl.load(p)

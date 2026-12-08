@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import unittest
 
-from engine.ingest.redact import redact_quoted
+from engine.redact import redact_quoted
 
 
 class RedactQuotedTest(unittest.TestCase):

@@ -16,7 +16,7 @@ import json
 import re
 from pathlib import Path
 
-from engine.ingest.redact import redact_quoted
+from engine.redact import redact_quoted
 
 FINGERPRINT_LEN = 16
 BASELINE_TOOL = "sec-ai-baseline"

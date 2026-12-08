@@ -9,13 +9,13 @@
 标为“已知”，--strict 只对新增确认项失败，便于在 CI 里只拦新问题。
 
 用法：
-    python3 scripts/scan_dir.py examples --out /tmp/secai-report.md
-    python3 scripts/scan_dir.py . --collect-only
-    python3 scripts/scan_dir.py src --format json --no-llm --out /tmp/report.json
-    python3 scripts/scan_dir.py src --format html --out /tmp/report.html
-    python3 scripts/scan_dir.py src --format sarif --out /tmp/secai.sarif
-    python3 scripts/scan_dir.py src --baseline /tmp/old.json --strict
-    python3 scripts/scan_dir.py src --write-baseline /tmp/secai-baseline.json
+    python3 codescan/cli.py examples --out /tmp/secai-report.md
+    python3 codescan/cli.py . --collect-only
+    python3 codescan/cli.py src --format json --no-llm --out /tmp/report.json
+    python3 codescan/cli.py src --format html --out /tmp/report.html
+    python3 codescan/cli.py src --format sarif --out /tmp/secai.sarif
+    python3 codescan/cli.py src --baseline /tmp/old.json --strict
+    python3 codescan/cli.py src --write-baseline /tmp/secai-baseline.json
 
 退出码：0 成功；1 有文件执行失败（或 --strict 下有确认/新增确认告警）；
 2 参数/IO 错误。

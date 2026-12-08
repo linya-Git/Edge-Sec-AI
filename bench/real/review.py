@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from engine.ingest.redact import redact_quoted  # noqa: E402
+from engine.redact import redact_quoted  # noqa: E402
 
 VERDICTS = ("real", "false_positive", "policy", "unsure")
 COLUMNS = (

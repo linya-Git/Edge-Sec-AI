@@ -23,7 +23,7 @@ from engine.casework.tools import (
     ToolResult,
 )
 from engine.ingest.ingest import Alert
-from engine.ingest.redact import redact_quoted
+from engine.redact import redact_quoted
 
 CORE_TOOLS = ("get_alert_context", "get_detection", "get_plan_preview")
 _ADJUDICATION_KEYS = (

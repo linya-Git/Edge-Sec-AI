@@ -1,7 +1,7 @@
 """代码漏洞线 Semgrep 规则加载测试：验证内置规则库能被 scanner 加载。
 
 Bug 背景：codescan/rules/semgrep/python-security.yaml 有 19 条规则，
-但 scanner.py 默认读 data/rules（不存在），scripts/scan_dir.py 也指向同一
+但 scanner.py 默认读 data/rules（不存在），codescan/cli.py 也指向同一
 个不存在的路径，导致 Semgrep 引擎从来没能加载到规则，只剩 Bandit 在跑。
 """
 from __future__ import annotations

@@ -30,7 +30,7 @@ def _alert(msg, source="web", severity="medium", ts="2026-12-05T12:00:00"):
 
 def _train_tiny_model(path: Path) -> None:
     """用极小合成集训练 GBDT 并落盘（够区分攻击/良性关键词即可）。"""
-    from bench.spike.gbdt.classifier import GBDTAdjudicator
+    from engine.adjudicate.gbdt_sklearn import GBDTAdjudicator
 
     attack_msgs = [
         "Failed password for root from 10.0.0.1 port 22 ssh2",

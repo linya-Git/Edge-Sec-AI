@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from scripts.scan_dir import _read_source, _scan_dir_for, build_parser, run
+from codescan.cli import _read_source, _scan_dir_for, build_parser, run
 from codescan.scanner import rules_digest
 
 VULN = 'import os\n\n\ndef f(cmd):\n    os.system(cmd)\n'

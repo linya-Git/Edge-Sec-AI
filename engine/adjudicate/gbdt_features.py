@@ -1,6 +1,6 @@
 """GBDT 研判的特征抽取（纯 Python，无 numpy / 无 sklearn）。
 
-从 bench/spike/gbdt/classifier.py 上移到 engine，目的：边缘推理路径不再依赖
+从 engine/adjudicate/gbdt_sklearn.py 上移到 engine，目的：边缘推理路径不再依赖
 `bench/`，也不依赖 sklearn。特征只对告警文本做**统计**（长度、字符比例、关键词
 计数等），不把告警原文当指令解释，因此没有 prompt 注入通道。
 
