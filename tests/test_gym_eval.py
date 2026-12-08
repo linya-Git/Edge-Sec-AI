@@ -13,9 +13,10 @@ from pathlib import Path
 from bench.real.gym_eval import (
     SEVERITY_UNIFIED,
     attack_hours,
+    hour_folds,
     load_slice,
-    temporal_split,
     to_alert,
+    window_metrics,
 )
 
 SCHEMA = """
@@ -65,13 +66,51 @@ class GymEvalTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             load_slice(self.db, [])
 
-    def test_temporal_split_is_ordered(self):
-        rows = load_slice(self.db, ["2026-01-01T02"])
-        train, test = temporal_split(rows, 0.7)
-        self.assertEqual([r["id"] for r in train], [2, 3])
-        self.assertEqual([r["id"] for r in test], [5])
+    def test_hour_folds_are_disjoint_and_cover(self):
+        rows = [
+            {"id": 1, "timestamp": "2026-01-01T01:00:00Z", "label": 0},
+            {"id": 2, "timestamp": "2026-01-01T01:10:00Z", "label": 1},
+            {"id": 3, "timestamp": "2026-01-01T02:00:00Z", "label": 0},
+            {"id": 4, "timestamp": "2026-01-01T03:00:00Z", "label": 1},
+        ]
+        folds = hour_folds(rows)
+        self.assertEqual([f["test_hour"] for f in folds],
+                         ["2026-01-01T01", "2026-01-01T02", "2026-01-01T03"])
+        seen = []
+        for f in folds:
+            self.assertNotEqual(f["test_hour"], f["val_hour"])
+            train_hours = {r["timestamp"][:13] for r in f["train"]}
+            self.assertNotIn(f["test_hour"], train_hours)
+            self.assertNotIn(f["val_hour"], train_hours)
+            self.assertTrue(f["test"] and f["val"] and f["train"])
+            seen.extend(r["id"] for r in f["test"])
+        self.assertEqual(sorted(seen), [1, 2, 3, 4])  # 每行恰好做一次测试
         with self.assertRaises(ValueError):
-            temporal_split(rows, 1.0)
+            hour_folds(rows[:3])  # 只有两个不同小时
+
+    def test_window_metrics_aggregate(self):
+        rows = [
+            {"timestamp": "2026-01-01T01:00:01Z", "label": 1},
+            {"timestamp": "2026-01-01T01:02:00Z", "label": 1},   # 与上一条同一 5 分钟窗
+            {"timestamp": "2026-01-01T01:06:00Z", "label": 0},
+            {"timestamp": "2026-01-01T01:12:00Z", "label": 0},
+        ]
+        out = window_metrics(rows, [True, False, False, True])
+        self.assertEqual(out["windows"], 3)
+        self.assertEqual(out["malicious_windows"], 1)
+        self.assertEqual(out["benign_windows"], 2)
+        self.assertEqual(out["recall"], 1.0)
+        self.assertEqual(out["alerted_benign_windows"], 1)
+        self.assertEqual(out["false_positive_rate"], 0.5)
+        with self.assertRaises(ValueError):
+            window_metrics(rows, [True])
+        with self.assertRaises(ValueError):
+            window_metrics(rows, [True] * 4, minutes=0)
+        # 聚合门槛：同一窗口两条命中，≥3 条不算告警
+        out3 = window_metrics(rows, [True, True, False, True], min_hits=3)
+        self.assertEqual(out3["recall"], 0.0)
+        self.assertEqual(out3["alerted_benign_windows"], 0)
+        self.assertEqual(out3["min_hits"], 3)
 
     def test_alert_severity_unified(self):
         alert = to_alert(load_slice(self.db, ["2026-01-01T02"])[0], 0)

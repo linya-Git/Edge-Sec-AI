@@ -12,13 +12,11 @@
   "slice": {
     "n": 248697,
     "malicious": 25980,
-    "malicious_rate": 0.10446446881144525,
-    "train_n": 174087,
-    "test_n": 74610
+    "malicious_rate": 0.10446446881144525
   },
   "split": {
-    "ratio": 0.7,
-    "order": "id (temporal)"
+    "order": "leave-one-hour-out (grouped)",
+    "folds": 7
   },
   "rule": {
     "n": 248697,
@@ -28,8 +26,8 @@
     "false_positive_rate": 0.024165196190681446,
     "hit_tp": 1240,
     "hit_fp": 5382,
-    "p50_ms": 0.2602929998829495,
-    "p95_ms": 0.5913210006838199,
+    "p50_ms": 0.2681760015548207,
+    "p95_ms": 2.872891000151867,
     "by_source": {
       "auth_log": {
         "n": 425,
@@ -81,37 +79,641 @@
       }
     }
   },
-  "gbdt": {
-    "fit_s": 149.16276286100037,
-    "threshold": 0.5,
-    "recall_at_threshold": 0.5244803695150115,
-    "fpr_at_threshold": 0.003275208491281274,
-    "ece_before": 0.0485558698057151,
-    "temperature": 0.7100891811406219,
-    "ece_after": 0.03636012999158471,
-    "bands": {
-      "n": 74610,
-      "bands": {
-        "low": 0.35,
-        "high": 0.85
+  "summary": {
+    "folds": 7,
+    "test_n": 248697,
+    "test_malicious": 25980,
+    "recall": 0.6588144726712856,
+    "fpr": 0.047912822101590806,
+    "recall_per_fold_min": 0.47344110854503463,
+    "recall_per_fold_max": 0.9672055427251732,
+    "fpr_per_fold_max": 0.158351796674052,
+    "ece_before_mean": 0.12678711148478286,
+    "ece_after_val_t_mean": 0.12958671504173855,
+    "temperature_val_range": [
+      0.4134234901753388,
+      1.7933524165811074
+    ],
+    "windows": {
+      "rule1": {
+        "windows": 84,
+        "malicious_windows": 12,
+        "benign_windows": 72,
+        "hit_malicious_windows": 12,
+        "alerted_benign_windows": 66,
+        "recall": 1.0,
+        "false_positive_rate": 0.9166666666666666
       },
-      "suppressed": {
-        "count": 68720,
-        "rate": 0.9210561586918644
+      "rule3": {
+        "windows": 84,
+        "malicious_windows": 12,
+        "benign_windows": 72,
+        "hit_malicious_windows": 12,
+        "alerted_benign_windows": 65,
+        "recall": 1.0,
+        "false_positive_rate": 0.9027777777777778
       },
-      "escalated": {
-        "count": 4536,
-        "rate": 0.060796139927623644
+      "gbdt3": {
+        "windows": 84,
+        "malicious_windows": 12,
+        "benign_windows": 72,
+        "hit_malicious_windows": 12,
+        "alerted_benign_windows": 62,
+        "recall": 1.0,
+        "false_positive_rate": 0.8611111111111112
       },
-      "auto_high_conf": {
-        "count": 1354,
-        "rate": 0.018147701380511996,
-        "precision": 0.9911373707533235,
-        "false_positive": 12
+      "gbdt_high": {
+        "windows": 84,
+        "malicious_windows": 12,
+        "benign_windows": 72,
+        "hit_malicious_windows": 12,
+        "alerted_benign_windows": 33,
+        "recall": 1.0,
+        "false_positive_rate": 0.4583333333333333
+      }
+    }
+  },
+  "folds": [
+    {
+      "test_hour": "2012-12-30T20",
+      "val_hour": "2012-12-31T02",
+      "test_n": 38710,
+      "test_malicious": 4330,
+      "windows": {
+        "rule1": {
+          "minutes": 5,
+          "min_hits": 1,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 1.0,
+          "alerted_benign_windows": 10
+        },
+        "rule3": {
+          "minutes": 5,
+          "min_hits": 3,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 1.0,
+          "alerted_benign_windows": 10
+        },
+        "gbdt3": {
+          "minutes": 5,
+          "min_hits": 3,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 0.9,
+          "alerted_benign_windows": 9
+        },
+        "gbdt_high": {
+          "minutes": 5,
+          "min_hits": 1,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 0.3,
+          "alerted_benign_windows": 3
+        }
       },
-      "attack_total": 8660,
-      "benign_total": 65950
+      "gbdt": {
+        "fit_s": 21.121907451997686,
+        "threshold": 0.5,
+        "recall_at_threshold": 0.47344110854503463,
+        "fpr_at_threshold": 0.007329842931937173,
+        "ece_before": 0.04333098806488155,
+        "temperature_val": 0.7534957189786043,
+        "ece_after_val_t": 0.03416912712863781,
+        "temperature_in_sample": 0.7521583429304404,
+        "ece_after_in_sample_t": 0.03412052045224558,
+        "bands": {
+          "n": 38710,
+          "bands": {
+            "low": 0.35,
+            "high": 0.85
+          },
+          "suppressed": {
+            "count": 35672,
+            "rate": 0.9215189873417722
+          },
+          "escalated": {
+            "count": 2493,
+            "rate": 0.06440196331697236
+          },
+          "auto_high_conf": {
+            "count": 545,
+            "rate": 0.014079049341255489,
+            "precision": 0.9889908256880734,
+            "false_positive": 6
+          },
+          "attack_total": 4330,
+          "benign_total": 34380
+        },
+        "malicious_in_low_band": 1795
+      }
     },
-    "malicious_in_low_band": 3166
-  }
+    {
+      "test_hour": "2012-12-31T02",
+      "val_hour": "2012-12-31T05",
+      "test_n": 37692,
+      "test_malicious": 4330,
+      "windows": {
+        "rule1": {
+          "minutes": 5,
+          "min_hits": 1,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 1.0,
+          "alerted_benign_windows": 10
+        },
+        "rule3": {
+          "minutes": 5,
+          "min_hits": 3,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 1.0,
+          "alerted_benign_windows": 10
+        },
+        "gbdt3": {
+          "minutes": 5,
+          "min_hits": 3,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 1.0,
+          "alerted_benign_windows": 10
+        },
+        "gbdt_high": {
+          "minutes": 5,
+          "min_hits": 1,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 1.0,
+          "alerted_benign_windows": 10
+        }
+      },
+      "gbdt": {
+        "fit_s": 17.19690161700055,
+        "threshold": 0.5,
+        "recall_at_threshold": 0.917782909930716,
+        "fpr_at_threshold": 0.06369522210898627,
+        "ece_before": 0.16102179014287138,
+        "temperature_val": 0.5984618228777722,
+        "ece_after_val_t": 0.11016306073412789,
+        "temperature_in_sample": 0.7483037246469333,
+        "ece_after_in_sample_t": 0.12910062313342752,
+        "bands": {
+          "n": 37692,
+          "bands": {
+            "low": 0.35,
+            "high": 0.85
+          },
+          "suppressed": {
+            "count": 28943,
+            "rate": 0.7678817786267643
+          },
+          "escalated": {
+            "count": 5604,
+            "rate": 0.14867876472461
+          },
+          "auto_high_conf": {
+            "count": 3145,
+            "rate": 0.0834394566486257,
+            "precision": 0.9052464228934817,
+            "false_positive": 298
+          },
+          "attack_total": 4330,
+          "benign_total": 33362
+        },
+        "malicious_in_low_band": 178
+      }
+    },
+    {
+      "test_hour": "2012-12-31T05",
+      "val_hour": "2013-01-04T11",
+      "test_n": 38926,
+      "test_malicious": 4330,
+      "windows": {
+        "rule1": {
+          "minutes": 5,
+          "min_hits": 1,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 1.0,
+          "alerted_benign_windows": 10
+        },
+        "rule3": {
+          "minutes": 5,
+          "min_hits": 3,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 1.0,
+          "alerted_benign_windows": 10
+        },
+        "gbdt3": {
+          "minutes": 5,
+          "min_hits": 3,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 1.0,
+          "alerted_benign_windows": 10
+        },
+        "gbdt_high": {
+          "minutes": 5,
+          "min_hits": 1,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 0.2,
+          "alerted_benign_windows": 2
+        }
+      },
+      "gbdt": {
+        "fit_s": 16.713403896999807,
+        "threshold": 0.5,
+        "recall_at_threshold": 0.5697459584295612,
+        "fpr_at_threshold": 0.03387674875708174,
+        "ece_before": 0.047353717147081094,
+        "temperature_val": 1.180222826533146,
+        "ece_after_val_t": 0.06478228444006053,
+        "temperature_in_sample": 0.7126537038429056,
+        "ece_after_in_sample_t": 0.03209072858100551,
+        "bands": {
+          "n": 38926,
+          "bands": {
+            "low": 0.35,
+            "high": 0.85
+          },
+          "suppressed": {
+            "count": 32990,
+            "rate": 0.8475055233006217
+          },
+          "escalated": {
+            "count": 5398,
+            "rate": 0.13867338025998047
+          },
+          "auto_high_conf": {
+            "count": 538,
+            "rate": 0.013821096439397832,
+            "precision": 0.9962825278810409,
+            "false_positive": 2
+          },
+          "attack_total": 4330,
+          "benign_total": 34596
+        },
+        "malicious_in_low_band": 895
+      }
+    },
+    {
+      "test_hour": "2013-01-04T11",
+      "val_hour": "2013-01-04T12",
+      "test_n": 40884,
+      "test_malicious": 3609,
+      "windows": {
+        "rule1": {
+          "minutes": 5,
+          "min_hits": 1,
+          "windows": 12,
+          "malicious_windows": 1,
+          "benign_windows": 11,
+          "recall": 1.0,
+          "false_positive_rate": 1.0,
+          "alerted_benign_windows": 11
+        },
+        "rule3": {
+          "minutes": 5,
+          "min_hits": 3,
+          "windows": 12,
+          "malicious_windows": 1,
+          "benign_windows": 11,
+          "recall": 1.0,
+          "false_positive_rate": 1.0,
+          "alerted_benign_windows": 11
+        },
+        "gbdt3": {
+          "minutes": 5,
+          "min_hits": 3,
+          "windows": 12,
+          "malicious_windows": 1,
+          "benign_windows": 11,
+          "recall": 1.0,
+          "false_positive_rate": 1.0,
+          "alerted_benign_windows": 11
+        },
+        "gbdt_high": {
+          "minutes": 5,
+          "min_hits": 1,
+          "windows": 12,
+          "malicious_windows": 1,
+          "benign_windows": 11,
+          "recall": 1.0,
+          "false_positive_rate": 0.5454545454545454,
+          "alerted_benign_windows": 6
+        }
+      },
+      "gbdt": {
+        "fit_s": 17.67562625300343,
+        "threshold": 0.5,
+        "recall_at_threshold": 0.5300637295649765,
+        "fpr_at_threshold": 0.019637826961770622,
+        "ece_before": 0.03612029379558692,
+        "temperature_val": 0.4134234901753388,
+        "ece_after_val_t": 0.02939583825691802,
+        "temperature_in_sample": 0.6832434720262117,
+        "ece_after_in_sample_t": 0.014375059199485788,
+        "bands": {
+          "n": 40884,
+          "bands": {
+            "low": 0.35,
+            "high": 0.85
+          },
+          "suppressed": {
+            "count": 37759,
+            "rate": 0.9235642305058214
+          },
+          "escalated": {
+            "count": 1917,
+            "rate": 0.046888758438508954
+          },
+          "auto_high_conf": {
+            "count": 1208,
+            "rate": 0.0295470110556697,
+            "precision": 0.9279801324503312,
+            "false_positive": 87
+          },
+          "attack_total": 3609,
+          "benign_total": 37275
+        },
+        "malicious_in_low_band": 1360
+      }
+    },
+    {
+      "test_hour": "2013-01-04T12",
+      "val_hour": "2013-01-04T23",
+      "test_n": 42710,
+      "test_malicious": 721,
+      "windows": {
+        "rule1": {
+          "minutes": 5,
+          "min_hits": 1,
+          "windows": 12,
+          "malicious_windows": 1,
+          "benign_windows": 11,
+          "recall": 1.0,
+          "false_positive_rate": 1.0,
+          "alerted_benign_windows": 11
+        },
+        "rule3": {
+          "minutes": 5,
+          "min_hits": 3,
+          "windows": 12,
+          "malicious_windows": 1,
+          "benign_windows": 11,
+          "recall": 1.0,
+          "false_positive_rate": 1.0,
+          "alerted_benign_windows": 11
+        },
+        "gbdt3": {
+          "minutes": 5,
+          "min_hits": 3,
+          "windows": 12,
+          "malicious_windows": 1,
+          "benign_windows": 11,
+          "recall": 1.0,
+          "false_positive_rate": 0.9090909090909091,
+          "alerted_benign_windows": 10
+        },
+        "gbdt_high": {
+          "minutes": 5,
+          "min_hits": 1,
+          "windows": 12,
+          "malicious_windows": 1,
+          "benign_windows": 11,
+          "recall": 1.0,
+          "false_positive_rate": 0.0,
+          "alerted_benign_windows": 0
+        }
+      },
+      "gbdt": {
+        "fit_s": 22.268699324999034,
+        "threshold": 0.5,
+        "recall_at_threshold": 0.5672676837725381,
+        "fpr_at_threshold": 0.0032627592941008358,
+        "ece_before": 0.05333405013994335,
+        "temperature_val": 1.7933524165811074,
+        "ece_after_val_t": 0.14015845770706914,
+        "temperature_in_sample": 0.6780917213022677,
+        "ece_after_in_sample_t": 0.02383550082908026,
+        "bands": {
+          "n": 42710,
+          "bands": {
+            "low": 0.35,
+            "high": 0.85
+          },
+          "suppressed": {
+            "count": 39597,
+            "rate": 0.927113088269726
+          },
+          "escalated": {
+            "count": 3061,
+            "rate": 0.07166939826738469
+          },
+          "auto_high_conf": {
+            "count": 52,
+            "rate": 0.0012175134628892531,
+            "precision": 1.0,
+            "false_positive": 0
+          },
+          "attack_total": 721,
+          "benign_total": 41989
+        },
+        "malicious_in_low_band": 116
+      }
+    },
+    {
+      "test_hour": "2013-01-04T23",
+      "val_hour": "2013-01-05T21",
+      "test_n": 6178,
+      "test_malicious": 4330,
+      "windows": {
+        "rule1": {
+          "minutes": 5,
+          "min_hits": 1,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 0.4,
+          "alerted_benign_windows": 4
+        },
+        "rule3": {
+          "minutes": 5,
+          "min_hits": 3,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 0.3,
+          "alerted_benign_windows": 3
+        },
+        "gbdt3": {
+          "minutes": 5,
+          "min_hits": 3,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 0.2,
+          "alerted_benign_windows": 2
+        },
+        "gbdt_high": {
+          "minutes": 5,
+          "min_hits": 1,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 0.2,
+          "alerted_benign_windows": 2
+        }
+      },
+      "gbdt": {
+        "fit_s": 21.24674411900196,
+        "threshold": 0.5,
+        "recall_at_threshold": 0.4884526558891455,
+        "fpr_at_threshold": 0.01893939393939394,
+        "ece_before": 0.32479385495192525,
+        "temperature_val": 0.7031882295980703,
+        "ece_after_val_t": 0.3304033557220537,
+        "temperature_in_sample": 0.7222076832620521,
+        "ece_after_in_sample_t": 0.3300790934648073,
+        "bands": {
+          "n": 6178,
+          "bands": {
+            "low": 0.35,
+            "high": 0.85
+          },
+          "suppressed": {
+            "count": 3239,
+            "rate": 0.5242797021689867
+          },
+          "escalated": {
+            "count": 2239,
+            "rate": 0.3624150210424085
+          },
+          "auto_high_conf": {
+            "count": 700,
+            "rate": 0.11330527678860472,
+            "precision": 0.99,
+            "false_positive": 7
+          },
+          "attack_total": 4330,
+          "benign_total": 1848
+        },
+        "malicious_in_low_band": 1456
+      }
+    },
+    {
+      "test_hour": "2013-01-05T21",
+      "val_hour": "2012-12-30T20",
+      "test_n": 43597,
+      "test_malicious": 4330,
+      "windows": {
+        "rule1": {
+          "minutes": 5,
+          "min_hits": 1,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 1.0,
+          "alerted_benign_windows": 10
+        },
+        "rule3": {
+          "minutes": 5,
+          "min_hits": 3,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 1.0,
+          "alerted_benign_windows": 10
+        },
+        "gbdt3": {
+          "minutes": 5,
+          "min_hits": 3,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 1.0,
+          "alerted_benign_windows": 10
+        },
+        "gbdt_high": {
+          "minutes": 5,
+          "min_hits": 1,
+          "windows": 12,
+          "malicious_windows": 2,
+          "benign_windows": 10,
+          "recall": 1.0,
+          "false_positive_rate": 1.0,
+          "alerted_benign_windows": 10
+        }
+      },
+      "gbdt": {
+        "fit_s": 17.877473062999343,
+        "threshold": 0.5,
+        "recall_at_threshold": 0.9672055427251732,
+        "fpr_at_threshold": 0.158351796674052,
+        "ece_before": 0.2215550861511904,
+        "temperature_val": 0.7120215749224652,
+        "ece_after_val_t": 0.19803488130330268,
+        "temperature_in_sample": 0.7479092419426703,
+        "ece_after_in_sample_t": 0.20121670151367216,
+        "bands": {
+          "n": 43597,
+          "bands": {
+            "low": 0.35,
+            "high": 0.85
+          },
+          "suppressed": {
+            "count": 28250,
+            "rate": 0.6479803656214878
+          },
+          "escalated": {
+            "count": 11624,
+            "rate": 0.26662385026492647
+          },
+          "auto_high_conf": {
+            "count": 3723,
+            "rate": 0.0853957841135858,
+            "precision": 0.8305130271286597,
+            "false_positive": 631
+          },
+          "attack_total": 4330,
+          "benign_total": 39267
+        },
+        "malicious_in_low_band": 85
+      }
+    }
+  ]
 }
