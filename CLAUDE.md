@@ -32,7 +32,7 @@
 ## 当前仓库
 
 ```text
-engine/      采集 → 检测 → 研判 → 处置（干跑）四阶段管线；adjudicate 有 registry + router
+engine/      采集 → 检测 → 研判 → 处置（干跑）四阶段管线；adjudicate 有 registry + router；contracts 是统一契约层
 codescan/    代码漏洞线；CLI = python3 -m engine.main scan <目录>
 bench/       评测台（合成 / 真实 CVE / 微调）
 tests/       全量单测，默认 discover

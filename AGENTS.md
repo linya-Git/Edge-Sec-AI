@@ -21,7 +21,7 @@
 
 | 层 | 职责 | 当前对应物 |
 | --- | --- | --- |
-| 契约层 | 统一 Finding / Evidence / Asset / Verdict / Plan 结构，字段带版本号 | 部分在 `engine/adjudicate`，未统一 |
+| 契约层 | 统一 Finding / Evidence / Asset / Verdict / Plan 结构，字段带版本号 | `engine/contracts/` 已建契约，管线尚未接入 |
 | 采集与适配 | 接入扫描器、日志、资产信息；只读、离线优先 | `engine/ingest/`，工具适配未做 |
 | 确定性检测 | 规则、粗筛、配置与版本匹配；CPU 毫秒级 | `engine/detect/`、`codescan/` |
 | 证据与关联 | 资产—软件—漏洞—事件关联，多源证据交叉 | 未做 |
@@ -37,6 +37,7 @@
 
 ```text
 engine/         常驻服务：采集 → 检测 → 研判 → 处置（干跑）。防御研判线主干，已经跑通。
+  contracts/    统一契约层：Finding / Evidence / Asset / Verdict / Plan（schema_version 1.0，尚未接管线）
   casework/     案件工作流：阶段 A 确定性流程（只读工具、case、模板摘要、trace）+ 阶段 B 受约束工具循环（agent.py、ollama.py）
   ingest/       流式采集、去重、脱敏（redact.py）、日志尾随（tailer.py）
   detect/       规则引擎（攻击特征，可热载）
