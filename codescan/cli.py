@@ -9,13 +9,13 @@
 标为“已知”，--strict 只对新增确认项失败，便于在 CI 里只拦新问题。
 
 用法：
-    python3 codescan/cli.py examples --out /tmp/secai-report.md
-    python3 codescan/cli.py . --collect-only
-    python3 codescan/cli.py src --format json --no-llm --out /tmp/report.json
-    python3 codescan/cli.py src --format html --out /tmp/report.html
-    python3 codescan/cli.py src --format sarif --out /tmp/secai.sarif
-    python3 codescan/cli.py src --baseline /tmp/old.json --strict
-    python3 codescan/cli.py src --write-baseline /tmp/secai-baseline.json
+    python3 -m codescan.cli examples --out /tmp/secai-report.md
+    python3 -m codescan.cli . --collect-only
+    python3 -m codescan.cli src --format json --no-llm --out /tmp/report.json
+    python3 -m codescan.cli src --format html --out /tmp/report.html
+    python3 -m codescan.cli src --format sarif --out /tmp/secai.sarif
+    python3 -m codescan.cli src --baseline /tmp/old.json --strict
+    python3 -m codescan.cli src --write-baseline /tmp/secai-baseline.json
 
 退出码：0 成功；1 有文件执行失败（或 --strict 下有确认/新增确认告警）；
 2 参数/IO 错误。
@@ -83,12 +83,8 @@ class _NoModelJudge:
         )
 
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="scan_dir.py",
-        description="Sec-AI 目录扫描（只读）：粗筛 → 判定 → 模板，输出 Markdown/JSON/HTML/SARIF 报告。",
-        epilog="退出码：0 成功；1 有文件失败或 --strict 下有确认告警；2 参数/IO 错误。",
-    )
+def add_scan_args(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
+    """扫描参数的唯一来源：`python3 -m codescan.cli` 与 `engine.main scan` 都调这里。"""
     parser.add_argument("target", help="要扫描的目录")
     parser.add_argument("--out", help="报告路径（默认写到当前目录）")
     parser.add_argument(
@@ -133,6 +129,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--max-findings", type=int, default=3, help="单文件最多研判条数")
     return parser
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="codescan.cli",
+        description="Sec-AI 目录扫描（只读）：粗筛 → 判定 → 模板，输出 Markdown/JSON/HTML/SARIF 报告。",
+        epilog="退出码：0 成功；1 有文件失败或 --strict 下有确认告警；2 参数/IO 错误。",
+    )
+    return add_scan_args(parser)
 
 
 def _default_out(fmt: str, now: datetime) -> Path:
