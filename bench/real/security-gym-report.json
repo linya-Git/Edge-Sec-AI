@@ -31,8 +31,8 @@
     "false_positive_rate": 0.024165196190681446,
     "hit_tp": 1240,
     "hit_fp": 5382,
-    "p50_ms": 0.28398100039339624,
-    "p95_ms": 0.4382820006867405,
+    "p50_ms": 0.2388190000601753,
+    "p95_ms": 2.465197999981683,
     "by_source": {
       "auth_log": {
         "n": 425,
@@ -101,7 +101,7 @@
           1.2936421476816147
         ],
         "n_features": 9,
-        "fit_s_mean": 3.3849447279998066
+        "fit_s_mean": 2.5994015052857384
       },
       "ebpf": {
         "recall": 0.38502694380292535,
@@ -117,7 +117,7 @@
           3.8672240885953033
         ],
         "n_features": 57,
-        "fit_s_mean": 33.39414323999985
+        "fit_s_mean": 5.144065520285754
       },
       "hybrid": {
         "recall": 0.8446112394149345,
@@ -133,7 +133,7 @@
           1.8650686895123183
         ],
         "n_features": 66,
-        "fit_s_mean": 9.90053422271428
+        "fit_s_mean": 6.880806656571459
       }
     },
     "windows": {
@@ -173,6 +173,15 @@
           "alerted_benign_windows": 44,
           "recall": 1.0,
           "false_positive_rate": 0.6111111111111112
+        },
+        "gbdt_selected": {
+          "windows": 84,
+          "malicious_windows": 12,
+          "benign_windows": 72,
+          "hit_malicious_windows": 10,
+          "alerted_benign_windows": 3,
+          "recall": 0.8333333333333334,
+          "false_positive_rate": 0.041666666666666664
         }
       },
       "ebpf": {
@@ -193,6 +202,15 @@
           "alerted_benign_windows": 21,
           "recall": 1.0,
           "false_positive_rate": 0.2916666666666667
+        },
+        "gbdt_selected": {
+          "windows": 84,
+          "malicious_windows": 12,
+          "benign_windows": 72,
+          "hit_malicious_windows": 9,
+          "alerted_benign_windows": 0,
+          "recall": 0.75,
+          "false_positive_rate": 0.0
         }
       },
       "hybrid": {
@@ -213,6 +231,15 @@
           "alerted_benign_windows": 13,
           "recall": 1.0,
           "false_positive_rate": 0.18055555555555555
+        },
+        "gbdt_selected": {
+          "windows": 84,
+          "malicious_windows": 12,
+          "benign_windows": 72,
+          "hit_malicious_windows": 11,
+          "alerted_benign_windows": 0,
+          "recall": 0.9166666666666666,
+          "false_positive_rate": 0.0
         }
       }
     }
@@ -227,6 +254,7 @@
         "rule1": {
           "minutes": 5,
           "min_hits": 1,
+          "min_share": 0.0,
           "windows": 12,
           "malicious_windows": 2,
           "benign_windows": 10,
@@ -237,6 +265,7 @@
         "rule3": {
           "minutes": 5,
           "min_hits": 3,
+          "min_share": 0.0,
           "windows": 12,
           "malicious_windows": 2,
           "benign_windows": 10,
@@ -250,7 +279,7 @@
           "metrics": {
             "feature_mode": "text",
             "n_features": 9,
-            "fit_s": 3.301095776998409,
+            "fit_s": 3.169919209999989,
             "threshold": 0.5,
             "recall_at_threshold": 0.7475750577367205,
             "fpr_at_threshold": 0.009627690517742874,
@@ -284,10 +313,18 @@
             },
             "malicious_in_low_band": 568
           },
+          "window_rule": {
+            "min_hits": 10,
+            "min_share": 0.05,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
@@ -298,12 +335,24 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
               "recall": 1.0,
               "false_positive_rate": 0.7,
               "alerted_benign_windows": 7
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 10,
+              "min_share": 0.05,
+              "windows": 12,
+              "malicious_windows": 2,
+              "benign_windows": 10,
+              "recall": 0.5,
+              "false_positive_rate": 0.1,
+              "alerted_benign_windows": 1
             }
           }
         },
@@ -311,7 +360,7 @@
           "metrics": {
             "feature_mode": "ebpf",
             "n_features": 57,
-            "fit_s": 193.7986691920014,
+            "fit_s": 5.701358343000038,
             "threshold": 0.5,
             "recall_at_threshold": 0.3979214780600462,
             "fpr_at_threshold": 0.008318789994182665,
@@ -345,10 +394,18 @@
             },
             "malicious_in_low_band": 2355
           },
+          "window_rule": {
+            "min_hits": 10,
+            "min_share": 0.05,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
@@ -359,12 +416,24 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
               "recall": 1.0,
               "false_positive_rate": 0.1,
               "alerted_benign_windows": 1
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 10,
+              "min_share": 0.05,
+              "windows": 12,
+              "malicious_windows": 2,
+              "benign_windows": 10,
+              "recall": 0.5,
+              "false_positive_rate": 0.0,
+              "alerted_benign_windows": 0
             }
           }
         },
@@ -372,7 +441,7 @@
           "metrics": {
             "feature_mode": "hybrid",
             "n_features": 66,
-            "fit_s": 13.609211243998288,
+            "fit_s": 6.997772712999904,
             "threshold": 0.5,
             "recall_at_threshold": 0.8237875288683603,
             "fpr_at_threshold": 8.726003490401397e-05,
@@ -406,10 +475,18 @@
             },
             "malicious_in_low_band": 97
           },
+          "window_rule": {
+            "min_hits": 10,
+            "min_share": 0.05,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
@@ -420,12 +497,24 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
               "recall": 1.0,
               "false_positive_rate": 0.1,
               "alerted_benign_windows": 1
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 10,
+              "min_share": 0.05,
+              "windows": 12,
+              "malicious_windows": 2,
+              "benign_windows": 10,
+              "recall": 0.5,
+              "false_positive_rate": 0.0,
+              "alerted_benign_windows": 0
             }
           }
         }
@@ -440,6 +529,7 @@
         "rule1": {
           "minutes": 5,
           "min_hits": 1,
+          "min_share": 0.0,
           "windows": 12,
           "malicious_windows": 2,
           "benign_windows": 10,
@@ -450,6 +540,7 @@
         "rule3": {
           "minutes": 5,
           "min_hits": 3,
+          "min_share": 0.0,
           "windows": 12,
           "malicious_windows": 2,
           "benign_windows": 10,
@@ -463,7 +554,7 @@
           "metrics": {
             "feature_mode": "text",
             "n_features": 9,
-            "fit_s": 3.5571245920000365,
+            "fit_s": 2.3449241959999654,
             "threshold": 0.5,
             "recall_at_threshold": 0.7392609699769053,
             "fpr_at_threshold": 0.0035369582159342967,
@@ -497,10 +588,18 @@
             },
             "malicious_in_low_band": 499
           },
+          "window_rule": {
+            "min_hits": 10,
+            "min_share": 0.05,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
@@ -511,12 +610,24 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
               "recall": 1.0,
               "false_positive_rate": 0.5,
               "alerted_benign_windows": 5
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 10,
+              "min_share": 0.05,
+              "windows": 12,
+              "malicious_windows": 2,
+              "benign_windows": 10,
+              "recall": 1.0,
+              "false_positive_rate": 0.0,
+              "alerted_benign_windows": 0
             }
           }
         },
@@ -524,7 +635,7 @@
           "metrics": {
             "feature_mode": "ebpf",
             "n_features": 57,
-            "fit_s": 6.943035460000829,
+            "fit_s": 4.99472803499998,
             "threshold": 0.5,
             "recall_at_threshold": 0.39676674364896075,
             "fpr_at_threshold": 0.009651699538396978,
@@ -558,10 +669,18 @@
             },
             "malicious_in_low_band": 2364
           },
+          "window_rule": {
+            "min_hits": 10,
+            "min_share": 0.0,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
@@ -572,6 +691,18 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
+              "windows": 12,
+              "malicious_windows": 2,
+              "benign_windows": 10,
+              "recall": 1.0,
+              "false_positive_rate": 0.0,
+              "alerted_benign_windows": 0
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 10,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
@@ -585,7 +716,7 @@
           "metrics": {
             "feature_mode": "hybrid",
             "n_features": 66,
-            "fit_s": 9.79876359300033,
+            "fit_s": 6.752378265000061,
             "threshold": 0.5,
             "recall_at_threshold": 0.8230946882217091,
             "fpr_at_threshold": 2.9974222168934716e-05,
@@ -619,10 +750,18 @@
             },
             "malicious_in_low_band": 170
           },
+          "window_rule": {
+            "min_hits": 10,
+            "min_share": 0.05,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
@@ -633,12 +772,24 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
               "recall": 1.0,
               "false_positive_rate": 0.1,
               "alerted_benign_windows": 1
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 10,
+              "min_share": 0.05,
+              "windows": 12,
+              "malicious_windows": 2,
+              "benign_windows": 10,
+              "recall": 1.0,
+              "false_positive_rate": 0.0,
+              "alerted_benign_windows": 0
             }
           }
         }
@@ -653,6 +804,7 @@
         "rule1": {
           "minutes": 5,
           "min_hits": 1,
+          "min_share": 0.0,
           "windows": 12,
           "malicious_windows": 2,
           "benign_windows": 10,
@@ -663,6 +815,7 @@
         "rule3": {
           "minutes": 5,
           "min_hits": 3,
+          "min_share": 0.0,
           "windows": 12,
           "malicious_windows": 2,
           "benign_windows": 10,
@@ -676,7 +829,7 @@
           "metrics": {
             "feature_mode": "text",
             "n_features": 9,
-            "fit_s": 3.555501421000372,
+            "fit_s": 2.2184424270001273,
             "threshold": 0.5,
             "recall_at_threshold": 0.7464203233256351,
             "fpr_at_threshold": 0.003121748178980229,
@@ -710,10 +863,18 @@
             },
             "malicious_in_low_band": 397
           },
+          "window_rule": {
+            "min_hits": 3,
+            "min_share": 0.1,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
@@ -724,12 +885,24 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
               "recall": 1.0,
               "false_positive_rate": 0.4,
               "alerted_benign_windows": 4
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 3,
+              "min_share": 0.1,
+              "windows": 12,
+              "malicious_windows": 2,
+              "benign_windows": 10,
+              "recall": 0.5,
+              "false_positive_rate": 0.0,
+              "alerted_benign_windows": 0
             }
           }
         },
@@ -737,7 +910,7 @@
           "metrics": {
             "feature_mode": "ebpf",
             "n_features": 57,
-            "fit_s": 5.647915630997886,
+            "fit_s": 4.402089212999954,
             "threshold": 0.5,
             "recall_at_threshold": 0.34988452655889146,
             "fpr_at_threshold": 0.003410798936293213,
@@ -771,10 +944,18 @@
             },
             "malicious_in_low_band": 2365
           },
+          "window_rule": {
+            "min_hits": 10,
+            "min_share": 0.05,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
@@ -785,12 +966,24 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
               "recall": 1.0,
               "false_positive_rate": 0.7,
               "alerted_benign_windows": 7
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 10,
+              "min_share": 0.05,
+              "windows": 12,
+              "malicious_windows": 2,
+              "benign_windows": 10,
+              "recall": 0.5,
+              "false_positive_rate": 0.0,
+              "alerted_benign_windows": 0
             }
           }
         },
@@ -798,7 +991,7 @@
           "metrics": {
             "feature_mode": "hybrid",
             "n_features": 66,
-            "fit_s": 9.095177167000656,
+            "fit_s": 6.391531653000129,
             "threshold": 0.5,
             "recall_at_threshold": 0.8224018475750577,
             "fpr_at_threshold": 0.00020233553011908892,
@@ -832,10 +1025,18 @@
             },
             "malicious_in_low_band": 101
           },
+          "window_rule": {
+            "min_hits": 10,
+            "min_share": 0.05,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
@@ -846,12 +1047,24 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
               "recall": 1.0,
               "false_positive_rate": 0.4,
               "alerted_benign_windows": 4
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 10,
+              "min_share": 0.05,
+              "windows": 12,
+              "malicious_windows": 2,
+              "benign_windows": 10,
+              "recall": 1.0,
+              "false_positive_rate": 0.0,
+              "alerted_benign_windows": 0
             }
           }
         }
@@ -866,6 +1079,7 @@
         "rule1": {
           "minutes": 5,
           "min_hits": 1,
+          "min_share": 0.0,
           "windows": 12,
           "malicious_windows": 1,
           "benign_windows": 11,
@@ -876,6 +1090,7 @@
         "rule3": {
           "minutes": 5,
           "min_hits": 3,
+          "min_share": 0.0,
           "windows": 12,
           "malicious_windows": 1,
           "benign_windows": 11,
@@ -889,7 +1104,7 @@
           "metrics": {
             "feature_mode": "text",
             "n_features": 9,
-            "fit_s": 2.9493021729977045,
+            "fit_s": 2.2375261099998625,
             "threshold": 0.5,
             "recall_at_threshold": 0.8814075921307841,
             "fpr_at_threshold": 0.04563380281690141,
@@ -923,10 +1138,18 @@
             },
             "malicious_in_low_band": 211
           },
+          "window_rule": {
+            "min_hits": 10,
+            "min_share": 0.05,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 1,
               "benign_windows": 11,
@@ -937,12 +1160,24 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 1,
               "benign_windows": 11,
               "recall": 1.0,
               "false_positive_rate": 0.7272727272727273,
               "alerted_benign_windows": 8
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 10,
+              "min_share": 0.05,
+              "windows": 12,
+              "malicious_windows": 1,
+              "benign_windows": 11,
+              "recall": 1.0,
+              "false_positive_rate": 0.09090909090909091,
+              "alerted_benign_windows": 1
             }
           }
         },
@@ -950,7 +1185,7 @@
           "metrics": {
             "feature_mode": "ebpf",
             "n_features": 57,
-            "fit_s": 6.3946795529991505,
+            "fit_s": 5.005930672999966,
             "threshold": 0.5,
             "recall_at_threshold": 0.41562759767248547,
             "fpr_at_threshold": 0.011562709590878606,
@@ -984,10 +1219,18 @@
             },
             "malicious_in_low_band": 1963
           },
+          "window_rule": {
+            "min_hits": 3,
+            "min_share": 0.02,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 1,
               "benign_windows": 11,
@@ -998,12 +1241,24 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 1,
               "benign_windows": 11,
               "recall": 1.0,
               "false_positive_rate": 1.0,
               "alerted_benign_windows": 11
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 3,
+              "min_share": 0.02,
+              "windows": 12,
+              "malicious_windows": 1,
+              "benign_windows": 11,
+              "recall": 1.0,
+              "false_positive_rate": 0.0,
+              "alerted_benign_windows": 0
             }
           }
         },
@@ -1011,7 +1266,7 @@
           "metrics": {
             "feature_mode": "hybrid",
             "n_features": 66,
-            "fit_s": 7.8208438949986885,
+            "fit_s": 6.358242838000024,
             "threshold": 0.5,
             "recall_at_threshold": 0.9587143252978665,
             "fpr_at_threshold": 0.02875922199865862,
@@ -1045,10 +1300,18 @@
             },
             "malicious_in_low_band": 41
           },
+          "window_rule": {
+            "min_hits": 10,
+            "min_share": 0.05,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 1,
               "benign_windows": 11,
@@ -1059,12 +1322,24 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 1,
               "benign_windows": 11,
               "recall": 1.0,
               "false_positive_rate": 0.09090909090909091,
               "alerted_benign_windows": 1
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 10,
+              "min_share": 0.05,
+              "windows": 12,
+              "malicious_windows": 1,
+              "benign_windows": 11,
+              "recall": 1.0,
+              "false_positive_rate": 0.0,
+              "alerted_benign_windows": 0
             }
           }
         }
@@ -1079,6 +1354,7 @@
         "rule1": {
           "minutes": 5,
           "min_hits": 1,
+          "min_share": 0.0,
           "windows": 12,
           "malicious_windows": 1,
           "benign_windows": 11,
@@ -1089,6 +1365,7 @@
         "rule3": {
           "minutes": 5,
           "min_hits": 3,
+          "min_share": 0.0,
           "windows": 12,
           "malicious_windows": 1,
           "benign_windows": 11,
@@ -1102,7 +1379,7 @@
           "metrics": {
             "feature_mode": "text",
             "n_features": 9,
-            "fit_s": 3.683874817001197,
+            "fit_s": 2.8167590259999997,
             "threshold": 0.5,
             "recall_at_threshold": 0.8515950069348127,
             "fpr_at_threshold": 0.02845983471861678,
@@ -1136,10 +1413,18 @@
             },
             "malicious_in_low_band": 47
           },
+          "window_rule": {
+            "min_hits": 10,
+            "min_share": 0.05,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 1,
               "benign_windows": 11,
@@ -1150,12 +1435,24 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 1,
               "benign_windows": 11,
               "recall": 1.0,
               "false_positive_rate": 0.8181818181818182,
               "alerted_benign_windows": 9
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 10,
+              "min_share": 0.05,
+              "windows": 12,
+              "malicious_windows": 1,
+              "benign_windows": 11,
+              "recall": 1.0,
+              "false_positive_rate": 0.0,
+              "alerted_benign_windows": 0
             }
           }
         },
@@ -1163,7 +1460,7 @@
           "metrics": {
             "feature_mode": "ebpf",
             "n_features": 57,
-            "fit_s": 7.223537391000718,
+            "fit_s": 5.503522966000219,
             "threshold": 0.5,
             "recall_at_threshold": 0.4091539528432732,
             "fpr_at_threshold": 0.014741956226630784,
@@ -1197,10 +1494,18 @@
             },
             "malicious_in_low_band": 24
           },
+          "window_rule": {
+            "min_hits": 10,
+            "min_share": 0.05,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 1,
               "benign_windows": 11,
@@ -1211,12 +1516,24 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 1,
               "benign_windows": 11,
               "recall": 1.0,
               "false_positive_rate": 0.09090909090909091,
               "alerted_benign_windows": 1
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 10,
+              "min_share": 0.05,
+              "windows": 12,
+              "malicious_windows": 1,
+              "benign_windows": 11,
+              "recall": 0.0,
+              "false_positive_rate": 0.0,
+              "alerted_benign_windows": 0
             }
           }
         },
@@ -1224,7 +1541,7 @@
           "metrics": {
             "feature_mode": "hybrid",
             "n_features": 66,
-            "fit_s": 10.13594236300196,
+            "fit_s": 7.710246274000156,
             "threshold": 0.5,
             "recall_at_threshold": 0.9459084604715673,
             "fpr_at_threshold": 0.027650098835409274,
@@ -1258,10 +1575,18 @@
             },
             "malicious_in_low_band": 6
           },
+          "window_rule": {
+            "min_hits": 10,
+            "min_share": 0.05,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 1,
               "benign_windows": 11,
@@ -1272,6 +1597,18 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
+              "windows": 12,
+              "malicious_windows": 1,
+              "benign_windows": 11,
+              "recall": 1.0,
+              "false_positive_rate": 0.0,
+              "alerted_benign_windows": 0
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 10,
+              "min_share": 0.05,
               "windows": 12,
               "malicious_windows": 1,
               "benign_windows": 11,
@@ -1292,6 +1629,7 @@
         "rule1": {
           "minutes": 5,
           "min_hits": 1,
+          "min_share": 0.0,
           "windows": 12,
           "malicious_windows": 2,
           "benign_windows": 10,
@@ -1302,6 +1640,7 @@
         "rule3": {
           "minutes": 5,
           "min_hits": 3,
+          "min_share": 0.0,
           "windows": 12,
           "malicious_windows": 2,
           "benign_windows": 10,
@@ -1315,7 +1654,7 @@
           "metrics": {
             "feature_mode": "text",
             "n_features": 9,
-            "fit_s": 3.5634641389988246,
+            "fit_s": 2.884667064000041,
             "threshold": 0.5,
             "recall_at_threshold": 0.7381062355658199,
             "fpr_at_threshold": 0.02922077922077922,
@@ -1349,10 +1688,18 @@
             },
             "malicious_in_low_band": 575
           },
+          "window_rule": {
+            "min_hits": 10,
+            "min_share": 0.05,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
@@ -1363,12 +1710,24 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
               "recall": 1.0,
               "false_positive_rate": 0.5,
               "alerted_benign_windows": 5
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 10,
+              "min_share": 0.05,
+              "windows": 12,
+              "malicious_windows": 2,
+              "benign_windows": 10,
+              "recall": 1.0,
+              "false_positive_rate": 0.1,
+              "alerted_benign_windows": 1
             }
           }
         },
@@ -1376,7 +1735,7 @@
           "metrics": {
             "feature_mode": "ebpf",
             "n_features": 57,
-            "fit_s": 7.5770786620014405,
+            "fit_s": 5.583786284000098,
             "threshold": 0.5,
             "recall_at_threshold": 0.3524249422632795,
             "fpr_at_threshold": 0.0021645021645021645,
@@ -1410,10 +1769,18 @@
             },
             "malicious_in_low_band": 2355
           },
+          "window_rule": {
+            "min_hits": 10,
+            "min_share": 0.05,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
@@ -1424,6 +1791,18 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
+              "windows": 12,
+              "malicious_windows": 2,
+              "benign_windows": 10,
+              "recall": 1.0,
+              "false_positive_rate": 0.0,
+              "alerted_benign_windows": 0
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 10,
+              "min_share": 0.05,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
@@ -1437,7 +1816,7 @@
           "metrics": {
             "feature_mode": "hybrid",
             "n_features": 66,
-            "fit_s": 10.134870062000118,
+            "fit_s": 7.74025217999997,
             "threshold": 0.5,
             "recall_at_threshold": 0.8214780600461894,
             "fpr_at_threshold": 0.0010822510822510823,
@@ -1471,10 +1850,18 @@
             },
             "malicious_in_low_band": 172
           },
+          "window_rule": {
+            "min_hits": 10,
+            "min_share": 0.05,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
@@ -1485,12 +1872,24 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
               "recall": 1.0,
               "false_positive_rate": 0.2,
               "alerted_benign_windows": 2
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 10,
+              "min_share": 0.05,
+              "windows": 12,
+              "malicious_windows": 2,
+              "benign_windows": 10,
+              "recall": 1.0,
+              "false_positive_rate": 0.0,
+              "alerted_benign_windows": 0
             }
           }
         }
@@ -1505,6 +1904,7 @@
         "rule1": {
           "minutes": 5,
           "min_hits": 1,
+          "min_share": 0.0,
           "windows": 12,
           "malicious_windows": 2,
           "benign_windows": 10,
@@ -1515,6 +1915,7 @@
         "rule3": {
           "minutes": 5,
           "min_hits": 3,
+          "min_share": 0.0,
           "windows": 12,
           "malicious_windows": 2,
           "benign_windows": 10,
@@ -1528,7 +1929,7 @@
           "metrics": {
             "feature_mode": "text",
             "n_features": 9,
-            "fit_s": 3.0842501770021045,
+            "fit_s": 2.5235725040001853,
             "threshold": 0.5,
             "recall_at_threshold": 0.7441108545034643,
             "fpr_at_threshold": 0.003310667990933863,
@@ -1562,10 +1963,18 @@
             },
             "malicious_in_low_band": 569
           },
+          "window_rule": {
+            "min_hits": 3,
+            "min_share": 0.02,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.1
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
@@ -1576,12 +1985,24 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
               "recall": 1.0,
               "false_positive_rate": 0.6,
               "alerted_benign_windows": 6
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 3,
+              "min_share": 0.02,
+              "windows": 12,
+              "malicious_windows": 2,
+              "benign_windows": 10,
+              "recall": 1.0,
+              "false_positive_rate": 0.0,
+              "alerted_benign_windows": 0
             }
           }
         },
@@ -1589,7 +2010,7 @@
           "metrics": {
             "feature_mode": "ebpf",
             "n_features": 57,
-            "fit_s": 6.174086790997535,
+            "fit_s": 4.817043128000023,
             "threshold": 0.5,
             "recall_at_threshold": 0.39861431870669745,
             "fpr_at_threshold": 0.009957470649654927,
@@ -1623,10 +2044,18 @@
             },
             "malicious_in_low_band": 2343
           },
+          "window_rule": {
+            "min_hits": 10,
+            "min_share": 0.0,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
@@ -1637,12 +2066,24 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
               "recall": 1.0,
               "false_positive_rate": 0.1,
               "alerted_benign_windows": 1
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 10,
+              "min_share": 0.0,
+              "windows": 12,
+              "malicious_windows": 2,
+              "benign_windows": 10,
+              "recall": 1.0,
+              "false_positive_rate": 0.0,
+              "alerted_benign_windows": 0
             }
           }
         },
@@ -1650,7 +2091,7 @@
           "metrics": {
             "feature_mode": "hybrid",
             "n_features": 66,
-            "fit_s": 8.708931234999909,
+            "fit_s": 6.215222672999971,
             "threshold": 0.5,
             "recall_at_threshold": 0.8203233256351039,
             "fpr_at_threshold": 0.00010186670741334964,
@@ -1684,10 +2125,18 @@
             },
             "malicious_in_low_band": 96
           },
+          "window_rule": {
+            "min_hits": 10,
+            "min_share": 0.0,
+            "target_fpr": 0.1,
+            "val_recall": 1.0,
+            "val_false_positive_rate": 0.0
+          },
           "windows": {
             "gbdt3": {
               "minutes": 5,
               "min_hits": 3,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
@@ -1698,12 +2147,24 @@
             "gbdt_high": {
               "minutes": 5,
               "min_hits": 1,
+              "min_share": 0.0,
               "windows": 12,
               "malicious_windows": 2,
               "benign_windows": 10,
               "recall": 1.0,
               "false_positive_rate": 0.4,
               "alerted_benign_windows": 4
+            },
+            "gbdt_selected": {
+              "minutes": 5,
+              "min_hits": 10,
+              "min_share": 0.0,
+              "windows": 12,
+              "malicious_windows": 2,
+              "benign_windows": 10,
+              "recall": 1.0,
+              "false_positive_rate": 0.0,
+              "alerted_benign_windows": 0
             }
           }
         }

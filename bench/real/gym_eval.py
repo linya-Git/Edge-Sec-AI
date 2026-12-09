@@ -5,7 +5,8 @@
 2. GBDT：text / eBPF 结构化 / hybrid 三种特征、留一小时交叉验证下的
    Recall/FPR；校准前/后 ECE 与 T；
 3. 分数带：低段抑制、高段自动、中段升级的占比与高段精确率；
-4. 特征抽取见 `bench/real/gym_features.py`（剥内嵌时间戳、不用 pid/小时）。
+4. 特征抽取见 `bench/real/gym_features.py`（剥内嵌时间戳、不用 pid/小时）；
+5. 窗口判定门槛（条数/占比）在验证折上选，测试折原样应用。
 
 口径与免责：
 - 数据为 Security-Gym v4 `exp_7d_brute_v4`（Apache-2.0），标签由编排器按
@@ -96,25 +97,19 @@ def hour_folds(rows: list[dict]) -> list[dict]:
     return folds
 
 
-def window_metrics(rows: list[dict], flags: list[bool], *, minutes: int = 5,
-                   min_hits: int = 1) -> dict:
-    """按时间窗口聚合评估：窗口内命中条数达到 `min_hits` 才算窗口告警。
+WINDOW_GRID = (
+    (1, 0.00), (3, 0.00), (5, 0.00), (10, 0.00),
+    (1, 0.02), (1, 0.05), (1, 0.10), (1, 0.20),
+    (3, 0.02), (3, 0.05), (3, 0.10), (5, 0.05), (10, 0.05),
+)
 
-    事件级标签由编排器的时间窗匹配生成，事件级“这一条是不是攻击”本身不可判定；
-    对运维有意义的是“这 5 分钟要不要看”，因此这里按窗口给召回与误报。
-    `min_hits` 是聚合门槛：默认 1 等于“任一条命中就告警”，在单窗数千条事件时
-    会把良性窗口几乎全点亮（实测窗口误报 92%），运维要的是 ≥N 条或高置信段。
-    """
-    if len(rows) != len(flags):
-        raise ValueError("rows 与 flags 必须等长")
-    if minutes <= 0 or min_hits <= 0:
-        raise ValueError("minutes 与 min_hits 必须为正")
-    from datetime import datetime, timedelta
+
+def _window_buckets(rows: list[dict], flags: list[bool], minutes: int) -> dict[str, dict]:
+    from datetime import datetime
 
     buckets: dict[str, dict] = {}
     for row, hit in zip(rows, flags):
-        ts = datetime.fromisoformat(row["timestamp"])
-        epoch = int(ts.timestamp())
+        epoch = int(datetime.fromisoformat(row["timestamp"]).timestamp())
         key = str(epoch - epoch % (minutes * 60))
         b = buckets.setdefault(key, {"malicious": False, "hits": 0, "n": 0})
         b["n"] += 1
@@ -122,20 +117,76 @@ def window_metrics(rows: list[dict], flags: list[bool], *, minutes: int = 5,
             b["malicious"] = True
         if hit:
             b["hits"] += 1
-    total = len(buckets)
+    return buckets
+
+
+def window_metrics(rows: list[dict], flags: list[bool], *, minutes: int = 5,
+                   min_hits: int = 1, min_share: float = 0.0) -> dict:
+    """按时间窗口聚合评估：命中条数 ≥ min_hits 且占比 ≥ min_share 才算窗口告警。
+
+    事件级标签由编排器的时间窗匹配生成，事件级“这一条是不是攻击”本身不可判定；
+    对运维有意义的是“这 5 分钟要不要看”。单窗数千条事件时，“任一条命中”几乎
+    必亮，所以同时给条数门槛与占比门槛（占比按窗口事件数归一，跨场景更稳）。
+    """
+    if len(rows) != len(flags):
+        raise ValueError("rows 与 flags 必须等长")
+    if minutes <= 0 or min_hits <= 0:
+        raise ValueError("minutes 与 min_hits 必须为正")
+    if not 0.0 <= min_share < 1.0:
+        raise ValueError("min_share 必须在 [0,1)")
+
+    buckets = _window_buckets(rows, flags, minutes)
     mal_windows = [b for b in buckets.values() if b["malicious"]]
     benign_windows = [b for b in buckets.values() if not b["malicious"]]
-    hit_mal = sum(1 for b in mal_windows if b["hits"] >= min_hits)
-    hit_benign = sum(1 for b in benign_windows if b["hits"] >= min_hits)
+
+    def alerted(b: dict) -> bool:
+        return b["hits"] >= min_hits and b["hits"] / b["n"] >= min_share
+
+    hit_mal = sum(1 for b in mal_windows if alerted(b))
+    hit_benign = sum(1 for b in benign_windows if alerted(b))
     return {
         "minutes": minutes,
         "min_hits": min_hits,
-        "windows": total,
+        "min_share": min_share,
+        "windows": len(buckets),
         "malicious_windows": len(mal_windows),
         "benign_windows": len(benign_windows),
         "recall": hit_mal / len(mal_windows) if mal_windows else None,
         "false_positive_rate": hit_benign / len(benign_windows) if benign_windows else None,
         "alerted_benign_windows": hit_benign,
+    }
+
+
+def select_window_rule(rows: list[dict], flags: list[bool], *, minutes: int = 5,
+                       target_fpr: float = 0.10,
+                       grid: tuple[tuple[int, float], ...] = WINDOW_GRID) -> dict:
+    """在验证折上挑窗口判定门槛：窗口误报 ≤ target_fpr 前提下取最高召回。
+
+    只应在验证折上调用；选定后原样套到测试折。若整个网格都达不到误报目标，
+    退化为“误报最低，其次召回最高”。
+    """
+    if not 0.0 <= target_fpr <= 1.0:
+        raise ValueError("target_fpr 必须在 [0,1]")
+    scored = []
+    for min_hits, min_share in grid:
+        m = window_metrics(rows, flags, minutes=minutes,
+                           min_hits=min_hits, min_share=min_share)
+        rec = m["recall"] or 0.0
+        fpr = m["false_positive_rate"] or 0.0
+        scored.append((rec, fpr, min_hits, min_share, m))
+    feasible = [x for x in scored if x[1] <= target_fpr]
+    if feasible:
+        # 召回高优先，其次误报低，再次门槛保守（条数/占比更大）
+        best = max(feasible, key=lambda x: (x[0], -x[1], x[2], x[3]))
+    else:
+        best = max(scored, key=lambda x: (-x[1], x[0], x[2], x[3]))
+    rec, fpr, min_hits, min_share, m = best
+    return {
+        "min_hits": min_hits,
+        "min_share": min_share,
+        "target_fpr": target_fpr,
+        "val_recall": m["recall"],
+        "val_false_positive_rate": m["false_positive_rate"],
     }
 
 
@@ -267,6 +318,7 @@ def gbdt_metrics(train: list[dict], val: list[dict], test: list[dict], *,
         "malicious_in_low_band": int(((cal < 0.35) & mal).sum()),
         "test_hits": list(predicted),
         "test_scores": list(test_scores),
+        "val_scores": list(val_scores),
     }
 
 
@@ -398,11 +450,16 @@ def render_markdown(report: dict) -> str:
                      f"{x['alerted_benign_windows']} | {pct(x['false_positive_rate'])} |")
     for mode in modes:
         for label, key in ((f"{mode}@0.5（≥3 条）", "gbdt3"),
-                           (f"{mode} 高段（校准后 ≥0.85）", "gbdt_high")):
+                           (f"{mode} 高段（校准后 ≥0.85）", "gbdt_high"),
+                           (f"{mode} 高段 + 验证折选门槛", "gbdt_selected")):
             x = win[mode][key]
             lines.append(f"| {label} | {x['windows']} | {x['malicious_windows']} | "
                          f"{x['hit_malicious_windows']} | {pct(x['recall'])} | {x['benign_windows']} | "
                          f"{x['alerted_benign_windows']} | {pct(x['false_positive_rate'])} |")
+        picks = [f"{f['models'][mode]['window_rule']['min_hits']}条/"
+                 f"{f['models'][mode]['window_rule']['min_share']:.0%}"
+                 for f in report["folds"]]
+        lines.append(f"| ↳ {mode} 各折选中门槛 | | | | | | | {' / '.join(picks)} |")
     lines += [
         "",
         "> 良性窗口只表示该 5 分钟没有事件被标注为恶意，仍紧邻 campaign，是弱负样本；",
@@ -451,11 +508,22 @@ def main(argv: list[str] | None = None) -> int:
         for mode in modes:
             gm = gbdt_metrics(fold["train"], fold["val"], fold["test"], feature_mode=mode)
             cal = apply_temperature(gm["test_scores"], gm["temperature_val"])
+            high = [c >= 0.85 for c in cal]
+            # 窗口门槛只在验证折上选，测试折原样应用
+            val_high = [c >= 0.85 for c in apply_temperature(
+                gm["val_scores"], gm["temperature_val"])]
+            window_rule = select_window_rule(fold["val"], val_high)
             entry["models"][mode] = {
-                "metrics": {k: v for k, v in gm.items() if k not in ("test_hits", "test_scores")},
+                "metrics": {k: v for k, v in gm.items()
+                            if k not in ("test_hits", "test_scores", "val_scores")},
+                "window_rule": window_rule,
                 "windows": {
                     "gbdt3": window_metrics(fold["test"], gm["test_hits"], min_hits=3),
-                    "gbdt_high": window_metrics(fold["test"], [c >= 0.85 for c in cal]),
+                    "gbdt_high": window_metrics(fold["test"], high),
+                    "gbdt_selected": window_metrics(
+                        fold["test"], high,
+                        min_hits=window_rule["min_hits"],
+                        min_share=window_rule["min_share"]),
                 },
             }
         fold_reports.append(entry)
@@ -471,7 +539,7 @@ def main(argv: list[str] | None = None) -> int:
                for k in ("rule1", "rule3")},
             **{
                 f"{mode}_{k}": _windows_summary([f["models"][mode]["windows"][k] for f in fold_reports])
-                for mode in modes for k in ("gbdt3", "gbdt_high")
+                for mode in modes for k in ("gbdt3", "gbdt_high", "gbdt_selected")
             },
         },
     }
@@ -479,8 +547,11 @@ def main(argv: list[str] | None = None) -> int:
     flat = summary["windows"]
     summary["windows"] = {"rule1": flat["rule1"], "rule3": flat["rule3"]}
     for mode in modes:
-        summary["windows"][mode] = {"gbdt3": flat[f"{mode}_gbdt3"],
-                                    "gbdt_high": flat[f"{mode}_gbdt_high"]}
+        summary["windows"][mode] = {
+            "gbdt3": flat[f"{mode}_gbdt3"],
+            "gbdt_high": flat[f"{mode}_gbdt_high"],
+            "gbdt_selected": flat[f"{mode}_gbdt_selected"],
+        }
 
     report = {
         "source": str(args.db),

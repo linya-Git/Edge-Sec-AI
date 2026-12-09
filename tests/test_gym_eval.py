@@ -15,6 +15,7 @@ from bench.real.gym_eval import (
     attack_hours,
     hour_folds,
     load_slice,
+    select_window_rule,
     to_alert,
     window_metrics,
 )
@@ -111,6 +112,53 @@ class GymEvalTest(unittest.TestCase):
         self.assertEqual(out3["recall"], 0.0)
         self.assertEqual(out3["alerted_benign_windows"], 0)
         self.assertEqual(out3["min_hits"], 3)
+
+    def test_window_min_share(self):
+        rows = [
+            {"timestamp": "2026-01-01T01:00:00Z", "label": 0},
+            {"timestamp": "2026-01-01T01:00:10Z", "label": 0},
+            {"timestamp": "2026-01-01T01:00:20Z", "label": 0},
+            {"timestamp": "2026-01-01T01:05:00Z", "label": 0},
+        ]
+        flags = [True, False, False, False]  # 1/3 vs 0/1
+        out = window_metrics(rows, flags, min_hits=1, min_share=0.5)
+        self.assertEqual(out["alerted_benign_windows"], 0)
+        out2 = window_metrics(rows, flags, min_hits=1, min_share=0.1)
+        self.assertEqual(out2["alerted_benign_windows"], 1)
+        with self.assertRaises(ValueError):
+            window_metrics(rows, flags, min_share=1.0)
+
+    def test_select_window_rule_prefers_recall_under_fpr_target(self):
+        # 恶意窗 5/10 命中，良性窗 0/100 命中；0% 误报下 5 条门槛仍保持召回
+        rows = ([{"timestamp": "2026-01-01T01:00:00Z", "label": 1}] * 10
+                + [{"timestamp": "2026-01-01T01:05:00Z", "label": 0}] * 100)
+        flags = [True] * 5 + [False] * 5 + [False] * 100
+        rule = select_window_rule(rows, flags, target_fpr=0.0,
+                                  grid=((1, 0.0), (5, 0.0), (10, 0.0)))
+        self.assertEqual(rule["min_hits"], 5)      # 召回相同，取更保守门槛
+        self.assertEqual(rule["val_recall"], 1.0)
+        self.assertEqual(rule["val_false_positive_rate"], 0.0)
+
+    def test_select_window_rule_uses_threshold_to_cut_fpr(self):
+        # 良性窗 1/10 命中：1 条门槛误报 100%，3 条门槛误报 0，召回不变
+        rows = ([{"timestamp": "2026-01-01T01:00:00Z", "label": 1}] * 10
+                + [{"timestamp": "2026-01-01T01:05:00Z", "label": 0}] * 10)
+        flags = [True] * 4 + [False] * 6 + [True] + [False] * 9
+        rule = select_window_rule(rows, flags, target_fpr=0.0,
+                                  grid=((1, 0.0), (3, 0.0)))
+        self.assertEqual(rule["min_hits"], 3)
+        self.assertEqual(rule["val_recall"], 1.0)
+        self.assertEqual(rule["val_false_positive_rate"], 0.0)
+
+    def test_select_window_rule_fallback_when_target_unreachable(self):
+        # 两个良性窗（9/10、2/10 命中），目标误报 0 达不到：退化为误报最低
+        rows = ([{"timestamp": "2026-01-01T01:00:00Z", "label": 0}] * 10
+                + [{"timestamp": "2026-01-01T01:05:00Z", "label": 0}] * 10)
+        flags = [True] * 9 + [False] + [True] * 2 + [False] * 8
+        rule = select_window_rule(rows, flags, target_fpr=0.0,
+                                  grid=((1, 0.0), (5, 0.0)))
+        self.assertEqual(rule["min_hits"], 5)       # 5 条时只剩一个窗亮
+        self.assertAlmostEqual(rule["val_false_positive_rate"], 0.5)
 
     def test_alert_severity_unified(self):
         alert = to_alert(load_slice(self.db, ["2026-01-01T02"])[0], 0)
