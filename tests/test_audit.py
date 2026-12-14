@@ -57,6 +57,18 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(row["denied"], 1)
         self.assertNotIn("command", row)
 
+    def test_records_contracts_report_counts(self):
+        logger = self._logger(_Clock(self.start))
+        logger.record(
+            "contracts_report", findings=5, plans=4,
+            ledger_inconsistent=1, evidence_inconsistent=2, outcome="ok",
+        )
+        row = json.loads(logger._path_for(self.start).read_text().splitlines()[0])
+        self.assertEqual(row["findings"], 5)
+        self.assertEqual(row["plans"], 4)
+        self.assertEqual(row["ledger_inconsistent"], 1)
+        self.assertEqual(row["evidence_inconsistent"], 2)
+
     def test_splits_by_day(self):
         clock = _Clock(self.start)
         logger = self._logger(clock)

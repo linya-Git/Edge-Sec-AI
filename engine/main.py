@@ -273,7 +273,7 @@ def _write_contracts_store(events, pipeline, args, authorization=None) -> int:
     return 0
 
 
-def _write_contracts_report(events, pipeline, args, authorization=None) -> int:
+def _write_contracts_report(events, pipeline, args, authorization=None, audit=None) -> int:
     """把本批契约对象写成只读 Markdown；只含元数据与证据 ID。"""
     from datetime import datetime
     from pathlib import Path
@@ -335,6 +335,16 @@ def _write_contracts_report(events, pipeline, args, authorization=None) -> int:
         print(f"错误：无法写契约报告：{exc}", file=sys.stderr)
         return EXIT_USAGE
     print(f"契约报告：{path}", flush=True)
+    if audit is not None:
+        # 只落元数据计数，不记 Finding/证据正文或原文。
+        audit.record(
+            "contracts_report",
+            findings=len(findings),
+            plans=len(plans),
+            ledger_inconsistent=len(ledger.inconsistencies),
+            evidence_inconsistent=len(evidence_book.inconsistencies),
+            outcome="ok",
+        )
     return 0
 
 
@@ -620,7 +630,7 @@ def _run_alert(argv: list[str]) -> int:
     events = pipeline.process_alerts(alerts)
 
     if args.contracts_report:
-        error = _write_contracts_report(events, pipeline, args, authorization)
+        error = _write_contracts_report(events, pipeline, args, authorization, audit)
         if error:
             return error
 

@@ -49,6 +49,10 @@ INT_FIELDS = {
     "allowed",        # 策略放行数
     "needs_approval",  # 策略待审批数
     "denied",         # 策略拒绝数
+    "findings",       # 本批 Finding 数
+    "plans",          # 本批处置计划数
+    "ledger_inconsistent",    # 账本一致性告警数
+    "evidence_inconsistent",  # 证据聚合不一致数
 }
 
 _TEXT_LIMIT = 64

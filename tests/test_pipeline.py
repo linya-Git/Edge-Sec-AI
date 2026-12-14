@@ -194,6 +194,32 @@ class CliTest(unittest.TestCase):
         )
         self.assertEqual(code, 1)
 
+    def test_contracts_report_audited(self):
+        import tempfile
+        from pathlib import Path
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        report = Path(tmp.name) / "contracts.md"
+
+        audit = mock.Mock()
+        patcher = mock.patch("engine.main.build_audit", return_value=audit)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        code, _, _ = self.call_main(
+            ["-", "--contracts-report", str(report)],
+            stdin="Failed password for root from 1.2.3.4",
+        )
+        self.assertEqual(code, 1)
+        rows = [c for c in audit.record.call_args_list
+                if c.args and c.args[0] == "contracts_report"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0].kwargs["findings"], 1)
+        self.assertEqual(rows[0].kwargs["plans"], 1)
+        self.assertEqual(rows[0].kwargs["ledger_inconsistent"], 0)
+        self.assertEqual(rows[0].kwargs["evidence_inconsistent"], 0)
+
     def test_contracts_store_written_and_validated(self):
         import tempfile
         from pathlib import Path
