@@ -14,8 +14,9 @@
   不是第二套版本号。
 - 当前已经落地的是：`engine/` 四阶段研判管线、`codescan/` 代码漏洞线、`bench/` 评测台。
   V1.0 里的资产发现、多引擎编排、知识库、漏洞验证、Web 控制台等都**尚未实现**。
-- V1.0 的目标结构（contracts / connectors / findings / evidence / policy / reporting）是设计
-  方向，**目录还没建**。不要在代码里 import 尚不存在的路径，也不要一次性把仓库改成全家桶。
+- V1.0 的目标结构中 `engine/contracts/` 已建，但尚未接入管线；connectors / findings /
+  evidence / policy / reporting 仍是设计方向，**目录还没建**。不要 import 不存在的路径，
+  也不要一次性把仓库改成全家桶。
 
 ## V1.0 目标分层（方向，不是现状）
 

@@ -163,6 +163,23 @@ class DryRunGuardTest(unittest.TestCase):
             PlanAction(action="block_ip", requires_approval=False)
         self.assertTrue(PlanAction(action="block_ip").requires_approval)
 
+    def test_advisory_and_ticket_actions_preserve_existing_levels(self):
+        for action, level in (("none", "L0"), ("create_ticket", "L2"), ("notify", "L2")):
+            with self.subTest(action=action):
+                item = PlanAction(action=action, level=level, requires_approval=False)
+                plan = Plan(plan_id="p", finding_id="f", actions=(item,), approval_level=level)
+                self.assertEqual(Plan.from_dict(plan.to_dict()), plan)
+
+    def test_unapproved_command_or_disruptive_action_rejected(self):
+        for action, level, command in (("block_ip", "L2", ""), ("create_ticket", "L2", "rm -rf /")):
+            with self.subTest(action=action, command=command):
+                with self.assertRaises(ValueError):
+                    PlanAction(action=action, level=level, command_text=command, requires_approval=False)
+
+    def test_plan_cannot_mislabel_disruptive_action_as_advisory(self):
+        with self.assertRaises(ValueError):
+            Plan(plan_id="p", finding_id="f", approval_level="L0", actions=(PlanAction(action="block_ip"),))
+
 
 if __name__ == "__main__":
     unittest.main()
