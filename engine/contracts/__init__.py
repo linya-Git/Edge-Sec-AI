@@ -26,6 +26,7 @@ from engine.contracts.reporting import (
     summarize_findings,
 )
 from engine.contracts.serde import from_dict, to_dict
+from engine.contracts.store import dump_contracts, load_contracts
 from engine.contracts.verdict import (
     CONFIDENCE_LEVELS,
     CRITICALITY_LEVELS,
@@ -66,6 +67,8 @@ __all__ = [
     "default_asset",
     "render_findings_markdown",
     "summarize_findings",
+    "dump_contracts",
+    "load_contracts",
     "validate_schema_version",
     "validate_verification_status",
     "validate_confidence",
