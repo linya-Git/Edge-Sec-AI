@@ -42,9 +42,10 @@ docs/        蓝图、里程碑、技术调研、结构图
 V1.0 的 `engine/contracts/` 已建结构，并提供 `adapter.py`（映射契约，含 respond 计划→Plan）、`reporting.py`（只读
 Markdown 汇总）、`store.py`（NDJSON 持久化，含 Plan/PolicyDecision）；CLI 用 `--json --contracts` 或
 `--contracts-report / --contracts-store` 显式启用，默认路径不启用。`engine/policy/` 提供
-授权范围与结构化任务判定（`policy check` CLI，只判断、不执行），`engine/findings/` 提供契约
-对象的引用完整性与跨源关联账本；`engine/connectors/` 只读载入资产清单；`engine/evidence/`
-校验证据 ID 完整性并聚合验证状态。均尚未接管线。扫描器适配与证据正文存储 **尚未实现**。
+授权范围与结构化任务/处置动作判定（`policy check` / `check-plan`，只判断、不执行），并可通过
+`--authorization` 给告警线与 `--follow` 的处置计划附策略判定；`engine/findings/`、`engine/evidence/`
+把契约对象做账本与证据校验（已接报告的可选段落）；`engine/connectors/` 只读载入资产清单
+（`--assets` 供报告）。服务层常驻编排、扫描器适配与证据正文存储 **尚未实现**。
 不要 import 不存在的目录，也不要一次性重写整条产品线。
 
 ## 常用命令
