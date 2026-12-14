@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from engine.contracts.plan import APPROVAL_LEVELS, RISK_LEVELS
+from engine.contracts.plan import APPROVAL_LEVELS, RISK_LEVELS, PlanAction
 
 from engine.policy.authorization import Authorization as _Auth
 
@@ -117,3 +117,29 @@ def evaluate_task(
     else:
         reason = "非破坏性任务需 L1 人工确认"
     return Decision(False, "needs_approval", (reason,), "L1")
+
+
+def evaluate_plan_action(action, authorization: _Auth) -> Decision:
+    """判定一条干跑处置动作：免审批动作放行，L1 目标 IP 需在授权网段内。"""
+    if not isinstance(action, PlanAction):
+        raise ValueError("action 必须是 PlanAction")
+    if not isinstance(authorization, _Auth):
+        raise ValueError("authorization 必须是 Authorization")
+    if not action.requires_approval:
+        level = action.level if action.level in APPROVAL_LEVELS else "L0"
+        return Decision(True, "allowed", (), level)
+    target = action.target.strip()
+    if target:
+        in_scope = authorization.ip_in_scope(target)
+        if in_scope is False:
+            return Decision(
+                False, "denied", (f"目标 IP 不在授权网段：{target}",), "L0"
+            )
+        if in_scope is None:
+            return Decision(
+                False,
+                "needs_approval",
+                (f"目标不是 IP，无法自动核对归属，需人工确认：{target}",),
+                "L1",
+            )
+    return Decision(False, "needs_approval", ("处置动作需 L1 人工确认",), "L1")

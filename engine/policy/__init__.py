@@ -5,6 +5,7 @@ from engine.policy.evaluator import (
     DECISION_STATUSES,
     Decision,
     TaskRequest,
+    evaluate_plan_action,
     evaluate_task,
 )
 
@@ -15,4 +16,5 @@ __all__ = [
     "TaskRequest",
     "Decision",
     "evaluate_task",
+    "evaluate_plan_action",
 ]

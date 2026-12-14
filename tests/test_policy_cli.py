@@ -26,15 +26,22 @@ class PolicyCliTest(unittest.TestCase):
             code = main(argv)
         return code, out.getvalue(), err.getvalue()
 
-    def _auth(self, **overrides):
+    def _auth(self, networks=None, **overrides):
         data = {
             "assets": ["asset-1"],
             "tools": ["trivy"],
             "window_start": "2026-12-14T00:00:00Z",
             "window_end": "2026-12-15T00:00:00Z",
         }
+        if networks is not None:
+            data["networks"] = networks
         data.update(overrides)
         return self._write("auth.json", data)
+
+    def _plan(self, **overrides):
+        data = {"action": "block_ip", "target": "10.0.0.5", "level": "L1", "risk": "medium"}
+        data.update(overrides)
+        return self._write("plan.json", data)
 
     def _task(self, **overrides):
         data = {"tool": "trivy", "asset_id": "asset-1", "action_class": "read_only"}
@@ -102,6 +109,35 @@ class PolicyCliTest(unittest.TestCase):
         ])
         self.assertEqual(code, 2)
         self.assertIn("错误", err)
+
+
+    def test_check_plan_ticket_allowed(self):
+        code, out, _ = self._run([
+            "policy", "check-plan", "--authorization", self._auth(networks=["10.0.0.0/8"]),
+            "--plan", self._plan(action="create_ticket", target="", level="L2",
+                                 risk="low", requires_approval=False),
+            "--json",
+        ])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out.strip())["status"], "allowed")
+
+    def test_check_plan_out_of_scope_denied(self):
+        code, out, _ = self._run([
+            "policy", "check-plan", "--authorization", self._auth(networks=["10.0.0.0/8"]),
+            "--plan", self._plan(target="8.8.8.8"), "--json",
+        ])
+        self.assertEqual(code, 1)
+        decision = json.loads(out.strip())
+        self.assertEqual(decision["status"], "denied")
+        self.assertIn("网段", "".join(decision["reasons"]))
+
+    def test_check_plan_in_scope_needs_approval(self):
+        code, out, _ = self._run([
+            "policy", "check-plan", "--authorization", self._auth(networks=["10.0.0.0/8"]),
+            "--plan", self._plan(), "--json",
+        ])
+        self.assertEqual(code, 1)
+        self.assertEqual(json.loads(out.strip())["status"], "needs_approval")
 
 
 if __name__ == "__main__":

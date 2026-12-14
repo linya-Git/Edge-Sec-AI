@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from ipaddress import ip_address, ip_network
 
 from engine.contracts.verdict import validate_timestamp
 
@@ -38,12 +39,22 @@ class Authorization:
     window_start: str = ""
     window_end: str = ""
     allow_exploit: bool = False
+    networks: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         _nonempty_str_tuple(self.assets, "Authorization.assets")
         _nonempty_str_tuple(self.tools, "Authorization.tools")
         if not isinstance(self.allow_exploit, bool):
             raise ValueError("Authorization.allow_exploit 必须是布尔值")
+        if not isinstance(self.networks, tuple) or not all(
+            isinstance(item, str) and item for item in self.networks
+        ):
+            raise ValueError("Authorization.networks 必须是非空字符串元组")
+        for cidr in self.networks:
+            try:
+                ip_network(cidr, strict=False)
+            except ValueError as exc:
+                raise ValueError(f"授权网段不是合法 CIDR：{cidr}") from exc
         start = _parse_ts(self.window_start, "Authorization.window_start")
         end = _parse_ts(self.window_end, "Authorization.window_end")
         if (start is None) != (end is None):
@@ -64,3 +75,15 @@ class Authorization:
         if start is None or end is None:
             return True
         return start <= now <= end
+
+    def ip_in_scope(self, target: str) -> bool | None:
+        """目标是否在授权网段内；未设网段视为不限制，非 IP 返回 None（无法判断）。"""
+        try:
+            address = ip_address(target)
+        except ValueError:
+            return None
+        if not self.networks:
+            return True
+        return any(
+            address in ip_network(cidr, strict=False) for cidr in self.networks
+        )
