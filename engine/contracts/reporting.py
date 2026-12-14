@@ -1,0 +1,144 @@
+"""契约层报告：把 Finding / Verdict 汇总成只读 Markdown。
+
+只读展示，不生成补丁、不执行命令。报告里只有元数据与证据 ID，不含告警/日志
+原文或患者数据；措辞统一「仅供参考，需人工复核」。
+"""
+from __future__ import annotations
+
+from collections import Counter
+
+SEVERITY_ORDER = ("critical", "high", "medium", "low", "info", "unknown")
+VERIFICATION_ORDER = ("CONFIRMED", "LIKELY", "UNCONFIRMED", "NOT_AFFECTED", "UNKNOWN")
+VERDICT_ORDER = ("attack", "benign", "unknown")
+DISCLAIMER = "仅供参考，需人工复核。本报告只含元数据与证据 ID，不含告警/日志原文。"
+
+
+def _as_dict(item) -> dict:
+    return dict(item) if isinstance(item, dict) else item.to_dict()
+
+
+def _ordered(counter: Counter, order) -> dict:
+    out = {key: counter.get(key, 0) for key in order}
+    for key, value in counter.items():
+        if key not in out:
+            out[key] = value
+    return out
+
+
+def summarize_findings(findings, verdicts=()) -> dict:
+    """统计 Finding 与 Verdict；同时指出挂不到任何 Finding 的孤立研判。"""
+    finding_items = [_as_dict(item) for item in findings]
+    verdict_items = [_as_dict(item) for item in verdicts]
+    finding_ids = {item.get("finding_id") for item in finding_items}
+
+    severities = Counter(str(item.get("severity") or "unknown") for item in finding_items)
+    verifications = Counter(
+        str(item.get("verification_status") or "UNKNOWN") for item in finding_items
+    )
+    verdict_counts = Counter(str(item.get("verdict") or "unknown") for item in verdict_items)
+    orphan = [
+        item.get("finding_id")
+        for item in verdict_items
+        if item.get("finding_id") not in finding_ids
+    ]
+    return {
+        "findings": len(finding_items),
+        "verdicts": len(verdict_items),
+        "by_severity": _ordered(severities, SEVERITY_ORDER),
+        "by_verification": _ordered(verifications, VERIFICATION_ORDER),
+        "by_verdict": _ordered(verdict_counts, VERDICT_ORDER),
+        "orphan_verdicts": len(orphan),
+    }
+
+
+def _inline(value: object) -> str:
+    text = str(value).replace("\r", " ").replace("\n", " ").strip()
+    return text.replace("|", "\\|").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _verdict_by_finding(verdicts) -> dict[str, str]:
+    mapping: dict[str, str] = {}
+    for item in verdicts:
+        data = _as_dict(item)
+        mapping[str(data.get("finding_id"))] = str(data.get("verdict") or "unknown")
+    return mapping
+
+
+def render_markdown(
+    findings,
+    verdicts=(),
+    *,
+    generated_at: str = "",
+    title: str = "Sec-AI 契约报告",
+) -> str:
+    """渲染 Finding/Verdict 汇总；空列表给出明确「无结论」措辞。"""
+    summary = summarize_findings(findings, verdicts)
+    verdict_map = _verdict_by_finding(verdicts)
+    severity_line = " · ".join(
+        f"{key} {count}" for key, count in summary["by_severity"].items() if count
+    ) or "—"
+    verification_line = " · ".join(
+        f"{key} {count}" for key, count in summary["by_verification"].items() if count
+    ) or "—"
+    verdict_line = " · ".join(
+        f"{key} {count}" for key, count in summary["by_verdict"].items() if count
+    ) or "—"
+
+    out: list[str] = [
+        f"# {_inline(title)}",
+        "",
+        f"> {DISCLAIMER}",
+        "",
+        "| 项 | 值 |",
+        "| --- | --- |",
+        f"| 生成时间 | {_inline(generated_at or '—')} |",
+        f"| Finding 数 | {summary['findings']} |",
+        f"| 研判结论 | {verdict_line} |",
+        f"| 严重级别 | {severity_line} |",
+        f"| 验证状态 | {verification_line} |",
+        f"| 孤立研判 | {summary['orphan_verdicts']} |",
+        "",
+    ]
+    if not findings:
+        out += ["未记录任何 Finding；这不代表资产安全，只是本批没有结论。", ""]
+        return "\n".join(out).rstrip() + "\n"
+
+    out += [
+        "## 明细",
+        "",
+        "| Finding | 资产 | 类别 | 级别 | 验证状态 | 研判 | 证据数 |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    rank = {key: index for index, key in enumerate(SEVERITY_ORDER)}
+    items = sorted(
+        (_as_dict(item) for item in findings),
+        key=lambda item: (
+            rank.get(str(item.get("severity") or "unknown"), len(rank)),
+            str(item.get("finding_id")),
+        ),
+    )
+    for item in items:
+        evidence = item.get("evidence") or []
+        out.append(
+            f"| `{_inline(item.get('finding_id'))}` "
+            f"| `{_inline(item.get('asset_id'))}` "
+            f"| {_inline(item.get('category') or '—')} "
+            f"| {_inline(item.get('severity') or 'unknown')} "
+            f"| {_inline(item.get('verification_status') or 'UNKNOWN')} "
+            f"| {_inline(verdict_map.get(str(item.get('finding_id')), '—'))} "
+            f"| {len(evidence)} |"
+        )
+    out.append("")
+    if summary["orphan_verdicts"]:
+        out += [f"> 有 {summary['orphan_verdicts']} 条研判结论挂不到任何 Finding，请核查。", ""]
+    return "\n".join(out).rstrip() + "\n"
+
+
+__all__ = [
+    "DISCLAIMER",
+    "SEVERITY_ORDER",
+    "VERIFICATION_ORDER",
+    "VERDICT_ORDER",
+    "render_markdown",
+    "summarize_findings",
+]

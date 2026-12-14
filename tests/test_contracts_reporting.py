@@ -1,0 +1,70 @@
+"""契约报告单测：统计口径、空状态、排序、转义与孤立研判提示。"""
+from __future__ import annotations
+
+import unittest
+
+from engine.contracts import Finding, Verdict
+from engine.contracts.reporting import DISCLAIMER, render_markdown, summarize_findings
+
+
+def _finding(fid="f1", severity="high", status="CONFIRMED", category="SQL注入"):
+    return Finding(
+        finding_id=fid, asset_id="asset-1", source="detect", category=category,
+        cve="", severity=severity, evidence=("ev-1",),
+        verification_status=status,
+    )
+
+
+def _verdict(fid="f1", verdict="attack"):
+    return Verdict(finding_id=fid, verdict=verdict, confidence="high")
+
+
+class SummarizeTest(unittest.TestCase):
+    def test_counts_and_orphans(self):
+        findings = [
+            _finding("f1", "high", "CONFIRMED"),
+            _finding("f2", "low", "UNKNOWN"),
+        ]
+        verdicts = [_verdict("f1", "attack"), _verdict("f2", "benign"), _verdict("f9", "unknown")]
+        summary = summarize_findings(findings, verdicts)
+        self.assertEqual(summary["findings"], 2)
+        self.assertEqual(summary["verdicts"], 3)
+        self.assertEqual(summary["by_severity"]["high"], 1)
+        self.assertEqual(summary["by_severity"]["low"], 1)
+        self.assertEqual(summary["by_verification"]["CONFIRMED"], 1)
+        self.assertEqual(summary["by_verdict"]["attack"], 1)
+        self.assertEqual(summary["by_verdict"]["benign"], 1)
+        self.assertEqual(summary["orphan_verdicts"], 1)
+
+    def test_accepts_plain_dicts(self):
+        summary = summarize_findings([_finding().to_dict()], [_verdict().to_dict()])
+        self.assertEqual(summary["findings"], 1)
+        self.assertEqual(summary["orphan_verdicts"], 0)
+
+
+class RenderTest(unittest.TestCase):
+    def test_empty_state(self):
+        text = render_markdown([], [], generated_at="2026-12-14 12:00:00")
+        self.assertIn("未记录任何 Finding", text)
+        self.assertIn(DISCLAIMER, text)
+
+    def test_detail_rows_sorted_and_linked(self):
+        findings = [_finding("f-low", "low"), _finding("f-crit", "critical")]
+        verdicts = [_verdict("f-low", "benign"), _verdict("f-crit", "attack")]
+        text = render_markdown(findings, verdicts)
+        self.assertLess(text.index("`f-crit`"), text.index("`f-low`"))  # critical 在前
+        self.assertIn("| attack |", text)
+        self.assertIn("| 1 |", text)  # 证据数
+        self.assertIn(DISCLAIMER, text)
+
+    def test_pipe_in_category_is_escaped(self):
+        text = render_markdown([_finding(category="A|B<c>")], [_verdict()])
+        self.assertIn("A\\|B&lt;c&gt;", text)
+
+    def test_orphan_notice(self):
+        text = render_markdown([_finding("f1")], [_verdict("f1"), _verdict("f404")])
+        self.assertIn("挂不到任何 Finding", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

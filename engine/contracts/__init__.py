@@ -21,6 +21,10 @@ from engine.contracts.plan import (
     PlanAction,
 )
 from engine.contracts.schema import SCHEMA_VERSION
+from engine.contracts.reporting import (
+    render_markdown as render_findings_markdown,
+    summarize_findings,
+)
 from engine.contracts.serde import from_dict, to_dict
 from engine.contracts.verdict import (
     CONFIDENCE_LEVELS,
@@ -60,6 +64,8 @@ __all__ = [
     "contract_from_alert",
     "contract_from_event",
     "default_asset",
+    "render_findings_markdown",
+    "summarize_findings",
     "validate_schema_version",
     "validate_verification_status",
     "validate_confidence",
