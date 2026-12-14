@@ -61,6 +61,17 @@ class PipelineTest(unittest.TestCase):
         events = _pipeline().process_payload(payload)
         self.assertEqual(len(events), 3)
 
+    def test_payload_does_not_silently_drop_after_batch_limit(self):
+        pipeline = _pipeline()
+        payload = "\n".join(f"unique normal event {i}" for i in range(125))
+        alerts, suppressed = pipeline.prepare_payload(payload, Deduper(0))
+        self.assertEqual(len(alerts), 125)
+        self.assertEqual(suppressed, 0)
+        self.assertEqual(len(pipeline.process_payload(payload)), 125)
+        events, suppressed = pipeline.process_deduped(payload, Deduper(0))
+        self.assertEqual(len(events), 125)
+        self.assertEqual(suppressed, 0)
+
     def test_deduped(self):
         pipeline = _pipeline()
         deduper = Deduper(60)

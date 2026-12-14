@@ -53,6 +53,7 @@ class LogFollower:
         self._offset = 0
         self._last_size = 0
         self.buffer = b""
+        self._discard_overlong = False
 
     def _open_at_end(self) -> None:
         """打开文件；默认跳到末尾（只看新增），--from-start 则从头读。"""
@@ -81,7 +82,7 @@ class LogFollower:
                 break
             raw = self.buffer[:idx]
             self.buffer = self.buffer[idx + 1:]
-            text = _decode(raw)
+            text = _decode(raw[:MAX_LINE_BYTES])
             if text.strip():
                 lines.append(text)
         if force and self.buffer:
@@ -96,16 +97,27 @@ class LogFollower:
         if self._handle is None:
             if not self.path.is_file():
                 return []
-            self._open_at_end()
+            try:
+                self._open_at_end()
+            except FileNotFoundError:
+                return []
 
-        stat = self.path.stat()
+        try:
+            stat = self.path.stat()
+        except FileNotFoundError:
+            # 轮转 rename 与新文件创建之间的空档：等待下一次 poll。
+            return []
         pos = self._handle.tell()
         # 轮转：inode 变了 → 重开新文件从头读
         if stat.st_ino != self._ino:
             self._handle.close()
             self._handle = None
             self.buffer = b""
-            self._open_at_end()
+            self._discard_overlong = False
+            try:
+                self._open_at_end()
+            except FileNotFoundError:
+                return []
             self._handle.seek(0)
             self._offset = 0
             self._last_size = stat.st_size
@@ -115,6 +127,7 @@ class LogFollower:
             self._handle.seek(0)
             self._offset = 0
             self.buffer = b""
+            self._discard_overlong = False
             self._last_size = stat.st_size
         else:
             self._last_size = stat.st_size
@@ -123,13 +136,23 @@ class LogFollower:
         if not data:
             return []
         self._offset += len(data)
+        if self._discard_overlong:
+            boundary = data.find(b"\n")
+            if boundary < 0:
+                return []
+            data = data[boundary + 1:]
+            self._discard_overlong = False
         self.buffer += data
-        # 超长无换行：截断输出，避免被单行拖爆内存
+        # 先吐出所有完整行；不能把整批 >64KB 的正常行当作一条超长行。
+        lines = self._flush_lines()
+        # 无换行的单行超限时吐出截断预览，丢弃该行后续字节直到换行。
         if len(self.buffer) > MAX_LINE_BYTES:
             text = _decode(self.buffer[:MAX_LINE_BYTES])
             self.buffer = b""
-            return [text] if text.strip() else []
-        return self._flush_lines()
+            self._discard_overlong = True
+            if text.strip():
+                lines.append(text)
+        return lines
 
     def follow(
         self,

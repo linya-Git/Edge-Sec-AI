@@ -124,6 +124,31 @@ class TailerTest(unittest.TestCase):
         batches = self._collect(follower, max_batches=1)
         self.assertEqual(batches, [])
 
+    def test_large_poll_preserves_all_complete_lines(self):
+        follower = self._new_follower(self.path, from_start=True)
+        self.path.write_text("".join(f"event-{i:05d}\n" for i in range(10000)), encoding="utf-8")
+        lines = follower._read_once()
+        self.assertEqual(len(lines), 10000)
+        self.assertEqual(lines[0], "event-00000")
+        self.assertEqual(lines[-1], "event-09999")
+
+    def test_rotation_gap_waits_then_reads_new_file(self):
+        follower = self._new_follower(self.path, from_start=True)
+        self.path.write_text("old\n", encoding="utf-8")
+        self.assertEqual(follower._read_once(), ["old"])
+        os.rename(self.path, self.path.with_suffix(".old"))
+        self.assertEqual(follower._read_once(), [])
+        self.path.write_text("new\n", encoding="utf-8")
+        self.assertEqual(follower._read_once(), ["new"])
+
+    def test_overlong_partial_continuation_does_not_become_new_alert(self):
+        follower = self._new_follower(self.path, from_start=True)
+        self.path.write_text("x" * (64 * 1024 + 5), encoding="utf-8")
+        self.assertEqual(follower._read_once(), ["x" * (64 * 1024)])
+        with self.path.open("a", encoding="utf-8") as handle:
+            handle.write("still same line\nnext\n")
+        self.assertEqual(follower._read_once(), ["next"])
+
     def test_overlong_line_truncated(self):
         follower = self._new_follower(self.path, from_start=True)
         huge = "x" * (64 * 1024 + 100)

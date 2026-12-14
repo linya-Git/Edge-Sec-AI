@@ -83,7 +83,7 @@ class Pipeline:
 
     def prepare_payload(self, payload: str, deduper: Deduper) -> tuple[list[Alert], int]:
         """解析并串行去重；调用方可单独计入 ingest 阶段预算。"""
-        alerts = parse_payload(payload, max_alerts=self.config.batch_lines)
+        alerts = parse_payload(payload, max_alerts=max(1, len(payload)))
         kept: list[Alert] = []
         suppressed = 0
         for alert in alerts:
@@ -102,12 +102,12 @@ class Pipeline:
         return [self._process(alert, rules) for alert in alerts]
 
     def process_payload(self, payload: str) -> list[Event]:
-        alerts = parse_payload(payload, max_alerts=self.config.batch_lines)
+        alerts = parse_payload(payload, max_alerts=max(1, len(payload)))
         return self.process_alerts(alerts)
 
     def process_deduped(self, payload: str, deduper: Deduper) -> tuple[list[Event], int]:
         """处理一批并做窗口去重；返回事件与被抑制条数。"""
-        alerts = parse_payload(payload, max_alerts=self.config.batch_lines)
+        alerts = parse_payload(payload, max_alerts=max(1, len(payload)))
         kept: list[Alert] = []
         suppressed = 0
         for alert in alerts:
