@@ -56,6 +56,12 @@ class CliTest(unittest.TestCase):
         _, out = self._run("submit", str(plan_file))
         return out.split("已提交：")[1].split("（")[0].strip()
 
+    def _submit_data(self, data):
+        plan_file = Path(self._tmp.name) / "input" / "plan.json"
+        plan_file.parent.mkdir(parents=True, exist_ok=True)
+        plan_file.write_text(json.dumps(data), encoding="utf-8")
+        return self._run("submit", str(plan_file))
+
     def test_submit_then_list_then_approve_then_execute(self):
         plan_id = self._submit()
 
@@ -70,6 +76,58 @@ class CliTest(unittest.TestCase):
         code, out = self._run("execute", plan_id)
         self.assertEqual(code, 0)
         self.assertIn("仍为干跑", out)
+
+    def test_submit_rejects_unknown_action(self):
+        data = _plan_dict()
+        data["action"] = "rm_rf"
+        code, out = self._submit_data(data)
+        self.assertEqual(code, 2)
+        self.assertNotIn("已提交", out)
+
+    def test_submit_rejects_downgraded_approval(self):
+        for overrides in (
+            {"level": "L2"},
+            {"requires_approval": False},
+            {"level": "L2", "requires_approval": False},
+        ):
+            with self.subTest(overrides=overrides):
+                data = _plan_dict(**overrides)
+                code, out = self._submit_data(data)
+                self.assertEqual(code, 2)
+                self.assertNotIn("已提交", out)
+
+    def test_submit_rejects_target_on_no_target_action(self):
+        data = _plan_dict()
+        data.update(action="create_ticket", label="生成处置工单", level="L2",
+                    requires_approval=False, risk="low")
+        code, out = self._submit_data(data)
+        self.assertEqual(code, 2)
+        self.assertNotIn("已提交", out)
+
+    def test_submit_rejects_invalid_target(self):
+        data = _plan_dict(target="not-an-ip")
+        code, out = self._submit_data(data)
+        self.assertEqual(code, 2)
+        self.assertNotIn("已提交", out)
+
+    def test_submit_rejects_extra_fields_and_unsafe_commands(self):
+        data = _plan_dict()
+        data["evil"] = "x"
+        code, out = self._submit_data(data)
+        self.assertEqual(code, 2)
+        self.assertNotIn("已提交", out)
+
+        data = _plan_dict(commands=["iptables -I INPUT -s 203.0.113.5 -j DROP\nrm -rf /"])
+        code, out = self._submit_data(data)
+        self.assertEqual(code, 2)
+        self.assertNotIn("已提交", out)
+
+    def test_submit_rejects_non_pending_or_executed_plan(self):
+        for overrides in ({"status": "approved"}, {"dry_run": False}):
+            with self.subTest(overrides=overrides):
+                code, out = self._submit_data(_plan_dict(**overrides))
+                self.assertEqual(code, 2)
+                self.assertNotIn("已提交", out)
 
     def test_show_renders_detail(self):
         plan_id = self._submit()

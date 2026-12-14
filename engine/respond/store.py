@@ -6,12 +6,15 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 import uuid
 from pathlib import Path
 from typing import Optional
 
 from .response import ActionPlan, transition
+
+_PLAN_ID_RE = re.compile(r"^[0-9a-f]{12}$")
 
 
 def _now() -> str:
@@ -38,7 +41,14 @@ class PlanStore:
         self.directory.mkdir(parents=True, exist_ok=True)
 
     def _path(self, plan_id: str) -> Path:
-        return self.directory / f"{plan_id}.json"
+        """只接受 submit 生成的 12 位十六进制 id，拒绝路径穿越与绝对路径。"""
+        if not isinstance(plan_id, str) or not _PLAN_ID_RE.fullmatch(plan_id):
+            raise ValueError(f"非法计划 id：{plan_id!r}（应为 12 位十六进制）")
+        path = self.directory / f"{plan_id}.json"
+        base = self.directory.resolve()
+        if path.resolve().parent != base:
+            raise ValueError(f"计划路径越出存储目录：{plan_id!r}")
+        return path
 
     def submit(self, plan: ActionPlan) -> str:
         """登记一个新计划，初始状态固定为 pending；返回分配的计划 id。"""

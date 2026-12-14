@@ -17,10 +17,97 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from dataclasses import fields as dataclass_fields
 from pathlib import Path
 
-from .response import ActionPlan
+from .response import (
+    ACTIONS,
+    LEVEL_AUTO,
+    LEVEL_ADVICE,
+    RISKS,
+    ActionPlan,
+    InvalidTarget,
+    validate_target,
+)
 from .store import PlanNotFound, PlanStore
+
+_REQUIRED = {
+    "action", "label", "target", "reason", "evidence", "confidence",
+    "risk", "level", "requires_approval", "reversible", "blast_radius",
+}
+_STR_FIELDS = {
+    "action", "label", "target", "reason", "confidence", "risk", "level",
+    "blast_radius", "rollback", "note",
+}
+_LIST_FIELDS = {"evidence", "commands", "manual_steps"}
+_BOOL_FIELDS = {"requires_approval", "reversible", "dry_run"}
+_RISK_ORDER = {"low": 0, "medium": 1, "high": 2}
+
+
+def _plan_from_dict(data: object) -> ActionPlan:
+    """校验 submit 的 JSON：字段、动作、等级、风险与目标必须自洽。
+
+    只接受干跑计划；L1 处置不得降级为免审批，L0/L2 不得携带目标或命令。
+    """
+    if not isinstance(data, dict):
+        raise ValueError("计划 JSON 必须是对象")
+    allowed = {field.name for field in dataclass_fields(ActionPlan)}
+    unknown = set(data) - allowed
+    if unknown:
+        raise ValueError(f"未知计划字段：{', '.join(sorted(unknown))}")
+    missing = _REQUIRED - set(data)
+    if missing:
+        raise ValueError(f"缺少计划字段：{', '.join(sorted(missing))}")
+    for name in _STR_FIELDS & set(data):
+        if not isinstance(data[name], str):
+            raise ValueError(f"字段 {name} 必须是字符串")
+    for name in _LIST_FIELDS & set(data):
+        value = data[name]
+        if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+            raise ValueError(f"字段 {name} 必须是字符串列表")
+    for name in _BOOL_FIELDS & set(data):
+        if not isinstance(data[name], bool):
+            raise ValueError(f"字段 {name} 必须是布尔值")
+    if data.get("status", "pending") != "pending":
+        raise ValueError("submit 只能提交 pending 计划")
+
+    plan = ActionPlan(**{key: value for key, value in data.items() if key != "status"})
+    if not plan.dry_run:
+        raise ValueError("只接受干跑计划（dry_run=True）")
+    if plan.action == "none":
+        if plan.level != LEVEL_ADVICE or plan.risk != "low" or plan.requires_approval:
+            raise ValueError("none 动作必须是 L0/low 且免审批")
+        if plan.target or plan.commands or plan.rollback:
+            raise ValueError("none 动作不得携带目标或命令")
+        return plan
+
+    spec = ACTIONS.get(plan.action)
+    if spec is None:
+        raise ValueError(f"未知处置动作：{plan.action}")
+    if plan.level != spec.level:
+        raise ValueError(f"处置等级与动作不符：{plan.action} 应为 {spec.level}")
+    if plan.risk not in RISKS:
+        raise ValueError(f"未知风险等级：{plan.risk}")
+    if _RISK_ORDER[plan.risk] < _RISK_ORDER[spec.risk]:
+        raise ValueError(f"风险等级不得低于动作基线：{plan.action} 至少 {spec.risk}")
+    if spec.level != LEVEL_AUTO and not plan.requires_approval:
+        raise ValueError("处置动作必须经人工确认，不能提交免审批计划")
+    if spec.target_kind == "none":
+        if plan.target:
+            raise ValueError(f"{plan.action} 不接受目标")
+        if plan.commands or plan.rollback:
+            raise ValueError(f"{plan.action} 不得携带命令")
+    elif plan.target:
+        try:
+            plan.target = validate_target(spec.target_kind, plan.target)
+        except InvalidTarget as exc:
+            raise ValueError(str(exc)) from exc
+    for command in plan.commands:
+        if any(char in command for char in ("\x00", "\n", "\r")):
+            raise ValueError("命令文本必须是单行且不含 NUL")
+        if len(command) > 2000:
+            raise ValueError("命令文本过长")
+    return plan
 
 
 def _print_summary(record: dict) -> None:
@@ -89,7 +176,7 @@ def run(argv: list[str] | None = None) -> int:
         if args.cmd == "submit":
             raw = sys.stdin.read() if args.plan_file == "-" else Path(args.plan_file).read_text(encoding="utf-8")
             data = json.loads(raw)
-            plan = ActionPlan(**{k: v for k, v in data.items() if k != "status"})
+            plan = _plan_from_dict(data)
             plan_id = store.submit(plan)
             print(f"已提交：{plan_id}（状态：pending）")
             return 0

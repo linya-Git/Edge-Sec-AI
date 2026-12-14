@@ -47,7 +47,15 @@ class PlanStoreTest(unittest.TestCase):
 
     def test_load_missing_raises(self):
         with self.assertRaises(PlanNotFound):
-            self.store.load("does-not-exist")
+            self.store.load("deadbeef0000")
+
+    def test_rejects_path_traversal_and_absolute_ids(self):
+        for plan_id in ("../secret", "/tmp/secret", "not-hex-id", ""):
+            with self.subTest(plan_id=plan_id):
+                with self.assertRaises(ValueError):
+                    self.store.load(plan_id)
+                with self.assertRaises(ValueError):
+                    self.store.decide(plan_id, "approve")
 
     def test_approve_execute_rollback_chain(self):
         plan_id = self.store.submit(_plan())
@@ -95,10 +103,10 @@ class PlanStoreTest(unittest.TestCase):
         """replace 模拟中断失败：临时文件清理，之后可正常写入/读取。"""
         with mock.patch.object(Path, "replace", side_effect=OSError("simulated interruption")):
             with self.assertRaises(OSError):
-                self.store._write("interrupted", {"id": "interrupted", "plan": {}})
+                self.store._write("abcdef012345", {"id": "abcdef012345", "plan": {}})
 
-        tmp_path = Path(self._tmp.name) / "interrupted.json.tmp"
-        final_path = Path(self._tmp.name) / "interrupted.json"
+        tmp_path = Path(self._tmp.name) / "abcdef012345.json.tmp"
+        final_path = Path(self._tmp.name) / "abcdef012345.json"
         self.assertFalse(tmp_path.exists())
         self.assertFalse(final_path.exists())
 
