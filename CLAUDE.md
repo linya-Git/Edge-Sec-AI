@@ -32,7 +32,7 @@
 ## 当前仓库
 
 ```text
-engine/      采集 → 检测 → 研判 → 处置（干跑）四阶段管线；adjudicate 有 registry + router；contracts 是统一契约层；policy 是授权/任务判定
+engine/      采集 → 检测 → 研判 → 处置（干跑）四阶段管线；adjudicate 有 registry + router；contracts 是统一契约层；policy 是授权/任务判定；findings 是契约账本
 codescan/    代码漏洞线；CLI = python3 -m engine.main scan <目录>
 bench/       评测台（合成 / 真实 CVE / 微调）
 tests/       全量单测，默认 discover
@@ -42,8 +42,8 @@ docs/        蓝图、里程碑、技术调研、结构图
 V1.0 的 `engine/contracts/` 已建结构，并提供 `adapter.py`（映射契约）、`reporting.py`（只读
 Markdown 汇总）、`store.py`（NDJSON 持久化）；CLI 用 `--json --contracts` 或
 `--contracts-report / --contracts-store` 显式启用，默认路径不启用。`engine/policy/` 提供
-授权范围与结构化任务判定（只判断、不执行；尚未接管线）。connectors / findings / evidence
-**尚未实现**。
+授权范围与结构化任务判定（只判断、不执行），`engine/findings/` 提供契约对象的引用完整性与
+跨源关联账本；均尚未接管线。connectors / evidence **尚未实现**。
 不要 import 不存在的目录，也不要一次性重写整条产品线。
 
 ## 常用命令
