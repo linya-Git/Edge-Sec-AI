@@ -46,6 +46,9 @@ INT_FIELDS = {
     "batches",
     "lines",
     "duration_ms",
+    "allowed",        # 策略放行数
+    "needs_approval",  # 策略待审批数
+    "denied",         # 策略拒绝数
 }
 
 _TEXT_LIMIT = 64

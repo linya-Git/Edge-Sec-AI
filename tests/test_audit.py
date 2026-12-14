@@ -48,6 +48,15 @@ class AuditTest(unittest.TestCase):
         row = json.loads(logger._path_for(self.start).read_text().splitlines()[0])
         self.assertNotIn("total", row)
 
+    def test_records_policy_counts(self):
+        logger = self._logger(_Clock(self.start))
+        logger.record("policy_check", total=3, allowed=1, needs_approval=1, denied=1)
+        row = json.loads(logger._path_for(self.start).read_text().splitlines()[0])
+        self.assertEqual(row["allowed"], 1)
+        self.assertEqual(row["needs_approval"], 1)
+        self.assertEqual(row["denied"], 1)
+        self.assertNotIn("command", row)
+
     def test_splits_by_day(self):
         clock = _Clock(self.start)
         logger = self._logger(clock)

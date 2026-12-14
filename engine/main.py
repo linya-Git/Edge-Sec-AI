@@ -382,12 +382,14 @@ def _run_follow(args, config, pipeline, audit, authorization=None) -> int:
         stats["batches"] += 1
         stats["events"] += len(events)
         stats["suppressed"] += suppressed
+        policy_counts = {"allowed": 0, "needs_approval": 0, "denied": 0}
         for event in events:
             policy = None
             if authorization is not None and event.plan["action"] != "none":
                 from engine.policy import gate_plan
 
                 policy = gate_plan(event.plan, authorization)
+                policy_counts[policy.status] = policy_counts.get(policy.status, 0) + 1
             _print_event(
                 event, args.json,
                 pipeline.contracts_for(event) if args.contracts else None,
@@ -395,6 +397,13 @@ def _run_follow(args, config, pipeline, audit, authorization=None) -> int:
             )
             if event.adjudication["verdict"] == "attack":
                 stats["attack"] = True
+        batch_fields = {}
+        if authorization is not None:
+            batch_fields = {
+                "allowed": policy_counts["allowed"],
+                "needs_approval": policy_counts["needs_approval"],
+                "denied": policy_counts["denied"],
+            }
         audit.record(
             "follow_batch",
             lines=len(lines),
@@ -402,6 +411,7 @@ def _run_follow(args, config, pipeline, audit, authorization=None) -> int:
             suppressed=suppressed,
             backend=config.backend,
             outcome="ok",
+            **batch_fields,
         )
 
     follower = LogFollower(
@@ -608,12 +618,14 @@ def _run_alert(argv: list[str]) -> int:
             return error
 
     t_present = time.monotonic()
+    policy_counts = {"allowed": 0, "needs_approval": 0, "denied": 0}
     for event in events:
         policy = None
         if authorization is not None and event.plan["action"] != "none":
             from engine.policy import gate_plan
 
             policy = gate_plan(event.plan, authorization)
+            policy_counts[policy.status] = policy_counts.get(policy.status, 0) + 1
         _print_event(
             event, args.json,
             pipeline.contracts_for(event) if args.contracts else None,
@@ -622,6 +634,17 @@ def _run_alert(argv: list[str]) -> int:
     present_ms = int((time.monotonic() - t_present) * 1000)
     if not in_budget("present", present_ms):
         print(f"警告：present 阶段超预算：{present_ms}ms", file=sys.stderr)
+
+    if authorization is not None:
+        audit.record(
+            "policy_check",
+            total=sum(policy_counts.values()),
+            allowed=policy_counts["allowed"],
+            needs_approval=policy_counts["needs_approval"],
+            denied=policy_counts["denied"],
+            backend=config.backend,
+            outcome="ok",
+        )
 
     audit.record(
         "triage",

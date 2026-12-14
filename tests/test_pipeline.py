@@ -306,6 +306,35 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(json.loads(out.strip())["policy"]["status"], "denied")
 
+    def test_policy_counts_audited(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        auth = Path(tmp.name) / "auth.json"
+        auth.write_text(
+            json.dumps({"assets": ["asset-1"], "tools": ["trivy"],
+                        "networks": ["192.168.0.0/16"]}),
+            encoding="utf-8",
+        )
+        audit = mock.Mock()
+        patcher = mock.patch("engine.main.build_audit", return_value=audit)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        code, _, _ = self.call_main(
+            ["-", "--authorization", str(auth)],
+            stdin="Failed password for root from 1.2.3.4",
+        )
+        self.assertEqual(code, 1)
+        rows = [c for c in audit.record.call_args_list
+                if c.args and c.args[0] == "policy_check"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0].kwargs["denied"], 1)
+        self.assertEqual(rows[0].kwargs["allowed"], 0)
+
     def test_authorization_bad_json_is_usage_error(self):
         import tempfile
         from pathlib import Path
