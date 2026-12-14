@@ -175,6 +175,7 @@ class CliTest(unittest.TestCase):
         text = report.read_text(encoding="utf-8")
         self.assertIn("# Sec-AI 契约报告", text)
         self.assertIn("| attack |", text)
+        self.assertIn("## 一致性", text)
         self.assertNotIn("Failed password", text)  # 不落原文
         self.assertEqual(report.stat().st_mode & 0o777, 0o640)
 

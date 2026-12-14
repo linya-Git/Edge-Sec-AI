@@ -227,12 +227,17 @@ def _write_contracts_report(events, pipeline, args) -> int:
     from pathlib import Path
 
     from engine.contracts.reporting import render_markdown
+    from engine.findings import build_ledger
 
-    _, _, findings, verdicts = _contract_objects(events, pipeline)
+    assets, evidences, findings, verdicts = _contract_objects(events, pipeline)
+    ledger = build_ledger(
+        assets=assets, evidences=evidences, findings=findings, verdicts=verdicts
+    )
     text = render_markdown(
         findings,
         verdicts,
         generated_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        ledger=ledger,
     )
     path = Path(args.contracts_report)
     try:

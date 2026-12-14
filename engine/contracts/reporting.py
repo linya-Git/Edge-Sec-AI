@@ -64,12 +64,35 @@ def _verdict_by_finding(verdicts) -> dict[str, str]:
     return mapping
 
 
+def _ledger_sections(ledger) -> list[str]:
+    """可选账本段落：多源关联与一致性；ledger 为 None 时不出。"""
+    groups = ledger.multi_source_groups()
+    out = ["## 跨源关联", ""]
+    if groups:
+        for group in groups:
+            sources = "、".join(_inline(item) for item in group.sources)
+            out.append(
+                f"- `{_inline(group.asset_id)}` · {_inline(group.kind)}:"
+                f"{_inline(group.value)} ← {sources}"
+            )
+    else:
+        out.append("未发现同一资产同一问题的多来源结论。")
+    out += ["", "## 一致性", ""]
+    if ledger.inconsistencies:
+        out += [f"- {_inline(message)}" for message in ledger.inconsistencies]
+    else:
+        out.append("未发现 CONFIRMED 结论缺少 CONFIRMED 证据的情况。")
+    out.append("")
+    return out
+
+
 def render_markdown(
     findings,
     verdicts=(),
     *,
     generated_at: str = "",
     title: str = "Sec-AI 契约报告",
+    ledger=None,
 ) -> str:
     """渲染 Finding/Verdict 汇总；空列表给出明确「无结论」措辞。"""
     summary = summarize_findings(findings, verdicts)
@@ -129,6 +152,8 @@ def render_markdown(
             f"| {len(evidence)} |"
         )
     out.append("")
+    if ledger is not None:
+        out += _ledger_sections(ledger)
     if summary["orphan_verdicts"]:
         out += [f"> 有 {summary['orphan_verdicts']} 条研判结论挂不到任何 Finding，请核查。", ""]
     return "\n".join(out).rstrip() + "\n"

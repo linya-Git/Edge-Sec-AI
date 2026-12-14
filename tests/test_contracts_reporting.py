@@ -65,6 +65,42 @@ class RenderTest(unittest.TestCase):
         text = render_markdown([_finding("f1")], [_verdict("f1"), _verdict("f404")])
         self.assertIn("挂不到任何 Finding", text)
 
+    def test_ledger_sections_render(self):
+        from engine.contracts import Evidence
+        from engine.findings import build_ledger
+
+        evidence = Evidence(
+            evidence_id="ev-1", source="detect", kind="rule_hit", tool="rules",
+            tool_version="1", input_hash="sha256:x", verification_status="CONFIRMED",
+        )
+        a = _finding("f-a", status="CONFIRMED")
+        b = Finding(
+            finding_id="f-b", asset_id="asset-1", source="codescan", category="SQL注入",
+            cve="", severity="high", evidence=("ev-1",), verification_status="CONFIRMED",
+        )
+        ledger = build_ledger(
+            evidences=[evidence], findings=[a, b],
+            verdicts=[_verdict("f-a", "attack"), _verdict("f-b", "attack")],
+        )
+        text = render_markdown([a, b], [_verdict("f-a"), _verdict("f-b")], ledger=ledger)
+        self.assertIn("## 跨源关联", text)
+        self.assertIn("codescan、detect", text)
+        self.assertIn("## 一致性", text)
+        self.assertIn("未发现 CONFIRMED 结论缺少 CONFIRMED 证据", text)
+
+    def test_ledger_inconsistency_surfaced(self):
+        from engine.contracts import Evidence
+        from engine.findings import build_ledger
+
+        evidence = Evidence(
+            evidence_id="ev-1", source="detect", kind="rule_hit", tool="rules",
+            tool_version="1", input_hash="sha256:x", verification_status="UNCONFIRMED",
+        )
+        finding = _finding("f1", status="CONFIRMED")
+        ledger = build_ledger(evidences=[evidence], findings=[finding], verdicts=[_verdict("f1")])
+        text = render_markdown([finding], [_verdict("f1")], ledger=ledger)
+        self.assertIn("没有 CONFIRMED 证据支撑", text)
+
 
 if __name__ == "__main__":
     unittest.main()
