@@ -54,6 +54,8 @@ class PlanAction:
             raise ValueError(f"未知风险级别：{self.risk}")
         if self.level not in APPROVAL_LEVELS:
             raise ValueError(f"未知处置等级：{self.level}")
+        if not isinstance(self.requires_approval, bool):
+            raise ValueError("PlanAction.requires_approval 必须是布尔值")
         if not self.requires_approval and (
             self.action not in _UNAPPROVED_ACTIONS.get(self.level, ())
             or self.command_text or self.rollback or self.target
@@ -86,6 +88,8 @@ class Plan:
             raise ValueError("Plan.plan_id 不能为空")
         if not self.finding_id:
             raise ValueError("Plan.finding_id 不能为空")
+        if not isinstance(self.dry_run, bool):
+            raise ValueError("Plan.dry_run 必须是布尔值")
         if not self.dry_run:
             raise ValueError("V1.0 只出干跑计划（dry_run=True），不执行处置")
         if self.approval_level not in APPROVAL_LEVELS:

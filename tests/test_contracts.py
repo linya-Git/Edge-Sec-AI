@@ -213,6 +213,23 @@ class DryRunGuardTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     PlanAction(action=action, level=level, command_text=command, requires_approval=False)
 
+    def test_requires_approval_must_be_bool(self):
+        # 非布尔（1/"yes"/0）不得冒充免审批或需审批，必须显式布尔。
+        for action, level, value in (
+            ("block_ip", "L1", 1),
+            ("block_ip", "L1", "yes"),
+            ("none", "L0", 0),
+        ):
+            with self.subTest(action=action, value=value):
+                with self.assertRaises(ValueError):
+                    PlanAction(action=action, level=level, requires_approval=value)
+
+    def test_dry_run_must_be_bool(self):
+        for value in (1, "yes"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    Plan(plan_id="p", finding_id="f", dry_run=value)
+
     def test_plan_cannot_mislabel_disruptive_action_as_advisory(self):
         with self.assertRaises(ValueError):
             Plan(plan_id="p", finding_id="f", approval_level="L0", actions=(PlanAction(action="block_ip"),))
