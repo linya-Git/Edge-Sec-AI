@@ -54,6 +54,7 @@ python3 -m unittest discover -s tests -v        # 全量单测，改动后必跑
 python3 -m engine.main examples/sample-alerts.jsonl --backend cpu
 python3 -m engine.main examples/sample-alerts.jsonl --backend cpu --json --contracts   # 附带 V1.0 契约
 python3 -m engine.main examples/sample-alerts.jsonl --backend cpu --contracts-report /tmp/secai-contracts.md
+python3 -m engine.main examples/sample-alerts.jsonl --backend cpu --contracts-report /tmp/secai-contracts.md --assets /tmp/assets.json  # 报告带资产名/覆盖率
 python3 -m engine.main examples/sample-alerts.jsonl --backend cpu --contracts-store /tmp/secai-contracts.ndjson  # 契约对象 NDJSON
 python3 -m engine.main policy check --authorization auth.json --task task.json   # 授权内任务判定（只判断不执行）
 python3 -m engine.main /var/log/app.log --follow

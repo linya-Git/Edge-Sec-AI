@@ -82,6 +82,11 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help="把本批契约对象（NDJSON，仅元数据与证据 ID）写到指定路径；已存在需 --force",
     )
+    parser.add_argument(
+        "--assets",
+        metavar="PATH",
+        help="资产清单（JSON/NDJSON），用于 --contracts-report 显示资产名",
+    )
     parser.add_argument("--force", action="store_true", help="覆盖已存在的 --contracts-report/--contracts-store 文件")
     parser.add_argument("--dedupe-seconds", type=float, default=None, help="窗口内重复告警抑制")
     parser.add_argument("--rules-dir", help="规则目录（*.json）")
@@ -242,12 +247,23 @@ def _write_contracts_report(events, pipeline, args) -> int:
         assets=assets, evidences=evidences, findings=findings, verdicts=verdicts
     )
     evidence_book = build_evidence_book(evidences=evidences, findings=findings)
+    asset_names = None
+    if args.assets:
+        from engine.connectors import load_assets
+
+        try:
+            inventory = load_assets(args.assets)
+        except (ValueError, OSError) as exc:
+            print(f"错误：无法读取资产清单：{exc}", file=sys.stderr)
+            return EXIT_USAGE
+        asset_names = {item.asset_id: item.name or item.asset_id for item in inventory}
     text = render_markdown(
         findings,
         verdicts,
         generated_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         ledger=ledger,
         evidence_book=evidence_book,
+        asset_names=asset_names,
     )
     path = Path(args.contracts_report)
     try:
@@ -507,9 +523,9 @@ def _run_alert(argv: list[str]) -> int:
     audit = build_audit()
 
     if args.follow:
-        if args.contracts_report or args.contracts_store:
+        if args.contracts_report or args.contracts_store or args.assets:
             print(
-                "错误：--follow 暂不支持 --contracts-report / --contracts-store",
+                "错误：--follow 暂不支持 --contracts-report / --contracts-store / --assets",
                 file=sys.stderr,
             )
             return EXIT_USAGE

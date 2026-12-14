@@ -125,5 +125,14 @@ class RenderTest(unittest.TestCase):
         self.assertIn("声明与证据不符", text)
 
 
+    def test_asset_names_in_report(self):
+        finding = _finding("f1")
+        text = render_markdown(
+            [finding], [_verdict("f1")], asset_names={"asset-1": "web-01"}
+        )
+        self.assertIn("web-01", text)
+        self.assertIn("资产清单 | 1 项（匹配 1）", text)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -223,6 +223,43 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("--force", err)
 
+    def test_contracts_report_with_assets(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        assets = Path(tmp.name) / "assets.json"
+        assets.write_text(
+            json.dumps([{"asset_id": "asset-other", "kind": "host", "name": "x"}]),
+            encoding="utf-8",
+        )
+        report = Path(tmp.name) / "r.md"
+        code, _, _ = self.call_main(
+            ["-", "--contracts-report", str(report), "--assets", str(assets)],
+            stdin="Failed password for root from 1.2.3.4",
+        )
+        self.assertEqual(code, 1)
+        text = report.read_text(encoding="utf-8")
+        self.assertIn("资产清单 | 1 项（匹配 0）", text)
+
+    def test_contracts_report_bad_assets(self):
+        import tempfile
+        from pathlib import Path
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        assets = Path(tmp.name) / "assets.json"
+        assets.write_text('{"asset_id":"a","kind":"host","bogus":1}', encoding="utf-8")
+        report = Path(tmp.name) / "r.md"
+        code, _, err = self.call_main(
+            ["-", "--contracts-report", str(report), "--assets", str(assets)],
+            stdin="Failed password for root from 1.2.3.4",
+        )
+        self.assertEqual(code, 2)
+        self.assertIn("bogus", err)
+
     def test_follow_rejects_contracts_dump(self):
         code, _, err = self.call_main(
             ["-", "--follow", "--contracts-store", "/tmp/never.ndjson"]

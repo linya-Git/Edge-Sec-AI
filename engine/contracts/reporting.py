@@ -110,6 +110,7 @@ def render_markdown(
     title: str = "Sec-AI 契约报告",
     ledger=None,
     evidence_book=None,
+    asset_names=None,
 ) -> str:
     """渲染 Finding/Verdict 汇总；空列表给出明确「无结论」措辞。"""
     summary = summarize_findings(findings, verdicts)
@@ -137,8 +138,14 @@ def render_markdown(
         f"| 严重级别 | {severity_line} |",
         f"| 验证状态 | {verification_line} |",
         f"| 孤立研判 | {summary['orphan_verdicts']} |",
-        "",
     ]
+    if asset_names is not None:
+        unique_assets = {
+            str(_as_dict(item).get("asset_id")) for item in findings
+        }
+        matched = len(unique_assets & set(asset_names))
+        out.append(f"| 资产清单 | {len(asset_names)} 项（匹配 {matched}） |")
+    out.append("")
     if not findings:
         out += ["未记录任何 Finding；这不代表资产安全，只是本批没有结论。", ""]
         return "\n".join(out).rstrip() + "\n"
@@ -159,9 +166,12 @@ def render_markdown(
     )
     for item in items:
         evidence = item.get("evidence") or []
+        asset_id = str(item.get("asset_id"))
+        asset_label = asset_names.get(asset_id) if asset_names else None
+        asset_cell = f"{_inline(asset_label)} (`{_inline(asset_id)}`)" if asset_label else f"`{_inline(asset_id)}`"
         out.append(
             f"| `{_inline(item.get('finding_id'))}` "
-            f"| `{_inline(item.get('asset_id'))}` "
+            f"| {asset_cell} "
             f"| {_inline(item.get('category') or '—')} "
             f"| {_inline(item.get('severity') or 'unknown')} "
             f"| {_inline(item.get('verification_status') or 'UNKNOWN')} "
