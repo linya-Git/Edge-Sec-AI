@@ -3,6 +3,13 @@
 本片只建结构、只依赖标准库，不改动任何既有管线行为；后续适配层再把
 engine/ 现有输出映射进来。字段与版本号口径见 AGENTS.md「V1.0 目标分层」。
 """
+from engine.contracts.adapter import (
+    build_evidence,
+    build_finding,
+    build_verdict,
+    contract_from_alert,
+    default_asset,
+)
 from engine.contracts.asset import Asset
 from engine.contracts.evidence import Evidence, make_evidence_id
 from engine.contracts.finding import Finding, make_finding_id
@@ -46,6 +53,11 @@ __all__ = [
     "CRITICALITY_LEVELS",
     "make_evidence_id",
     "make_finding_id",
+    "build_evidence",
+    "build_finding",
+    "build_verdict",
+    "contract_from_alert",
+    "default_asset",
     "validate_schema_version",
     "validate_verification_status",
     "validate_confidence",
