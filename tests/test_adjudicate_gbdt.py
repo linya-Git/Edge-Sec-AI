@@ -72,6 +72,18 @@ class GBDTBackendContractTest(unittest.TestCase):
         self.assertEqual(result.verdict, "unknown")
         self.assertTrue(result.degraded)
 
+    def test_inference_exception_degrades_instead_of_escaping(self):
+        class _Broken:
+            def adjudicate(self, alert):
+                raise ValueError("bad feature")
+
+        backend = GBDTBackend(model_path=None)
+        backend._impl = _Broken()
+        result = backend.adjudicate(_alert("anything"))
+        self.assertEqual(result.verdict, "unknown")
+        self.assertTrue(result.degraded)
+        self.assertEqual(result.backend, "gbdt")
+
 
 class DependencyGateTest(unittest.TestCase):
     def test_engine_adjudicate_import_does_not_pull_sklearn(self):

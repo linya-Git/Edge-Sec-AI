@@ -71,7 +71,7 @@ def parse_lines(lines: list[str], *, max_alerts: int = MAX_ALERTS) -> list[Alert
                     source = str(obj.get("source") or obj.get("agent") or "")
                     severity = str(obj.get("severity") or obj.get("level") or "")
                     timestamp = str(obj.get("timestamp") or obj.get("ts") or "")
-            except (ValueError, TypeError):
+            except (ValueError, TypeError, RecursionError):
                 pass
         if not severity:
             kv = _KV_SEVERITY.search(raw)
@@ -109,7 +109,7 @@ def parse_payload(payload: str, *, max_alerts: int = MAX_ALERTS) -> list[Alert]:
                     for item in data
                 ]
                 return parse_lines(lines, max_alerts=max_alerts)
-        except ValueError:
+        except (ValueError, RecursionError):
             pass
     if text[:1] == "{":
         try:
@@ -120,7 +120,7 @@ def parse_payload(payload: str, *, max_alerts: int = MAX_ALERTS) -> list[Alert]:
                     for item in data["alerts"]
                 ]
                 return parse_lines(lines, max_alerts=max_alerts)
-        except ValueError:
+        except (ValueError, RecursionError):
             pass
     return parse_lines(text.splitlines(), max_alerts=max_alerts)
 

@@ -243,7 +243,11 @@ class GBDTBackend:
             impl = self._ensure()
         except RuntimeError as exc:
             return _degraded(self.name, str(exc)[:120], int((time.monotonic() - start) * 1000))
-        result = impl.adjudicate(alert)
+        try:
+            result = impl.adjudicate(alert)
+        except Exception as exc:  # 单条特征/推理异常不应拖垮整批
+            return _degraded(self.name, f"推理失败：{exc}"[:120],
+                             int((time.monotonic() - start) * 1000))
         result.backend = self.name
         if result.latency_ms > self.timeout_s * 1000:
             result.degraded = True

@@ -43,6 +43,14 @@ class ParseTest(unittest.TestCase):
         payload = "\n".join(f"alert {i}" for i in range(50))
         self.assertEqual(len(parse_payload(payload, max_alerts=10)), 10)
 
+    def test_deep_json_does_not_crash_ingest(self):
+        deep = '{"a":' * 5000 + "1" + "}" * 5000
+        alerts = parse_lines([deep])
+        self.assertEqual(len(alerts), 1)
+        self.assertTrue(alerts[0].message.startswith('{"a"'))
+        deep_array = "[" * 5000 + "]" * 5000
+        self.assertEqual(len(parse_payload(deep_array)), 1)
+
     def test_long_message_clipped(self):
         alerts = parse_lines(["x" * 9000])
         self.assertLessEqual(len(alerts[0].message), 4000)
