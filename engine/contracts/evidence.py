@@ -13,15 +13,20 @@ from engine.contracts.schema import SCHEMA_VERSION
 from engine.contracts.serde import from_dict, to_dict
 from engine.contracts.verdict import (
     validate_schema_version,
+    validate_timestamp,
     validate_verification_status,
 )
 
 PREVIEW_LIMIT = 400
 
 
-def make_evidence_id(*, source: str, kind: str, input_hash: str) -> str:
+def make_evidence_id(
+    *, source: str, kind: str, tool: str, tool_version: str, input_hash: str
+) -> str:
     payload = json.dumps(
-        [source, kind, input_hash], ensure_ascii=False, separators=(",", ":")
+        [source, kind, tool, tool_version, input_hash],
+        ensure_ascii=False,
+        separators=(",", ":"),
     )
     return "ev-" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
@@ -56,6 +61,7 @@ class Evidence:
                 f"Evidence.summary 是脱敏截断预览，不得超过 {PREVIEW_LIMIT} 字"
             )
         validate_verification_status(self.verification_status)
+        validate_timestamp(self.timestamp, field="Evidence.timestamp")
         validate_schema_version(self.schema_version)
 
     def to_dict(self) -> dict:

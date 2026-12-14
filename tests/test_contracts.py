@@ -54,7 +54,7 @@ class SchemaVersionTest(unittest.TestCase):
             _evidence(),
             _finding(),
             Asset(asset_id="asset-1", kind="host"),
-            Verdict(verdict="attack", confidence="high"),
+            Verdict(finding_id="finding-1", verdict="attack", confidence="high"),
             PlanAction(action="block_ip", target="10.0.0.1"),
             Plan(plan_id="plan-1", finding_id="finding-1"),
             Plan(
@@ -75,19 +75,44 @@ class SchemaVersionTest(unittest.TestCase):
 
 class DeterministicIdTest(unittest.TestCase):
     def test_evidence_id_is_content_derived(self):
-        args = dict(source="detect", kind="rule_hit", input_hash="sha256:abc")
+        args = dict(
+            source="detect", kind="rule_hit", tool="rules",
+            tool_version="1.0", input_hash="sha256:abc",
+        )
         self.assertEqual(make_evidence_id(**args), make_evidence_id(**args))
         changed = dict(args, input_hash="sha256:def")
         self.assertNotEqual(make_evidence_id(**args), make_evidence_id(**changed))
 
+    def test_evidence_id_covers_tool_and_version(self):
+        base = dict(source="detect", kind="rule_hit", tool="rules",
+                    tool_version="1.0", input_hash="sha256:abc")
+        self.assertNotEqual(
+            make_evidence_id(**base), make_evidence_id(**dict(base, tool="yara"))
+        )
+        self.assertNotEqual(
+            make_evidence_id(**base),
+            make_evidence_id(**dict(base, tool_version="2.0")),
+        )
+
     def test_finding_id_is_content_derived(self):
         args = dict(
             asset_id="asset-1", source="detect", category="暴力破解",
-            evidence=("ev-1",),
+            severity="high", evidence=("ev-1",),
         )
         self.assertEqual(make_finding_id(**args), make_finding_id(**args))
         changed = dict(args, evidence=("ev-1", "ev-2"))
         self.assertNotEqual(make_finding_id(**args), make_finding_id(**changed))
+
+    def test_finding_id_covers_severity_and_cve(self):
+        base = dict(asset_id="asset-1", source="detect", category="RCE",
+                    severity="high", evidence=("ev-1",))
+        self.assertNotEqual(
+            make_finding_id(**base), make_finding_id(**dict(base, severity="low"))
+        )
+        self.assertNotEqual(
+            make_finding_id(**base),
+            make_finding_id(**dict(base, cve="CVE-2026-0001")),
+        )
 
 
 class SerializationTest(unittest.TestCase):
@@ -143,12 +168,24 @@ class VocabularyTest(unittest.TestCase):
 
     def test_invalid_verdict_rejected(self):
         with self.assertRaises(ValueError):
-            Verdict(verdict="maybe", confidence="high")
+            Verdict(finding_id="finding-1", verdict="maybe", confidence="high")
+
+    def test_verdict_requires_finding_reference(self):
+        with self.assertRaises(ValueError):
+            Verdict(finding_id="", verdict="attack", confidence="high")
+        self.assertEqual(
+            Verdict(finding_id="finding-1", verdict="attack", confidence="high")
+            .from_dict(Verdict(finding_id="finding-1", verdict="attack",
+                               confidence="high").to_dict())
+            .finding_id,
+            "finding-1",
+        )
 
     def test_verdicts_are_the_existing_vocabulary(self):
         for verdict in ("attack", "benign", "unknown"):
             self.assertEqual(
-                Verdict(verdict=verdict, confidence="high").verdict, verdict
+                Verdict(finding_id="f", verdict=verdict, confidence="high").verdict,
+                verdict,
             )
 
 
@@ -179,6 +216,80 @@ class DryRunGuardTest(unittest.TestCase):
     def test_plan_cannot_mislabel_disruptive_action_as_advisory(self):
         with self.assertRaises(ValueError):
             Plan(plan_id="p", finding_id="f", approval_level="L0", actions=(PlanAction(action="block_ip"),))
+
+
+class VocabularyStrictnessTest(unittest.TestCase):
+    def test_free_text_fields_are_vocabularies(self):
+        with self.assertRaises(ValueError):
+            _finding(severity="SUPER_HIGH")
+        with self.assertRaises(ValueError):
+            _finding(confidence="certain")
+        with self.assertRaises(ValueError):
+            Asset(asset_id="a", kind="host", criticality="catastrophic")
+        with self.assertRaises(ValueError):
+            Verdict(finding_id="f", verdict="attack", confidence="very")
+
+    def test_known_vocabulary_values_accepted(self):
+        for severity in ("critical", "high", "medium", "low", "info", "unknown"):
+            self.assertEqual(_finding(severity=severity).severity, severity)
+        for level in ("critical", "high", "medium", "low", "unknown"):
+            self.assertEqual(
+                Asset(asset_id="a", kind="host", criticality=level).criticality, level
+            )
+
+    def test_timestamps_require_iso_with_timezone(self):
+        _finding(timestamp="2026-12-14T10:00:00Z")
+        _finding(timestamp="2026-12-14T10:00:00+08:00")
+        _finding(timestamp="")  # 未填写允许
+        for bad in ("2026-12-14 10:00:00", "2026-12-14T10:00:00", "昨天", "171234"):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    _finding(timestamp=bad)
+                with self.assertRaises(ValueError):
+                    _evidence(timestamp=bad)
+
+
+class SerdeStrictnessTest(unittest.TestCase):
+    def test_non_dict_input_is_value_error(self):
+        for bad in ([], "x", None, 3):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    Evidence.from_dict(bad)
+
+    def test_missing_required_field_is_value_error(self):
+        data = _finding().to_dict()
+        del data["asset_id"]
+        with self.assertRaises(ValueError):
+            Finding.from_dict(data)
+
+    def test_unknown_field_is_value_error(self):
+        data = _evidence().to_dict()
+        data["surprise"] = True
+        with self.assertRaises(ValueError):
+            Evidence.from_dict(data)
+
+    def test_tuple_field_rejects_string_and_null(self):
+        data = _finding().to_dict()
+        data["evidence"] = "ev-1"
+        with self.assertRaises(ValueError):
+            Finding.from_dict(data)
+        data["evidence"] = None
+        with self.assertRaises(ValueError):
+            Finding.from_dict(data)
+
+    def test_identifiers_string_does_not_become_char_tuple(self):
+        data = Asset(asset_id="a", kind="host").to_dict()
+        data["identifiers"] = "10.0.0.1"
+        with self.assertRaises(ValueError):
+            Asset.from_dict(data)
+
+    def test_nested_dataclass_items_are_validated(self):
+        data = Plan(
+            plan_id="p", finding_id="f", actions=(PlanAction(action="block_ip"),)
+        ).to_dict()
+        data["actions"] = ["not-a-dict"]
+        with self.assertRaises(ValueError):
+            Plan.from_dict(data)
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 from engine.contracts.schema import SCHEMA_VERSION
 from engine.contracts.serde import from_dict, to_dict
-from engine.contracts.verdict import validate_schema_version
+from engine.contracts.verdict import validate_schema_version, validate_timestamp
 
 RISK_LEVELS = ("low", "medium", "high")
 APPROVAL_LEVELS = ("L0", "L1", "L2")
@@ -60,6 +60,7 @@ class Plan:
     actions: tuple[PlanAction, ...] = ()
     approval_level: str = "L1"
     dry_run: bool = True
+    timestamp: str = ""
     schema_version: str = SCHEMA_VERSION
 
     def __post_init__(self) -> None:
@@ -71,6 +72,7 @@ class Plan:
             raise ValueError("V1.0 只出干跑计划（dry_run=True），不执行处置")
         if self.approval_level not in APPROVAL_LEVELS:
             raise ValueError(f"未知处置等级：{self.approval_level}")
+        validate_timestamp(self.timestamp, field="Plan.timestamp")
         if not isinstance(self.actions, tuple):
             raise ValueError("Plan.actions 必须是 tuple")
         if any(not isinstance(action, PlanAction) or action.level != self.approval_level

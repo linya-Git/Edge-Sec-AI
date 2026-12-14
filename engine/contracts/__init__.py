@@ -6,18 +6,33 @@ engine/ 现有输出映射进来。字段与版本号口径见 AGENTS.md「V1.0 
 from engine.contracts.asset import Asset
 from engine.contracts.evidence import Evidence, make_evidence_id
 from engine.contracts.finding import Finding, make_finding_id
-from engine.contracts.plan import Plan, PlanAction
+from engine.contracts.plan import (
+    APPROVAL_LEVELS,
+    RISK_LEVELS,
+    Plan,
+    PlanAction,
+)
 from engine.contracts.schema import SCHEMA_VERSION
 from engine.contracts.serde import from_dict, to_dict
 from engine.contracts.verdict import (
+    CONFIDENCE_LEVELS,
+    CRITICALITY_LEVELS,
+    SEVERITIES,
     VERDICTS,
     VERIFICATION_STATUSES,
     Verdict,
+    validate_confidence,
+    validate_criticality,
+    validate_schema_version,
+    validate_severity,
+    validate_timestamp,
     validate_verification_status,
 )
 
 __all__ = [
     "SCHEMA_VERSION",
+    "APPROVAL_LEVELS",
+    "RISK_LEVELS",
     "Asset",
     "Evidence",
     "Finding",
@@ -26,9 +41,17 @@ __all__ = [
     "Verdict",
     "VERDICTS",
     "VERIFICATION_STATUSES",
+    "CONFIDENCE_LEVELS",
+    "SEVERITIES",
+    "CRITICALITY_LEVELS",
     "make_evidence_id",
     "make_finding_id",
+    "validate_schema_version",
     "validate_verification_status",
+    "validate_confidence",
+    "validate_severity",
+    "validate_criticality",
+    "validate_timestamp",
     "to_dict",
     "from_dict",
 ]
