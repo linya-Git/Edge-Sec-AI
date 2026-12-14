@@ -65,6 +65,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="在事件中附带 V1.0 契约对象（Asset/Evidence/Finding/Verdict，需配合 --json）",
     )
+    parser.add_argument(
+        "--contracts-report",
+        metavar="PATH",
+        help="把本批契约报告（只读 Markdown）写到指定路径；已存在需 --force",
+    )
+    parser.add_argument("--force", action="store_true", help="覆盖已存在的 --contracts-report 文件")
     parser.add_argument("--dedupe-seconds", type=float, default=None, help="窗口内重复告警抑制")
     parser.add_argument("--rules-dir", help="规则目录（*.json）")
     return parser
@@ -161,6 +167,59 @@ def _build_pipeline(config, rules_dir):
         timeout_ms=config.adjudicate_timeout_ms,
     )
     return Pipeline(detector=detector, adjudicator=adjudicator, config=config)
+
+
+def _write_contracts_report(events, pipeline, args) -> int:
+    """把本批契约对象写成只读 Markdown；只含元数据与证据 ID。"""
+    from datetime import datetime
+    from pathlib import Path
+
+    from engine.contracts.reporting import render_markdown
+
+    from engine.contracts import Finding, Verdict
+
+    pairs = []
+    for event in events:
+        contracts = pipeline.contracts_for(event)
+        if contracts:
+            finding = Finding.from_dict(contracts["finding"])
+            verdict = Verdict.from_dict(contracts["verdict"])
+            pairs.append((finding, verdict))
+    findings = [finding for finding, _ in pairs]
+    verdicts = [verdict for _, verdict in pairs]
+    text = render_markdown(
+        findings,
+        verdicts,
+        generated_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    )
+    path = Path(args.contracts_report)
+    try:
+        if path.is_symlink():
+            print(f"错误：拒绝写入符号链接：{path}", file=sys.stderr)
+            return EXIT_USAGE
+        if path.exists() and not args.force:
+            print(
+                f"错误：契约报告已存在：{path}（用 --force 覆盖）", file=sys.stderr
+            )
+            return EXIT_USAGE
+        import os
+
+        flags = os.O_WRONLY | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
+        flags |= os.O_TRUNC if args.force else os.O_EXCL
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(path, flags, 0o640)
+        try:
+            os.fchmod(fd, 0o640)
+            payload = text.encode("utf-8")
+            while payload:
+                payload = payload[os.write(fd, payload):]
+        finally:
+            os.close(fd)
+    except OSError as exc:
+        print(f"错误：无法写契约报告：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+    print(f"契约报告：{path}", flush=True)
+    return 0
 
 
 def _print_event(event, as_json: bool, contracts: dict | None = None) -> None:
@@ -396,6 +455,11 @@ def _run_alert(argv: list[str]) -> int:
         print(f"警告：ingest 阶段超预算：{ingest_ms}ms", file=sys.stderr)
 
     events = pipeline.process_alerts(alerts)
+
+    if args.contracts_report:
+        error = _write_contracts_report(events, pipeline, args)
+        if error:
+            return error
 
     t_present = time.monotonic()
     for event in events:

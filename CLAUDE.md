@@ -49,6 +49,7 @@ CLI 用 `--json --contracts` 可显式附带契约输出，默认路径不启用
 python3 -m unittest discover -s tests -v        # 全量单测，改动后必跑
 python3 -m engine.main examples/sample-alerts.jsonl --backend cpu
 python3 -m engine.main examples/sample-alerts.jsonl --backend cpu --json --contracts   # 附带 V1.0 契约
+python3 -m engine.main examples/sample-alerts.jsonl --backend cpu --contracts-report /tmp/secai-contracts.md
 python3 -m engine.main /var/log/app.log --follow
 python3 -m engine.main scan examples/vulnerable --no-llm
 ```

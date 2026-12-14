@@ -158,6 +158,55 @@ class CliTest(unittest.TestCase):
             contracts["verdict"]["finding_id"], contracts["finding"]["finding_id"]
         )
 
+    def test_contracts_report_written(self):
+        import os
+        import tempfile
+        from pathlib import Path
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        report = Path(tmp.name) / "contracts.md"
+
+        code, out, _ = self.call_main(
+            ["-", "--contracts-report", str(report)],
+            stdin="Failed password for root from 1.2.3.4",
+        )
+        self.assertEqual(code, 1)
+        text = report.read_text(encoding="utf-8")
+        self.assertIn("# Sec-AI 契约报告", text)
+        self.assertIn("| attack |", text)
+        self.assertNotIn("Failed password", text)  # 不落原文
+        self.assertEqual(report.stat().st_mode & 0o777, 0o640)
+
+        code, _, err = self.call_main(
+            ["-", "--contracts-report", str(report)],
+            stdin="Failed password for root from 1.2.3.4",
+        )
+        self.assertEqual(code, 2)
+        self.assertIn("--force", err)
+
+        code, _, _ = self.call_main(
+            ["-", "--contracts-report", str(report), "--force"],
+            stdin="Failed password for root from 1.2.3.4",
+        )
+        self.assertEqual(code, 1)
+
+    def test_contracts_report_empty_batch(self):
+        import tempfile
+        from pathlib import Path
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        report = Path(tmp.name) / "empty.md"
+
+        code, _, _ = self.call_main(
+            ["-", "--contracts-report", str(report)],
+            stdin="cron started cleanly",
+            backend=_Backend("benign"),
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("未记录任何 Finding", report.read_text(encoding="utf-8"))
+
     def test_follow_missing_log(self):
         code, _, err = self.call_main(["/nonexistent/app.log", "--follow"], stdin="")
         self.assertEqual(code, 2)
