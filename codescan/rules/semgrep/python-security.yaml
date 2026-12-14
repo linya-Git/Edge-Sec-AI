@@ -14,6 +14,13 @@ rules:
     patterns:
       - pattern: $DB.execute($ARG, ...)
       - pattern-not: $DB.execute("...", ...)
+      # SQLAlchemy Core/ORM 表达式自带参数绑定，不是字符串拼接注入。
+      # 用 $ARG 文本前缀排除 select/delete/update/insert 表达式（含方法链）；
+      # text("...") 字面量单独排除，text(f"...") 仍会命中。
+      - pattern-not: $DB.execute(text("..."), ...)
+      - metavariable-regex:
+          metavariable: $ARG
+          regex: ^(?!(?:select|delete|update|insert)\b)
 
   - id: py-command-injection
     languages: [python]
@@ -65,16 +72,24 @@ rules:
       confidence: MEDIUM
     patterns:
       - pattern-either:
+          # 变量名带凭证词，但排除 *_name / *_header / *_field 这类「名字」变量；
+          # 值再排除 changeme / your_xxx / *** 等占位符，减少配置项误报。
           - patterns:
-              - pattern: $VAR = "..."
+              - pattern: $VAR = "$VAL"
               - metavariable-regex:
                   metavariable: $VAR
-                  regex: (?i).*(password|passwd|pwd|secret|token|api_key|apikey|access_key|private_key).*
+                  regex: (?i)^(?!.*[_-](?:name|header|field|path|label|type|url|env|id|pattern|prefix|suffix)$).*(password|passwd|pwd|secret|token|api_key|apikey|access_key|private_key).*$
+              - metavariable-regex:
+                  metavariable: $VAL
+                  regex: (?i)^(?!(?:.*(?:changeme|change_me|placeholder|example|your|x{3,}|\*{3,}|todo|dummy|redacted|replace|sample|bearer)))(?!(?:password|passwd|pwd|secret|token|api_?key|apikey|key|test|demo)$).+$
           - patterns:
-              - pattern: $OBJ.$ATTR = "..."
+              - pattern: $OBJ.$ATTR = "$VAL"
               - metavariable-regex:
                   metavariable: $ATTR
-                  regex: (?i).*(password|passwd|pwd|secret|token|api_key|apikey|access_key|private_key).*
+                  regex: (?i)^(?!.*[_-](?:name|header|field|path|label|type|url|env|id|pattern|prefix|suffix)$).*(password|passwd|pwd|secret|token|api_key|apikey|access_key|private_key).*$
+              - metavariable-regex:
+                  metavariable: $VAL
+                  regex: (?i)^(?!(?:.*(?:changeme|change_me|placeholder|example|your|x{3,}|\*{3,}|todo|dummy|redacted|replace|sample|bearer)))(?!(?:password|passwd|pwd|secret|token|api_?key|apikey|key|test|demo)$).+$
 
   - id: py-unsafe-deserialization
     languages: [python]
@@ -253,10 +268,13 @@ rules:
       confidence: MEDIUM
     patterns:
       - pattern: |
-          {..., "$KEY": "...", ...}
+          {..., "$KEY": "$VAL", ...}
       - metavariable-regex:
           metavariable: $KEY
           regex: (?i).*(password|passwd|pwd|secret|token|api_key|apikey|access_key|private_key).*
+      - metavariable-regex:
+          metavariable: $VAL
+          regex: (?i)^(?!(?:.*(?:changeme|change_me|placeholder|example|your|x{3,}|\*{3,}|todo|dummy|redacted|replace|sample|bearer)))(?!(?:password|passwd|pwd|secret|token|api_?key|apikey|key|test|demo)$).+$
 
   - id: py-hardcoded-secret-subscript
     languages: [python]
@@ -268,10 +286,13 @@ rules:
       category: security
       confidence: MEDIUM
     patterns:
-      - pattern: $OBJ["$KEY"] = "..."
+      - pattern: $OBJ["$KEY"] = "$VAL"
       - metavariable-regex:
           metavariable: $KEY
           regex: (?i).*(password|passwd|pwd|secret|token|api_key|apikey|access_key|private_key).*
+      - metavariable-regex:
+          metavariable: $VAL
+          regex: (?i)^(?!(?:.*(?:changeme|change_me|placeholder|example|your|x{3,}|\*{3,}|todo|dummy|redacted|replace|sample|bearer)))(?!(?:password|passwd|pwd|secret|token|api_?key|apikey|key|test|demo)$).+$
 
   - id: py-hardcoded-secret-keyword
     languages: [python]
@@ -283,10 +304,13 @@ rules:
       category: security
       confidence: MEDIUM
     patterns:
-      - pattern: $FUNC(..., $KEY="...", ...)
+      - pattern: $FUNC(..., $KEY="$VAL", ...)
       - metavariable-regex:
           metavariable: $KEY
           regex: (?i).*(password|passwd|pwd|secret|token|api_key|apikey|access_key|private_key).*
+      - metavariable-regex:
+          metavariable: $VAL
+          regex: (?i)^(?!(?:.*(?:changeme|change_me|placeholder|example|your|x{3,}|\*{3,}|todo|dummy|redacted|replace|sample|bearer)))(?!(?:password|passwd|pwd|secret|token|api_?key|apikey|key|test|demo)$).+$
 
   - id: py-hardcoded-secret-getenv
     languages: [python]
@@ -299,11 +323,14 @@ rules:
       confidence: MEDIUM
     patterns:
       - pattern-either:
-          - pattern: os.getenv("$KEY", "...")
-          - pattern: os.environ.get("$KEY", "...")
+          - pattern: os.getenv("$KEY", "$VAL")
+          - pattern: os.environ.get("$KEY", "$VAL")
       - metavariable-regex:
           metavariable: $KEY
           regex: (?i).*(password|passwd|pwd|secret|token|api_key|apikey|access_key|private_key).*
+      - metavariable-regex:
+          metavariable: $VAL
+          regex: (?i)^(?!(?:.*(?:changeme|change_me|placeholder|example|your|x{3,}|\*{3,}|todo|dummy|redacted|replace|sample|bearer)))(?!(?:password|passwd|pwd|secret|token|api_?key|apikey|key|test|demo)$).+$
 
   - id: py-hardcoded-secret-default
     languages: [python]
@@ -316,11 +343,14 @@ rules:
       confidence: MEDIUM
     patterns:
       - pattern: |
-          def $FUNC(..., $ARG="...", ...):
+          def $FUNC(..., $ARG="$VAL", ...):
               ...
       - metavariable-regex:
           metavariable: $ARG
           regex: (?i).*(password|passwd|pwd|secret|token|api_key|apikey|access_key|private_key).*
+      - metavariable-regex:
+          metavariable: $VAL
+          regex: (?i)^(?!(?:.*(?:changeme|change_me|placeholder|example|your|x{3,}|\*{3,}|todo|dummy|redacted|replace|sample|bearer)))(?!(?:password|passwd|pwd|secret|token|api_?key|apikey|key|test|demo)$).+$
 
   - id: py-hardcoded-secret-env-default
     languages: [python]
@@ -332,7 +362,10 @@ rules:
       category: security
       confidence: MEDIUM
     patterns:
-      - pattern: os.environ.setdefault("$KEY", "...")
+      - pattern: os.environ.setdefault("$KEY", "$VAL")
       - metavariable-regex:
           metavariable: $KEY
           regex: (?i).*(password|passwd|pwd|secret|token|api_key|apikey|access_key|private_key).*
+      - metavariable-regex:
+          metavariable: $VAL
+          regex: (?i)^(?!(?:.*(?:changeme|change_me|placeholder|example|your|x{3,}|\*{3,}|todo|dummy|redacted|replace|sample|bearer)))(?!(?:password|passwd|pwd|secret|token|api_?key|apikey|key|test|demo)$).+$

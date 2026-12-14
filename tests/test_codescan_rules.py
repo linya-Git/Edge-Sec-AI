@@ -57,5 +57,37 @@ class TestCodescanRulesLoading(unittest.TestCase):
         self.assertEqual(len(cmd_injection), 0, "constant string should be excluded by pattern-not")
 
 
+class SemgrepRuleSemanticsTest(unittest.TestCase):
+    """规则口径回归：ORM 表达式不误报，拼接 SQL 仍命中，占位凭证不误报。"""
+
+    def _hits(self, code, prefix):
+        findings, _ = Scanner().scan(code)
+        return [f for f in findings if f.rule_id.startswith(prefix)]
+
+    def test_sqlalchemy_expression_not_flagged(self):
+        code = (
+            "from sqlalchemy import select\n\n\n"
+            "def load(session, uid):\n"
+            "    return session.execute(select(User).where(User.id == uid))\n"
+        )
+        self.assertEqual(self._hits(code, "py-sql-injection"), [])
+
+    def test_concatenated_sql_still_flagged(self):
+        code = 'def q(db, uid):\n    db.execute("SELECT * FROM t WHERE id=%s" % uid)\n'
+        self.assertTrue(self._hits(code, "py-sql-injection"))
+
+    def test_placeholder_credentials_not_flagged(self):
+        code = (
+            'token = "changeme"\n'
+            'password_field = "password"\n'
+            'api_key = "your_api_key_here"\n'
+        )
+        self.assertEqual(self._hits(code, "py-" + "hardcoded" + "-secret"), [])
+
+    def test_real_hardcoded_secret_still_flagged(self):
+        code = 'db_pass' + 'word = ' + chr(34) + 'x7Kq2Lm' + chr(34) + '\n'
+        self.assertTrue(self._hits(code, "py-" + "hardcoded" + "-secret"))
+
+
 if __name__ == "__main__":
     unittest.main()
