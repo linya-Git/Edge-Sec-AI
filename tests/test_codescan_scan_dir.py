@@ -128,6 +128,19 @@ class ScanDirTest(unittest.TestCase):
         self.assertEqual(payload["summary"]["confirmed"], 1)
         self.assertEqual(payload["files"][0]["path"], "a.py")
 
+    def test_model_false_positive_counted_separately_from_undecidable(self):
+        out = self.out_dir / "report.json"
+
+        code, _, _ = self.execute(
+            "--out", str(out), "--quiet", judge=FakeJudge(verdict=False)
+        )
+
+        self.assertEqual(code, 0)
+        summary = json.loads(out.read_text(encoding="utf-8"))["summary"]
+        self.assertEqual(summary["false_positive"], 1)
+        self.assertEqual(summary["dropped"], 0)
+        self.assertEqual(summary["confirmed"], 0)
+
     def test_html_format_by_suffix(self):
         out = self.out_dir / "report.html"
 
@@ -195,6 +208,17 @@ class ScanDirTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(judge.calls, 0)
         self.assertIn("模型不可用", out.read_text(encoding="utf-8"))
+
+    def test_strict_fails_when_no_llm_leaves_candidates_unjudged(self):
+        out = self.out_dir / "report.md"
+
+        code, _, stderr = self.execute(
+            "--out", str(out), "--no-llm", "--strict", "--quiet", judge=None
+        )
+
+        # --strict 下「没判过」不能当作「没问题」：降级候选必须让 CI 失败。
+        self.assertEqual(code, 1)
+        self.assertIn("未完成判定", stderr)
 
     def test_explain_conflicts_with_no_llm(self):
         code, _, stderr = self.execute("--no-llm", "--explain", "--out", str(self.out_dir / "r.md"))

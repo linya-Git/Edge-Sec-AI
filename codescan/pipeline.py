@@ -104,6 +104,7 @@ def analyze(
             summary={
                 "total": 0,
                 "confirmed": 0,
+                "false_positive": 0,
                 "dropped": 0,
                 "degraded": 0,
                 "suppressed": 0,
@@ -121,7 +122,7 @@ def analyze(
     total = len(findings)
     suppressed, judgeable = partition_findings(code, findings)
     to_judge = judgeable[: max(0, int(max_findings))]
-    confirmed = dropped = degraded = 0
+    confirmed = false_positive = dropped = degraded = 0
     results: list[dict] = []
 
     for index, finding, reason in suppressed:
@@ -184,16 +185,23 @@ def analyze(
             degraded += 1
             entry["message"] = finding.message
             entry["snippet"] = finding.snippet
+        elif verdict.status == STATUS_FALSE_POSITIVE:
+            # 模型明确判否：算「误报/排除」，与「无法判定」分开统计。
+            false_positive += 1
         else:
+            # 模型输出不可用：算「无法判定」，不能算成误报。
             dropped += 1
         results.append(entry)
 
     results.sort(key=lambda item: item["index"])
-    # dropped 只统计模型判否/无法判定的条目；静态排除单列在 suppressed，
-    # 超出 max_findings 未研判的条目单列在 unjudged，避免报告里重复计数。
+    # 各状态分别计数，互不混算：
+    # - false_positive：模型明确判否；suppressed：静态证明排除；
+    # - dropped：模型输出不可用（无法判定）；
+    # - unjudged：超出 max_findings 未研判。
     summary = {
         "total": total,
         "confirmed": confirmed,
+        "false_positive": false_positive,
         "dropped": dropped,
         "degraded": degraded,
         "suppressed": len(suppressed),

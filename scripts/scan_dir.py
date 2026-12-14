@@ -17,8 +17,8 @@
     python3 scripts/scan_dir.py src --baseline /tmp/old.json --strict
     python3 scripts/scan_dir.py src --write-baseline /tmp/secai-baseline.json
 
-退出码：0 成功；1 有文件执行失败（或 --strict 下有确认/新增确认告警）；
-2 参数/IO 错误。
+退出码：0 成功；1 有文件执行失败（或 --strict 下有确认/新增确认告警，
+或存在降级/无法判定/未研判的未完成判定候选）；2 参数/IO 错误。
 """
 from __future__ import annotations
 
@@ -102,7 +102,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--strict",
         action="store_true",
-        help="有确认告警时退出码为 1；给了 --baseline 时只对新增确认项失败",
+        help="有确认告警或未完成判定的候选时退出码为 1；给了 --baseline 时只对新增确认项失败",
     )
     parser.add_argument(
         "--baseline",
@@ -479,6 +479,7 @@ def run(
         f"扫描 {summary['files']} 个文件：{confirmed_text} · "
         f"降级 {summary['degraded']} · "
         f"误报/排除 {summary['false_positive'] + summary['suppressed']} · "
+        f"无法判定 {summary['dropped']} · "
         f"未研判 {summary['unjudged']} · 执行错误 {summary['errors']}"
     )
     print(f"报告：{out_path}")
@@ -489,6 +490,19 @@ def run(
     if args.strict:
         failing = summary["new_confirmed"] if args.baseline else summary["confirmed"]
         if failing:
+            return EXIT_FINDINGS
+        # 降级/无法判定/未研判的候选没有被证明安全；严格模式下不能静默放行，
+        # 否则 --no-llm 或模型熔断时 CI 会把「没判过」当成「没问题」。
+        unresolved = (
+            summary["degraded"] + summary["dropped"] + summary["unjudged"]
+        )
+        if unresolved:
+            print(
+                f"严格模式：{unresolved} 条候选未完成判定"
+                f"（降级 {summary['degraded']} · 无法判定 {summary['dropped']}"
+                f" · 未研判 {summary['unjudged']}），视为未通过。",
+                file=sys.stderr,
+            )
             return EXIT_FINDINGS
     return EXIT_OK
 

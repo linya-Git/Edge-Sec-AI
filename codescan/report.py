@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import quote
 
+from engine.ingest.ingest import mask_secrets
 from engine.ingest.redact import redact_quoted
 
 DISCLAIMER = "仅供参考，需人工复核。"
@@ -61,7 +62,8 @@ def summarize(results: list[FileReport]) -> dict:
         total["candidates"] += int(summary.get("total") or 0)
         total["confirmed"] += int(summary.get("confirmed") or 0)
         total["degraded"] += int(summary.get("degraded") or 0)
-        total["false_positive"] += int(summary.get("dropped") or 0)
+        total["false_positive"] += int(summary.get("false_positive") or 0)
+        total["dropped"] += int(summary.get("dropped") or 0)
         total["suppressed"] += int(summary.get("suppressed") or 0)
         total["unjudged"] += int(summary.get("unjudged") or 0)
         if result.findings:
@@ -84,26 +86,40 @@ def _inline(value: object) -> str:
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def _redact_tree(value: object) -> object:
+def _redact_tree(value: object, *, full: bool) -> object:
     """递归掩码字典/列表里的字符串，用于验证建议这种嵌套结构。"""
     if isinstance(value, str):
-        return redact_quoted(value)
+        return _mask_text(value, full=full)
     if isinstance(value, list):
-        return [_redact_tree(item) for item in value]
+        return [_redact_tree(item, full=full) for item in value]
     if isinstance(value, dict):
-        return {key: _redact_tree(item) for key, item in value.items()}
+        return {key: _redact_tree(item, full=full) for key, item in value.items()}
     return value
 
 
+_TEXT_FIELDS = ("message", "note", "snippet", "advice")
+
+
+def _mask_text(text: str, *, full: bool) -> str:
+    """凭证类整段掩掉引号值；其余告警原文只掩 password/token 一类键值。
+
+    非凭证类条目也可能在代码上下文里带出相邻的 `password = "..."`，
+    所以所有条目都先过 mask_secrets；硬编码凭证条目再按引号整体掩码。
+    """
+    if full:
+        return redact_quoted(text)
+    return mask_secrets(text)
+
+
 def _public_finding(finding: dict) -> dict:
-    """落盘前的最后一道处理：凭证类的消息、片段、建议与验证建议都做掩码。"""
+    """落盘前的最后一道处理：所有告警文本都做凭证掩码，不只凭证类规则。"""
     item = dict(finding)
-    if item.get("vuln_type") == "硬编码凭证":
-        for key in ("message", "note", "snippet", "advice"):
-            if isinstance(item.get(key), str):
-                item[key] = redact_quoted(item[key])
-        if "verification" in item:
-            item["verification"] = _redact_tree(item["verification"])
+    full = item.get("vuln_type") == "硬编码凭证"
+    for key in _TEXT_FIELDS:
+        if isinstance(item.get(key), str):
+            item[key] = _mask_text(item[key], full=full)
+    if "verification" in item:
+        item["verification"] = _redact_tree(item["verification"], full=full)
     return item
 
 
@@ -186,6 +202,7 @@ def render_markdown(
         ),
         f"| 结果 | {confirmed_text} · 降级 {summary['degraded']}"
         f" · 误报/排除 {summary['false_positive'] + summary['suppressed']}"
+        f" · 无法判定 {summary['dropped']}"
         f" · 未研判 {summary['unjudged']} · 执行错误 {summary['errors']} |",
         "",
     ]
@@ -222,8 +239,13 @@ def render_markdown(
             detail.append((result, actionable))
     out += ["## 明细", ""]
     if not detail:
-        excluded = summary["false_positive"] + summary["suppressed"] + summary["unjudged"]
-        extra = f"另有 {excluded} 条候选被排除或未研判。" if excluded else ""
+        excluded = (
+            summary["false_positive"]
+            + summary["suppressed"]
+            + summary["dropped"]
+            + summary["unjudged"]
+        )
+        extra = f"另有 {excluded} 条候选被排除、无法判定或未研判。" if excluded else ""
         out += [
             f"{SAFE_WORDING}。{extra}这只说明没有命中当前 5 类规则，不代表代码绝对安全。",
             "",
@@ -364,6 +386,7 @@ def _sarif_text(item: dict) -> str:
     if detail:
         parts.append(str(detail))
     text = "：".join(parts)
+    text = mask_secrets(text)
     if item.get("vuln_type") == "硬编码凭证":
         text = redact_quoted(text)
     return text
@@ -645,6 +668,8 @@ def render_html(
         f'<div class="stat"><span class="num">'
         f'{summary["false_positive"] + summary["suppressed"]}</span>'
         '<span class="label">误报/排除</span></div>',
+        f'<div class="stat"><span class="num">{summary["dropped"]}</span>'
+        '<span class="label">无法判定</span></div>',
         f'<div class="stat"><span class="num">{summary["unjudged"]}</span>'
         '<span class="label">未研判</span></div>',
         f'<div class="stat"><span class="num">{summary["errors"]}</span>'
@@ -678,8 +703,13 @@ def render_html(
 
     parts.append("<h2>明细</h2>")
     if not detail:
-        excluded = summary["false_positive"] + summary["suppressed"] + summary["unjudged"]
-        extra = f"另有 {excluded} 条候选被排除或未研判。" if excluded else ""
+        excluded = (
+            summary["false_positive"]
+            + summary["suppressed"]
+            + summary["dropped"]
+            + summary["unjudged"]
+        )
+        extra = f"另有 {excluded} 条候选被排除、无法判定或未研判。" if excluded else ""
         parts.append(
             f'<p class="clean">{_h(SAFE_WORDING)}。{_h(extra)}'
             "这只说明没有命中当前 5 类规则，不代表代码绝对安全。</p>"

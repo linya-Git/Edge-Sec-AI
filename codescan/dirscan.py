@@ -248,6 +248,7 @@ def summarize_results(plan: ScanPlan, results: list[dict], duration_ms: int) -> 
         "errors": 0,
         "total": 0,
         "confirmed": 0,
+        "false_positive": 0,
         "dropped": 0,
         "degraded": 0,
         "suppressed": 0,
@@ -261,7 +262,15 @@ def summarize_results(plan: ScanPlan, results: list[dict], duration_ms: int) -> 
         if entry.get("error"):
             summary["errors"] += 1
         item = entry.get("summary") or {}
-        for key in ("total", "confirmed", "dropped", "degraded", "suppressed", "unjudged"):
+        for key in (
+            "total",
+            "confirmed",
+            "false_positive",
+            "dropped",
+            "degraded",
+            "suppressed",
+            "unjudged",
+        ):
             summary[key] += int(item.get(key) or 0)
         summary["scan_ms"] += int(item.get("scan_ms") or 0)
     return summary

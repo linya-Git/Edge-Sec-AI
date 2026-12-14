@@ -58,7 +58,9 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(summary["candidates"], 6)
         self.assertEqual(summary["confirmed"], 1)
         self.assertEqual(summary["degraded"], 1)
-        self.assertEqual(summary["false_positive"], 1)
+        # dropped（无法判定）不能再算进 false_positive（误报/排除）。
+        self.assertEqual(summary["false_positive"], 0)
+        self.assertEqual(summary["dropped"], 1)
         self.assertEqual(summary["suppressed"], 1)
         self.assertEqual(summary["unjudged"], 2)
         self.assertEqual(summary["errors"], 1)
@@ -229,7 +231,7 @@ class ReportTest(unittest.TestCase):
         )
 
         self.assertIn("未发现已知风险", text)
-        self.assertIn("另有 1 条候选被排除或未研判", text)
+        self.assertIn("另有 1 条候选被排除、无法判定或未研判", text)
         self.assertNotIn("第 6 行（已排除）", text)
         self.assertNotIn("已降级", text)
 
@@ -258,6 +260,34 @@ class ReportTest(unittest.TestCase):
         self.assertNotIn("abc123", text)
         self.assertIn('PASSWORD = "***"', text)
         self.assertNotIn("hunter2", str(payload))
+
+    def test_non_credential_findings_also_mask_adjacent_secrets(self):
+        leaky = finding(
+            vuln_type="SQL注入",
+            snippet='4 | password = "hunter2"\n5 | cur.execute(sql)',
+            message='拼接 SQL，附近有 password="hunter2"',
+        )
+
+        text = render_markdown(root="/src", results=[FileReport("a.py", 1, {}, [leaky])])
+        payload = build_json(root="/src", results=[FileReport("a.py", 1, {}, [leaky])])
+        sarif = build_sarif(root="/src", results=[FileReport("a.py", 1, {}, [leaky])])
+
+        self.assertNotIn("hunter2", text)
+        self.assertNotIn("hunter2", str(payload))
+        self.assertNotIn("hunter2", str(sarif))
+
+    def test_dropped_is_reported_as_unjudged_not_false_positive(self):
+        text = render_markdown(
+            root="/src",
+            results=[FileReport("a.py", 1, {"total": 1, "dropped": 1}, [])],
+        )
+        self.assertIn("无法判定 1", text)
+        self.assertIn("误报/排除 0", text)
+
+        html = render_html(
+            root="/src", results=[FileReport("a.py", 1, {"total": 1, "dropped": 1}, [])]
+        )
+        self.assertIn("无法判定", html)
         # 短口令也要掩码（不因长度放过）
         short = finding(vuln_type="硬编码凭证", snippet="2 | PWD = 'xy'")
         short_text = render_markdown(
@@ -592,7 +622,7 @@ class HtmlReportTest(unittest.TestCase):
         )
 
         self.assertIn("未发现已知风险", text)
-        self.assertIn("另有 1 条候选被排除或未研判", text)
+        self.assertIn("另有 1 条候选被排除、无法判定或未研判", text)
         self.assertNotIn('class="finding"', text)
 
     def test_credential_values_are_redacted(self):
