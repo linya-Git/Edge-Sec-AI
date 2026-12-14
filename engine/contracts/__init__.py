@@ -8,6 +8,7 @@ from engine.contracts.adapter import (
     build_finding,
     build_verdict,
     contract_from_alert,
+    contract_from_event,
     default_asset,
 )
 from engine.contracts.asset import Asset
@@ -57,6 +58,7 @@ __all__ = [
     "build_finding",
     "build_verdict",
     "contract_from_alert",
+    "contract_from_event",
     "default_asset",
     "validate_schema_version",
     "validate_verification_status",

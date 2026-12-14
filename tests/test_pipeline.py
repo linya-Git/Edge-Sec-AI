@@ -86,6 +86,24 @@ class PipelineTest(unittest.TestCase):
         self.assertIn("disclaimer", data)
         self.assertTrue(data["plan"]["dry_run"])
 
+    def test_contracts_for_event_maps_all_four(self):
+        pipeline = _pipeline()
+        event = pipeline.process(_make_alert("Failed password for root from 1.2.3.4"))
+        contracts = pipeline.contracts_for(event)
+        self.assertEqual(
+            set(contracts), {"asset", "evidence", "finding", "verdict"}
+        )
+        for item in contracts.values():
+            self.assertEqual(item["schema_version"], "1.0")
+        self.assertEqual(contracts["verdict"]["finding_id"], contracts["finding"]["finding_id"])
+        self.assertEqual(contracts["finding"]["evidence"], [contracts["evidence"]["evidence_id"]])
+
+    def test_contracts_for_missed_rule_is_empty(self):
+        pipeline = _pipeline()
+        event = pipeline.process(_make_alert("cron started cleanly"))
+        self.assertIsNone(event.detection)
+        self.assertEqual(pipeline.contracts_for(event), {})
+
 
 def _make_alert(msg):
     from engine.ingest.ingest import Alert
@@ -126,6 +144,19 @@ class CliTest(unittest.TestCase):
         self.assertEqual(event["plan"]["action"], "block_ip")
         self.assertTrue(event["plan"]["dry_run"])
         self.assertIn("budgets", event)
+        self.assertNotIn("contracts", event)
+
+    def test_json_contracts_opt_in(self):
+        code, out, _ = self.call_main(
+            ["-", "--json", "--contracts"], stdin="Failed password for root from 1.2.3.4"
+        )
+        self.assertEqual(code, 1)
+        event = json.loads(out.strip())
+        contracts = event["contracts"]
+        self.assertEqual(contracts["finding"]["schema_version"], "1.0")
+        self.assertEqual(
+            contracts["verdict"]["finding_id"], contracts["finding"]["finding_id"]
+        )
 
     def test_follow_missing_log(self):
         code, _, err = self.call_main(["/nonexistent/app.log", "--follow"], stdin="")

@@ -118,6 +118,25 @@ class Pipeline:
             kept.append(alert)
         return self.process_alerts(kept), suppressed
 
+    def contracts_for(self, event: Event) -> dict[str, dict]:
+        """把事件映射成 V1.0 契约对象（只读、可回退；默认输出不含它）。
+
+        未命中规则的告警没有 Finding，返回空 dict；旧路径行为不变。
+        """
+        if not event.detection:
+            return {}
+        from engine.contracts.adapter import contract_from_event
+
+        asset, evidence, finding, verdict = contract_from_event(
+            event.alert, event.detection, event.adjudication
+        )
+        return {
+            "asset": asset.to_dict(),
+            "evidence": evidence.to_dict(),
+            "finding": finding.to_dict(),
+            "verdict": verdict.to_dict(),
+        }
+
     @staticmethod
     def _budget(stage: str, start: float) -> dict:
         elapsed = int((time.monotonic() - start) * 1000)

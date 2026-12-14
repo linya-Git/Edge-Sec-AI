@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import hashlib
+from types import SimpleNamespace
 
 from engine.contracts.asset import Asset
 from engine.contracts.evidence import PREVIEW_LIMIT, Evidence, make_evidence_id
@@ -152,10 +153,30 @@ def contract_from_alert(alert, detection, adjudication=None, *, asset: Asset | N
     return asset, evidence, finding, verdict
 
 
+def _as_object(value):
+    """事件里的 detection/adjudication 是 dict；转成属性访问对象。"""
+    if value is None:
+        return None
+    if isinstance(value, dict):
+        return SimpleNamespace(**value)
+    return value
+
+
+_EMPTY_DETECTION = SimpleNamespace(category="", reason="", severity="", rule="")
+
+
+def contract_from_event(alert, detection, adjudication) -> tuple[Asset, Evidence, Finding, Verdict]:
+    """从管线事件的三段 dict 生成契约对象（检测缺失时按未分类处理）。"""
+    det = _as_object(detection) or _EMPTY_DETECTION
+    adj = _as_object(adjudication)
+    return contract_from_alert(alert, det, adj)
+
+
 __all__ = [
     "build_evidence",
     "build_finding",
     "build_verdict",
     "contract_from_alert",
+    "contract_from_event",
     "default_asset",
 ]

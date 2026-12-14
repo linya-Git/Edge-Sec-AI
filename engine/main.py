@@ -60,6 +60,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--profile", choices=("dev", "edge", "prod"), help="运行 profile")
     parser.add_argument("--backend", choices=("cpu", "ollama", "rknn", "gbdt"), help="研判后端")
     parser.add_argument("--json", action="store_true", help="输出 NDJSON 事件")
+    parser.add_argument(
+        "--contracts",
+        action="store_true",
+        help="在事件中附带 V1.0 契约对象（Asset/Evidence/Finding/Verdict，需配合 --json）",
+    )
     parser.add_argument("--dedupe-seconds", type=float, default=None, help="窗口内重复告警抑制")
     parser.add_argument("--rules-dir", help="规则目录（*.json）")
     return parser
@@ -158,9 +163,12 @@ def _build_pipeline(config, rules_dir):
     return Pipeline(detector=detector, adjudicator=adjudicator, config=config)
 
 
-def _print_event(event, as_json: bool) -> None:
+def _print_event(event, as_json: bool, contracts: dict | None = None) -> None:
     if as_json:
-        print(json.dumps(event.to_dict(), ensure_ascii=False), flush=True)
+        data = event.to_dict()
+        if contracts:
+            data["contracts"] = contracts
+        print(json.dumps(data, ensure_ascii=False), flush=True)
         return
     print(f"[{event.alert.source}] {event.adjudication['verdict']} "
           f"· {event.adjudication['category'] or '—'} "
@@ -205,7 +213,10 @@ def _run_follow(args, config, pipeline, audit) -> int:
         stats["events"] += len(events)
         stats["suppressed"] += suppressed
         for event in events:
-            _print_event(event, args.json)
+            _print_event(
+                event, args.json,
+                pipeline.contracts_for(event) if args.contracts else None,
+            )
             if event.adjudication["verdict"] == "attack":
                 stats["attack"] = True
         audit.record(
@@ -388,7 +399,10 @@ def _run_alert(argv: list[str]) -> int:
 
     t_present = time.monotonic()
     for event in events:
-        _print_event(event, args.json)
+        _print_event(
+            event, args.json,
+            pipeline.contracts_for(event) if args.contracts else None,
+        )
     present_ms = int((time.monotonic() - t_present) * 1000)
     if not in_budget("present", present_ms):
         print(f"警告：present 阶段超预算：{present_ms}ms", file=sys.stderr)
