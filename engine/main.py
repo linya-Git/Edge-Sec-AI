@@ -70,7 +70,12 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help="把本批契约报告（只读 Markdown）写到指定路径；已存在需 --force",
     )
-    parser.add_argument("--force", action="store_true", help="覆盖已存在的 --contracts-report 文件")
+    parser.add_argument(
+        "--contracts-store",
+        metavar="PATH",
+        help="把本批契约对象（NDJSON，仅元数据与证据 ID）写到指定路径；已存在需 --force",
+    )
+    parser.add_argument("--force", action="store_true", help="覆盖已存在的 --contracts-report/--contracts-store 文件")
     parser.add_argument("--dedupe-seconds", type=float, default=None, help="窗口内重复告警抑制")
     parser.add_argument("--rules-dir", help="规则目录（*.json）")
     return parser
@@ -169,6 +174,53 @@ def _build_pipeline(config, rules_dir):
     return Pipeline(detector=detector, adjudicator=adjudicator, config=config)
 
 
+def _contract_objects(events, pipeline):
+    """把事件映射成已校验的契约对象；未命中规则的事件跳过。"""
+    from engine.contracts import Asset, Evidence, Finding, Verdict
+
+    assets, evidences, findings, verdicts = [], [], [], []
+    for event in events:
+        contracts = pipeline.contracts_for(event)
+        if not contracts:
+            continue
+        assets.append(Asset.from_dict(contracts["asset"]))
+        evidences.append(Evidence.from_dict(contracts["evidence"]))
+        findings.append(Finding.from_dict(contracts["finding"]))
+        verdicts.append(Verdict.from_dict(contracts["verdict"]))
+    return assets, evidences, findings, verdicts
+
+
+def _write_contracts_store(events, pipeline, args) -> int:
+    """把本批契约对象写成 NDJSON（仅元数据与证据 ID）。"""
+    from pathlib import Path
+
+    from engine.contracts.store import dump_contracts
+
+    path = Path(args.contracts_store)
+    if path.is_symlink():
+        print(f"错误：拒绝写入符号链接：{path}", file=sys.stderr)
+        return EXIT_USAGE
+    if path.exists() and not args.force:
+        print(f"错误：契约存储已存在：{path}（用 --force 覆盖）", file=sys.stderr)
+        return EXIT_USAGE
+
+    assets, evidences, findings, verdicts = _contract_objects(events, pipeline)
+    try:
+        path = dump_contracts(
+            args.contracts_store,
+            assets=assets,
+            evidences=evidences,
+            findings=findings,
+            verdicts=verdicts,
+            force=args.force,
+        )
+    except (ValueError, OSError) as exc:
+        print(f"错误：无法写契约存储：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+    print(f"契约存储：{path}", flush=True)
+    return 0
+
+
 def _write_contracts_report(events, pipeline, args) -> int:
     """把本批契约对象写成只读 Markdown；只含元数据与证据 ID。"""
     from datetime import datetime
@@ -176,17 +228,7 @@ def _write_contracts_report(events, pipeline, args) -> int:
 
     from engine.contracts.reporting import render_markdown
 
-    from engine.contracts import Finding, Verdict
-
-    pairs = []
-    for event in events:
-        contracts = pipeline.contracts_for(event)
-        if contracts:
-            finding = Finding.from_dict(contracts["finding"])
-            verdict = Verdict.from_dict(contracts["verdict"])
-            pairs.append((finding, verdict))
-    findings = [finding for finding, _ in pairs]
-    verdicts = [verdict for _, verdict in pairs]
+    _, _, findings, verdicts = _contract_objects(events, pipeline)
     text = render_markdown(
         findings,
         verdicts,
@@ -442,6 +484,12 @@ def _run_alert(argv: list[str]) -> int:
     audit = build_audit()
 
     if args.follow:
+        if args.contracts_report or args.contracts_store:
+            print(
+                "错误：--follow 暂不支持 --contracts-report / --contracts-store",
+                file=sys.stderr,
+            )
+            return EXIT_USAGE
         return _run_follow(args, config, pipeline, audit)
 
     t_ingest = time.monotonic()
@@ -458,6 +506,11 @@ def _run_alert(argv: list[str]) -> int:
 
     if args.contracts_report:
         error = _write_contracts_report(events, pipeline, args)
+        if error:
+            return error
+
+    if args.contracts_store:
+        error = _write_contracts_store(events, pipeline, args)
         if error:
             return error
 

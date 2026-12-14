@@ -191,6 +191,43 @@ class CliTest(unittest.TestCase):
         )
         self.assertEqual(code, 1)
 
+    def test_contracts_store_written_and_validated(self):
+        import tempfile
+        from pathlib import Path
+
+        from engine.contracts.store import load_contracts
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "contracts.ndjson"
+
+        code, out, _ = self.call_main(
+            ["-", "--contracts-store", str(path)],
+            stdin="Failed password for root from 1.2.3.4",
+        )
+        self.assertEqual(code, 1)
+        loaded = load_contracts(path)
+        self.assertEqual(len(loaded["finding"]), 1)
+        self.assertEqual(len(loaded["verdict"]), 1)
+        self.assertEqual(len(loaded["evidence"]), 1)
+        text = path.read_text(encoding="utf-8")
+        self.assertNotIn("Failed password", text)  # 不落原文
+        self.assertEqual(path.stat().st_mode & 0o777, 0o640)
+
+        code, _, err = self.call_main(
+            ["-", "--contracts-store", str(path)],
+            stdin="Failed password for root from 1.2.3.4",
+        )
+        self.assertEqual(code, 2)
+        self.assertIn("--force", err)
+
+    def test_follow_rejects_contracts_dump(self):
+        code, _, err = self.call_main(
+            ["-", "--follow", "--contracts-store", "/tmp/never.ndjson"]
+        )
+        self.assertEqual(code, 2)
+        self.assertIn("--follow", err)
+
     def test_contracts_report_empty_batch(self):
         import tempfile
         from pathlib import Path
