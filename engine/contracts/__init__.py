@@ -6,6 +6,7 @@ engine/ 现有输出映射进来。字段与版本号口径见 AGENTS.md「V1.0 
 from engine.contracts.adapter import (
     build_evidence,
     build_finding,
+    build_plan,
     build_verdict,
     contract_from_alert,
     contract_from_event,
@@ -19,6 +20,7 @@ from engine.contracts.plan import (
     RISK_LEVELS,
     Plan,
     PlanAction,
+    make_plan_id,
 )
 from engine.contracts.schema import SCHEMA_VERSION
 from engine.contracts.reporting import (
@@ -59,8 +61,10 @@ __all__ = [
     "CRITICALITY_LEVELS",
     "make_evidence_id",
     "make_finding_id",
+    "make_plan_id",
     "build_evidence",
     "build_finding",
+    "build_plan",
     "build_verdict",
     "contract_from_alert",
     "contract_from_event",

@@ -177,6 +177,7 @@ class CliTest(unittest.TestCase):
         self.assertIn("| attack |", text)
         self.assertIn("## 一致性", text)
         self.assertIn("## 证据聚合", text)
+        self.assertIn("| 处置计划 | 1 |", text)
         self.assertNotIn("Failed password", text)  # 不落原文
         self.assertEqual(report.stat().st_mode & 0o777, 0o640)
 
@@ -212,6 +213,7 @@ class CliTest(unittest.TestCase):
         self.assertEqual(len(loaded["finding"]), 1)
         self.assertEqual(len(loaded["verdict"]), 1)
         self.assertEqual(len(loaded["evidence"]), 1)
+        self.assertEqual(len(loaded["plan"]), 1)
         text = path.read_text(encoding="utf-8")
         self.assertNotIn("Failed password", text)  # 不落原文
         self.assertEqual(path.stat().st_mode & 0o777, 0o640)

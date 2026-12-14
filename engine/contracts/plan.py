@@ -7,6 +7,8 @@
 """
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass
 
 from engine.contracts.schema import SCHEMA_VERSION
@@ -16,6 +18,22 @@ from engine.contracts.verdict import validate_schema_version, validate_timestamp
 RISK_LEVELS = ("low", "medium", "high")
 APPROVAL_LEVELS = ("L0", "L1", "L2")
 _UNAPPROVED_ACTIONS = {"L0": frozenset({"none"}), "L2": frozenset({"create_ticket", "notify"})}
+
+
+def make_plan_id(*, finding_id: str, actions) -> str:
+    """内容派生处置计划 ID：同一 finding 与同一动作集得到同一 ID。"""
+    payload = json.dumps(
+        [
+            finding_id,
+            [
+                [action.action, action.target, action.command_text, action.level, action.risk]
+                for action in actions
+            ],
+        ],
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+    return "plan-" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
 @dataclass(frozen=True)

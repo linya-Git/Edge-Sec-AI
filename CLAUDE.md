@@ -39,8 +39,8 @@ tests/       全量单测，默认 discover
 docs/        蓝图、里程碑、技术调研、结构图
 ```
 
-V1.0 的 `engine/contracts/` 已建结构，并提供 `adapter.py`（映射契约）、`reporting.py`（只读
-Markdown 汇总）、`store.py`（NDJSON 持久化）；CLI 用 `--json --contracts` 或
+V1.0 的 `engine/contracts/` 已建结构，并提供 `adapter.py`（映射契约，含 respond 计划→Plan）、`reporting.py`（只读
+Markdown 汇总）、`store.py`（NDJSON 持久化，含 Plan）；CLI 用 `--json --contracts` 或
 `--contracts-report / --contracts-store` 显式启用，默认路径不启用。`engine/policy/` 提供
 授权范围与结构化任务判定（`policy check` CLI，只判断、不执行），`engine/findings/` 提供契约
 对象的引用完整性与跨源关联账本；`engine/connectors/` 只读载入资产清单；`engine/evidence/`

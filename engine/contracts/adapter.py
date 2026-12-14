@@ -17,6 +17,7 @@ from types import SimpleNamespace
 from engine.contracts.asset import Asset
 from engine.contracts.evidence import PREVIEW_LIMIT, Evidence, make_evidence_id
 from engine.contracts.finding import Finding, make_finding_id
+from engine.contracts.plan import Plan, PlanAction, make_plan_id
 from engine.contracts.verdict import (
     CONFIDENCE_LEVELS,
     VERDICTS,
@@ -172,9 +173,49 @@ def contract_from_event(alert, detection, adjudication) -> tuple[Asset, Evidence
     return contract_from_alert(alert, det, adj)
 
 
+def build_plan(plan: dict, *, finding_id: str, timestamp: str = "") -> Plan:
+    """把 respond 层的干跑计划 dict 映射成 Plan 契约（只表达动作，不执行）。"""
+    if not isinstance(plan, dict):
+        raise ValueError("plan 必须是字典（ActionPlan.to_dict()）")
+    if not finding_id:
+        raise ValueError("Plan 必须挂到 finding_id")
+    action = str(plan.get("action") or "")
+    if not action:
+        raise ValueError("处置计划缺少 action")
+    level = str(plan.get("level") or "L1")
+    requires_approval = bool(plan.get("requires_approval", True))
+    target = str(plan.get("target") or "")
+    commands = plan.get("commands") or []
+    command_text = str(commands[0]) if commands else ""
+    rollback = str(plan.get("rollback") or "")
+    if not requires_approval:
+        # 契约规定免审批动作不得携带命令或目标；这里是唯一可能丢信息的地方。
+        target = ""
+        command_text = ""
+        rollback = ""
+    contract_action = PlanAction(
+        action=action,
+        target=target,
+        risk=str(plan.get("risk") or "medium"),
+        command_text=command_text,
+        rollback=rollback,
+        requires_approval=requires_approval,
+        level=level,
+    )
+    plan_id = make_plan_id(finding_id=finding_id, actions=(contract_action,))
+    return Plan(
+        plan_id=plan_id,
+        finding_id=finding_id,
+        actions=(contract_action,),
+        approval_level=level,
+        timestamp=timestamp,
+    )
+
+
 __all__ = [
     "build_evidence",
     "build_finding",
+    "build_plan",
     "build_verdict",
     "contract_from_alert",
     "contract_from_event",

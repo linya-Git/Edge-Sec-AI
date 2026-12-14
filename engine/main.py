@@ -207,6 +207,23 @@ def _contract_objects(events, pipeline):
     return assets, evidences, findings, verdicts
 
 
+def _plan_contracts(events, pipeline):
+    """把本批非空处置计划映射成 Plan 契约（挂到对应 finding）。"""
+    from engine.contracts.adapter import build_plan
+
+    plans = []
+    for event in events:
+        if event.plan["action"] == "none":
+            continue
+        contracts = pipeline.contracts_for(event)
+        if not contracts:
+            continue
+        plans.append(
+            build_plan(event.plan, finding_id=contracts["finding"]["finding_id"])
+        )
+    return plans
+
+
 def _write_contracts_store(events, pipeline, args) -> int:
     """把本批契约对象写成 NDJSON（仅元数据与证据 ID）。"""
     from pathlib import Path
@@ -222,6 +239,7 @@ def _write_contracts_store(events, pipeline, args) -> int:
         return EXIT_USAGE
 
     assets, evidences, findings, verdicts = _contract_objects(events, pipeline)
+    plans = _plan_contracts(events, pipeline)
     try:
         path = dump_contracts(
             args.contracts_store,
@@ -229,6 +247,7 @@ def _write_contracts_store(events, pipeline, args) -> int:
             evidences=evidences,
             findings=findings,
             verdicts=verdicts,
+            plans=plans,
             force=args.force,
         )
     except (ValueError, OSError) as exc:
@@ -252,6 +271,7 @@ def _write_contracts_report(events, pipeline, args) -> int:
         assets=assets, evidences=evidences, findings=findings, verdicts=verdicts
     )
     evidence_book = build_evidence_book(evidences=evidences, findings=findings)
+    plans = _plan_contracts(events, pipeline)
     asset_names = None
     if args.assets:
         from engine.connectors import load_assets
@@ -269,6 +289,7 @@ def _write_contracts_report(events, pipeline, args) -> int:
         ledger=ledger,
         evidence_book=evidence_book,
         asset_names=asset_names,
+        plans=plans,
     )
     path = Path(args.contracts_report)
     try:

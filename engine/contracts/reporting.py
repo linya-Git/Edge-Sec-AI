@@ -111,6 +111,7 @@ def render_markdown(
     ledger=None,
     evidence_book=None,
     asset_names=None,
+    plans=None,
 ) -> str:
     """渲染 Finding/Verdict 汇总；空列表给出明确「无结论」措辞。"""
     summary = summarize_findings(findings, verdicts)
@@ -145,6 +146,8 @@ def render_markdown(
         }
         matched = len(unique_assets & set(asset_names))
         out.append(f"| 资产清单 | {len(asset_names)} 项（匹配 {matched}） |")
+    if plans is not None:
+        out.append(f"| 处置计划 | {len(plans)} |")
     out.append("")
     if not findings:
         out += ["未记录任何 Finding；这不代表资产安全，只是本批没有结论。", ""]

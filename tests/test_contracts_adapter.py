@@ -7,6 +7,7 @@ from engine.contracts import SCHEMA_VERSION, Asset, Evidence, Finding, Verdict
 from engine.contracts.adapter import (
     build_evidence,
     build_finding,
+    build_plan,
     build_verdict,
     contract_from_alert,
     default_asset,
@@ -114,6 +115,41 @@ class AssetTest(unittest.TestCase):
         self.assertEqual(a.asset_id, b.asset_id)
         self.assertEqual(a.name, "sshd")
         self.assertNotEqual(default_asset(_Alert(source="waf")).asset_id, a.asset_id)
+
+
+class PlanAdapterTest(unittest.TestCase):
+    def test_l1_plan_maps_with_command(self):
+        plan = build_plan(
+            {
+                "action": "block_ip", "target": "10.0.0.5", "risk": "high",
+                "level": "L1", "requires_approval": True,
+                "commands": ["iptables -I INPUT -s 10.0.0.5 -j DROP"],
+                "rollback": "iptables -D INPUT -s 10.0.0.5 -j DROP",
+            },
+            finding_id="finding-1",
+        )
+        self.assertTrue(plan.plan_id.startswith("plan-"))
+        self.assertEqual(plan.approval_level, "L1")
+        self.assertEqual(plan.actions[0].command_text, "iptables -I INPUT -s 10.0.0.5 -j DROP")
+
+    def test_plan_id_is_deterministic(self):
+        data = {"action": "block_ip", "target": "10.0.0.5", "risk": "high",
+                "level": "L1", "requires_approval": True, "commands": ["x"]}
+        a = build_plan(data, finding_id="finding-1")
+        b = build_plan(dict(data), finding_id="finding-1")
+        self.assertEqual(a.plan_id, b.plan_id)
+
+    def test_unapproved_action_drops_target(self):
+        plan = build_plan(
+            {"action": "create_ticket", "target": "asset-1", "risk": "low",
+             "level": "L2", "requires_approval": False},
+            finding_id="finding-1",
+        )
+        self.assertEqual(plan.actions[0].target, "")
+
+    def test_requires_finding_id(self):
+        with self.assertRaises(ValueError):
+            build_plan({"action": "block_ip", "level": "L1"}, finding_id="")
 
 
 if __name__ == "__main__":

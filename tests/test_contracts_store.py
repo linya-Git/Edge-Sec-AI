@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from engine.contracts import Asset, Evidence, Finding, Verdict
+from engine.contracts import Asset, Evidence, Finding, Plan, PlanAction, Verdict
 from engine.contracts.store import dump_contracts, load_contracts
 
 
@@ -65,6 +65,20 @@ class StoreTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             dump_contracts(link, findings=[_objects()[2]], force=True)
         self.assertEqual(target.read_text(encoding="utf-8"), "")
+
+    def test_plan_roundtrip(self):
+        action = PlanAction(
+            action="block_ip", target="10.0.0.5", risk="high",
+            command_text="iptables -I INPUT -s 10.0.0.5 -j DROP", level="L1",
+        )
+        plan = Plan(
+            plan_id="plan-1", finding_id="finding-1",
+            actions=(action,), approval_level="L1",
+        )
+        dump_contracts(self.path, plans=[plan])
+        loaded = load_contracts(self.path)
+        self.assertEqual(loaded["plan"], [plan])
+        self.assertEqual(loaded["finding"], [])
 
     def test_rejects_bad_json_line(self):
         self.path.write_text("{not json}\n", encoding="utf-8")
