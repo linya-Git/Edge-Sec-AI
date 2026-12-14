@@ -134,6 +134,15 @@ class RenderTest(unittest.TestCase):
         self.assertIn("资产清单 | 1 项（匹配 1）", text)
 
 
+    def test_asset_names_unmatched_note(self):
+        finding = _finding("f1")
+        text = render_markdown(
+            [finding], [_verdict("f1")], asset_names={"asset-9": "web-01"}
+        )
+        self.assertIn("匹配 0", text)
+        self.assertIn("未匹配到任何派生资产", text)
+
+
     def test_plan_section(self):
         from engine.contracts import Plan, PlanAction
 
@@ -149,6 +158,17 @@ class RenderTest(unittest.TestCase):
         self.assertIn("## 处置计划", text)
         self.assertIn("block_ip", text)
         self.assertIn("needs_approval", text)
+
+    def test_plan_section_lists_every_action(self):
+        from engine.contracts import Plan, PlanAction
+
+        a1 = PlanAction(action="block_ip", target="10.0.0.5", risk="medium", level="L1")
+        a2 = PlanAction(action="block_ip", target="10.0.0.6", risk="medium", level="L1")
+        plan = Plan(plan_id="plan-2", finding_id="f1", actions=(a1, a2), approval_level="L1")
+        text = render_markdown([_finding("f1")], [_verdict("f1")], plans=[plan])
+        # 多动作计划每一条都要出现在报告里，不能只显示第一条
+        self.assertIn("10.0.0.5", text)
+        self.assertIn("10.0.0.6", text)
 
     def test_plan_section_empty(self):
         text = render_markdown([_finding("f1")], [_verdict("f1")], plans=[])

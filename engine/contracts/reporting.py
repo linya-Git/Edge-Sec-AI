@@ -113,20 +113,20 @@ def _plan_section(plans, plan_decisions) -> list[str]:
     ]
     for plan in plans:
         data = _as_dict(plan)
-        actions = data.get("actions") or []
-        action = actions[0] if actions else {}
+        actions = data.get("actions") or [{}]
         decisions = plan_decisions or {}
         status = decisions.get(str(data.get("plan_id")), "—")
-        out.append(
-            f"| `{_inline(data.get('plan_id'))}` "
-            f"| `{_inline(data.get('finding_id'))}` "
-            f"| {_inline(action.get('action') or '—')} "
-            f"| {_inline(action.get('target') or '—')} "
-            f"| {_inline(action.get('level') or '—')} "
-            f"| {_inline(action.get('risk') or '—')} "
-            f"| {_inline(status)} "
-            f"| {'是' if data.get('dry_run') else '否'} |"
-        )
+        for action in actions:
+            out.append(
+                f"| `{_inline(data.get('plan_id'))}` "
+                f"| `{_inline(data.get('finding_id'))}` "
+                f"| {_inline(action.get('action') or '—')} "
+                f"| {_inline(action.get('target') or '—')} "
+                f"| {_inline(action.get('level') or '—')} "
+                f"| {_inline(action.get('risk') or '—')} "
+                f"| {_inline(status)} "
+                f"| {'是' if data.get('dry_run') else '否'} |"
+            )
     out.append("")
     return out
 
@@ -170,6 +170,7 @@ def render_markdown(
         f"| 验证状态 | {verification_line} |",
         f"| 孤立研判 | {summary['orphan_verdicts']} |",
     ]
+    matched = None
     if asset_names is not None:
         unique_assets = {
             str(_as_dict(item).get("asset_id")) for item in findings
@@ -182,6 +183,13 @@ def render_markdown(
     if not findings:
         out += ["未记录任何 Finding；这不代表资产安全，只是本批没有结论。", ""]
         return "\n".join(out).rstrip() + "\n"
+
+    if asset_names is not None and matched == 0:
+        out += [
+            "> 资产清单未匹配到任何派生资产：派生资产 ID 由告警来源生成，"
+            "接入真实资产身份后才能与台账对齐，请勿据此判断资产归属。",
+            "",
+        ]
 
     out += [
         "## 明细",
