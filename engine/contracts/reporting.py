@@ -86,6 +86,22 @@ def _ledger_sections(ledger) -> list[str]:
     return out
 
 
+def _evidence_sections(book) -> list[str]:
+    """可选证据段落：按证据聚合的结论状态与声明不符项。"""
+    counts = Counter(view.status for view in book.views)
+    line = " · ".join(
+        f"{key} {counts[key]}" for key in VERIFICATION_ORDER if counts.get(key)
+    ) or "—"
+    out = ["## 证据聚合", "", f"- 结论状态（按证据）：{line}", ""]
+    if book.inconsistencies:
+        out.append("- 声明与证据不符：")
+        out += [f"  - {_inline(message)}" for message in book.inconsistencies]
+    else:
+        out.append("- 声明与证据一致：未发现不符。")
+    out.append("")
+    return out
+
+
 def render_markdown(
     findings,
     verdicts=(),
@@ -93,6 +109,7 @@ def render_markdown(
     generated_at: str = "",
     title: str = "Sec-AI 契约报告",
     ledger=None,
+    evidence_book=None,
 ) -> str:
     """渲染 Finding/Verdict 汇总；空列表给出明确「无结论」措辞。"""
     summary = summarize_findings(findings, verdicts)
@@ -154,6 +171,8 @@ def render_markdown(
     out.append("")
     if ledger is not None:
         out += _ledger_sections(ledger)
+    if evidence_book is not None:
+        out += _evidence_sections(evidence_book)
     if summary["orphan_verdicts"]:
         out += [f"> 有 {summary['orphan_verdicts']} 条研判结论挂不到任何 Finding，请核查。", ""]
     return "\n".join(out).rstrip() + "\n"

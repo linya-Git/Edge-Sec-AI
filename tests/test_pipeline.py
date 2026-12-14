@@ -176,6 +176,7 @@ class CliTest(unittest.TestCase):
         self.assertIn("# Sec-AI 契约报告", text)
         self.assertIn("| attack |", text)
         self.assertIn("## 一致性", text)
+        self.assertIn("## 证据聚合", text)
         self.assertNotIn("Failed password", text)  # 不落原文
         self.assertEqual(report.stat().st_mode & 0o777, 0o640)
 

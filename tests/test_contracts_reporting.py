@@ -102,5 +102,28 @@ class RenderTest(unittest.TestCase):
         self.assertIn("没有 CONFIRMED 证据支撑", text)
 
 
+    def test_evidence_book_section(self):
+        from engine.contracts import Evidence, make_evidence_id
+        from engine.evidence import build_evidence_book
+
+        ev_id = make_evidence_id(
+            source="detect", kind="rule_hit", tool="rules",
+            tool_version="1", input_hash="sha256:x",
+        )
+        evidence = Evidence(
+            evidence_id=ev_id, source="detect", kind="rule_hit", tool="rules",
+            tool_version="1", input_hash="sha256:x", verification_status="LIKELY",
+        )
+        finding = Finding(
+            finding_id="f1", asset_id="asset-1", source="detect", category="SQL注入",
+            cve="", severity="high", evidence=(ev_id,), verification_status="CONFIRMED",
+        )
+        book = build_evidence_book(evidences=[evidence], findings=[finding])
+        text = render_markdown([finding], [_verdict("f1")], evidence_book=book)
+        self.assertIn("## 证据聚合", text)
+        self.assertIn("LIKELY 1", text)
+        self.assertIn("声明与证据不符", text)
+
+
 if __name__ == "__main__":
     unittest.main()
