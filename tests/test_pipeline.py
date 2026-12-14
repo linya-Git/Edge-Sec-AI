@@ -341,6 +341,44 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("未记录任何 Finding", report.read_text(encoding="utf-8"))
 
+    def test_follow_authorization_annotates(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        log = Path(tmp.name) / "app.log"
+        log.write_text("", encoding="utf-8")
+        auth = Path(tmp.name) / "auth.json"
+        auth.write_text(
+            json.dumps({"assets": ["asset-1"], "tools": ["trivy"],
+                        "networks": ["1.2.3.0/24"]}),
+            encoding="utf-8",
+        )
+
+        class _FakeTailer:
+            def __init__(self, *a, **k):
+                pass
+
+            def follow(self, handle, **kwargs):
+                handle(["Failed password for root from 1.2.3.4"])
+                raise KeyboardInterrupt
+
+            def close(self):
+                pass
+
+        patcher = mock.patch("engine.main.LogFollower", _FakeTailer)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        code, out, _ = self.call_main(
+            [str(log), "--follow", "--json", "--authorization", str(auth)], stdin=""
+        )
+        self.assertEqual(code, 1)
+        event = json.loads(out.strip().splitlines()[0])
+        self.assertEqual(event["policy"]["status"], "needs_approval")
+
     def test_follow_missing_log(self):
         code, _, err = self.call_main(["/nonexistent/app.log", "--follow"], stdin="")
         self.assertEqual(code, 2)

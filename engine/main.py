@@ -324,7 +324,7 @@ def _print_event(event, as_json: bool, contracts: dict | None = None,
             print(f"      - {reason}", flush=True)
 
 
-def _run_follow(args, config, pipeline, audit) -> int:
+def _run_follow(args, config, pipeline, audit, authorization=None) -> int:
     """常驻尾随：盯日志新增行，逐批研判并输出事件（Ctrl-C 退出）。"""
     path = Path(args.input)
     if not path.is_file():
@@ -357,9 +357,15 @@ def _run_follow(args, config, pipeline, audit) -> int:
         stats["events"] += len(events)
         stats["suppressed"] += suppressed
         for event in events:
+            policy = None
+            if authorization is not None and event.plan["action"] != "none":
+                from engine.policy import gate_plan
+
+                policy = gate_plan(event.plan, authorization)
             _print_event(
                 event, args.json,
                 pipeline.contracts_for(event) if args.contracts else None,
+                policy,
             )
             if event.adjudication["verdict"] == "attack":
                 stats["attack"] = True
@@ -545,13 +551,13 @@ def _run_alert(argv: list[str]) -> int:
             return EXIT_USAGE
 
     if args.follow:
-        if args.contracts_report or args.contracts_store or args.assets or args.authorization:
+        if args.contracts_report or args.contracts_store or args.assets:
             print(
-                "错误：--follow 暂不支持 --contracts-report / --contracts-store / --assets / --authorization",
+                "错误：--follow 暂不支持 --contracts-report / --contracts-store / --assets",
                 file=sys.stderr,
             )
             return EXIT_USAGE
-        return _run_follow(args, config, pipeline, audit)
+        return _run_follow(args, config, pipeline, audit, authorization)
 
     t_ingest = time.monotonic()
     payload = _load_input(args.input)
