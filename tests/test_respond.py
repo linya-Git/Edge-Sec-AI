@@ -147,6 +147,28 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(plan.level, "L1")
         self.assertIn("受保护资产", plan.blast_radius)
 
+    def test_internal_ip_escalates_even_with_empty_protected_list(self):
+        # 默认受保护清单为空时，内网目标也不能按普通 medium 处理。
+        plan = plan_for_alert(_Alert("port scan from 10.20.5.8"), _Detection("端口扫描"))
+        self.assertEqual(plan.action, "block_ip")
+        self.assertEqual(plan.risk, "high")
+        self.assertTrue(plan.requires_approval)
+        self.assertIn("内网/保留地址", plan.blast_radius)
+        self.assertIn("内网/保留地址", plan.note)
+
+    def test_public_ip_stays_medium(self):
+        plan = plan_for_alert(_Alert("sql injection from 203.0.113.9"), _Detection("SQL 注入"))
+        self.assertEqual(plan.risk, "medium")
+
+    def test_multiple_ips_adds_direction_warning(self):
+        plan = plan_for_alert(
+            _Alert("from 203.0.113.5 to 198.51.100.7"), _Detection("SQL 注入")
+        )
+        self.assertTrue(
+            any("已取第一个" in item for item in plan.evidence),
+            plan.evidence,
+        )
+
     def test_malware_isolates_host(self):
         plan = plan_for_alert(_Alert("beacon from 198.51.100.9"), _Detection("恶意软件"))
         self.assertEqual(plan.action, "isolate_host")

@@ -137,6 +137,42 @@ def extract_ipv4(text: str) -> str:
     return ""
 
 
+# 内网/保留地址：告警原文里的这些地址可能是院内关键设备或 NAT 后的源，
+# 仅凭正则提取就封禁风险很高，必须升级为高风险并强制人工核对资产归属。
+_INTERNAL_NETS = tuple(
+    ipaddress.ip_network(net)
+    for net in (
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "169.254.0.0/16",
+        "100.64.0.0/10",  # CGNAT
+        "fc00::/7",       # IPv6 唯一本地地址
+        "fe80::/10",      # IPv6 链路本地
+    )
+)
+
+
+def _is_internal_ip(target: str) -> bool:
+    try:
+        ip = ipaddress.ip_address(target)
+    except ValueError:
+        return False
+    return any(ip in net for net in _INTERNAL_NETS)
+
+
+def _distinct_ipv4(text: str) -> list[str]:
+    seen: list[str] = []
+    for match in re.finditer(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", text or ""):
+        try:
+            ip = str(ipaddress.IPv4Address(match.group(0)))
+        except ValueError:
+            continue
+        if ip not in seen:
+            seen.append(ip)
+    return seen
+
+
 def validate_target(kind: str, target: str) -> str:
     """校验并规范化目标；不合法抛 InvalidTarget。"""
     target = (target or "").strip()
@@ -300,11 +336,16 @@ def plan_for_alert(alert, detection, protected: Iterable[str] = (), *, verdict: 
         try:
             if spec.target_kind in ("ip", "host"):
                 # 封禁/隔离都指向告警里的源地址
-                raw_ip = extract_ipv4(
-                    f"{getattr(alert, 'message', '')}\n{getattr(alert, 'raw', '')}"
-                )
+                raw_text = f"{getattr(alert, 'message', '')}\n{getattr(alert, 'raw', '')}"
+                raw_ip = extract_ipv4(raw_text)
                 target = validate_target(spec.target_kind, raw_ip)
                 if target:
+                    distinct = _distinct_ipv4(raw_text)
+                    if len(distinct) > 1:
+                        evidence.append(
+                            f"告警含 {len(distinct)} 个 IP，已取第一个（{target}）作源地址，"
+                            "审批前请核实源/目的方向，避免封错对象"
+                        )
                     evidence.append(
                         "目标 IP 来自告警原文正则提取，非结构化字段，审批前请核实"
                     )
@@ -332,6 +373,17 @@ def plan_for_alert(alert, detection, protected: Iterable[str] = (), *, verdict: 
         plan.level = LEVEL_CONFIRM
         plan.requires_approval = True
         plan.blast_radius += "；目标在受保护资产清单内，禁止自动处置"
+    # 受保护清单可能为空（默认就是空）；只要目标是内网/保留地址，也必须升级，
+    # 避免「正则取到的第一个 IP」恰好是院内关键设备或 NAT 源时被顺手批准封禁。
+    internal = bool(target) and _is_internal_ip(target)
+    if internal:
+        plan.risk = "high"
+        plan.level = LEVEL_CONFIRM
+        plan.requires_approval = True
+        plan.blast_radius += (
+            "；目标是内网/保留地址，封禁可能命中院内关键设备或 NAT 源，"
+            "必须先核对资产归属与业务影响"
+        )
 
     if target:
         # 账号/进程或隔离目标为空时留人工填，不生成命令，避免空目标抛错或误执行。
@@ -346,6 +398,8 @@ def plan_for_alert(alert, detection, protected: Iterable[str] = (), *, verdict: 
         if plan.level == LEVEL_CONFIRM
         else "低风险内部动作；仍记录审计并可人工撤销"
     )
+    if internal:
+        plan.note = "目标为内网/保留地址，禁止未经资产核对直接执行；" + plan.note
     return plan
 
 
