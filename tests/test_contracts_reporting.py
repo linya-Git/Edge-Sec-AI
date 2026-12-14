@@ -134,5 +134,26 @@ class RenderTest(unittest.TestCase):
         self.assertIn("资产清单 | 1 项（匹配 1）", text)
 
 
+    def test_plan_section(self):
+        from engine.contracts import Plan, PlanAction
+
+        action = PlanAction(
+            action="block_ip", target="10.0.0.5", risk="high", level="L1",
+            command_text="iptables -I INPUT -s 10.0.0.5 -j DROP",
+        )
+        plan = Plan(plan_id="plan-1", finding_id="f1", actions=(action,), approval_level="L1")
+        text = render_markdown(
+            [_finding("f1")], [_verdict("f1")], plans=[plan],
+            plan_decisions={"plan-1": "needs_approval"},
+        )
+        self.assertIn("## 处置计划", text)
+        self.assertIn("block_ip", text)
+        self.assertIn("needs_approval", text)
+
+    def test_plan_section_empty(self):
+        text = render_markdown([_finding("f1")], [_verdict("f1")], plans=[])
+        self.assertIn("本批无处置计划", text)
+
+
 if __name__ == "__main__":
     unittest.main()

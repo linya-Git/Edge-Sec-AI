@@ -102,6 +102,35 @@ def _evidence_sections(book) -> list[str]:
     return out
 
 
+def _plan_section(plans, plan_decisions) -> list[str]:
+    out = ["## 处置计划", ""]
+    if not plans:
+        out += ["本批无处置计划。", ""]
+        return out
+    out += [
+        "| Plan | Finding | 动作 | 目标 | 等级 | 风险 | 策略 | 干跑 |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for plan in plans:
+        data = _as_dict(plan)
+        actions = data.get("actions") or []
+        action = actions[0] if actions else {}
+        decisions = plan_decisions or {}
+        status = decisions.get(str(data.get("plan_id")), "—")
+        out.append(
+            f"| `{_inline(data.get('plan_id'))}` "
+            f"| `{_inline(data.get('finding_id'))}` "
+            f"| {_inline(action.get('action') or '—')} "
+            f"| {_inline(action.get('target') or '—')} "
+            f"| {_inline(action.get('level') or '—')} "
+            f"| {_inline(action.get('risk') or '—')} "
+            f"| {_inline(status)} "
+            f"| {'是' if data.get('dry_run') else '否'} |"
+        )
+    out.append("")
+    return out
+
+
 def render_markdown(
     findings,
     verdicts=(),
@@ -112,6 +141,7 @@ def render_markdown(
     evidence_book=None,
     asset_names=None,
     plans=None,
+    plan_decisions=None,
 ) -> str:
     """渲染 Finding/Verdict 汇总；空列表给出明确「无结论」措辞。"""
     summary = summarize_findings(findings, verdicts)
@@ -186,6 +216,8 @@ def render_markdown(
         out += _ledger_sections(ledger)
     if evidence_book is not None:
         out += _evidence_sections(evidence_book)
+    if plans is not None:
+        out += _plan_section(plans, plan_decisions)
     if summary["orphan_verdicts"]:
         out += [f"> 有 {summary['orphan_verdicts']} 条研判结论挂不到任何 Finding，请核查。", ""]
     return "\n".join(out).rstrip() + "\n"

@@ -327,6 +327,29 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("--follow", err)
 
+    def test_contracts_report_includes_plan_decision(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        auth = Path(tmp.name) / "auth.json"
+        auth.write_text(
+            json.dumps({"assets": ["asset-1"], "tools": ["trivy"],
+                        "networks": ["1.2.3.0/24"]}),
+            encoding="utf-8",
+        )
+        report = Path(tmp.name) / "r.md"
+        code, _, _ = self.call_main(
+            ["-", "--contracts-report", str(report), "--authorization", str(auth)],
+            stdin="Failed password for root from 1.2.3.4",
+        )
+        self.assertEqual(code, 1)
+        text = report.read_text(encoding="utf-8")
+        self.assertIn("## 处置计划", text)
+        self.assertIn("needs_approval", text)
+
     def test_contracts_report_empty_batch(self):
         import tempfile
         from pathlib import Path

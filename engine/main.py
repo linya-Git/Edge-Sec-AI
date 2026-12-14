@@ -207,21 +207,25 @@ def _contract_objects(events, pipeline):
     return assets, evidences, findings, verdicts
 
 
-def _plan_contracts(events, pipeline):
-    """把本批非空处置计划映射成 Plan 契约（挂到对应 finding）。"""
+def _plan_contracts(events, pipeline, authorization=None):
+    """把本批非空处置计划映射成 Plan 契约；给了授权就同时返回 plan_id→策略状态。"""
     from engine.contracts.adapter import build_plan
 
     plans = []
+    decisions: dict[str, str] = {}
     for event in events:
         if event.plan["action"] == "none":
             continue
         contracts = pipeline.contracts_for(event)
         if not contracts:
             continue
-        plans.append(
-            build_plan(event.plan, finding_id=contracts["finding"]["finding_id"])
-        )
-    return plans
+        plan = build_plan(event.plan, finding_id=contracts["finding"]["finding_id"])
+        plans.append(plan)
+        if authorization is not None:
+            from engine.policy import gate_plan
+
+            decisions[plan.plan_id] = gate_plan(event.plan, authorization).status
+    return plans, decisions
 
 
 def _write_contracts_store(events, pipeline, args) -> int:
@@ -239,7 +243,7 @@ def _write_contracts_store(events, pipeline, args) -> int:
         return EXIT_USAGE
 
     assets, evidences, findings, verdicts = _contract_objects(events, pipeline)
-    plans = _plan_contracts(events, pipeline)
+    plans, _ = _plan_contracts(events, pipeline)
     try:
         path = dump_contracts(
             args.contracts_store,
@@ -257,7 +261,7 @@ def _write_contracts_store(events, pipeline, args) -> int:
     return 0
 
 
-def _write_contracts_report(events, pipeline, args) -> int:
+def _write_contracts_report(events, pipeline, args, authorization=None) -> int:
     """把本批契约对象写成只读 Markdown；只含元数据与证据 ID。"""
     from datetime import datetime
     from pathlib import Path
@@ -271,7 +275,7 @@ def _write_contracts_report(events, pipeline, args) -> int:
         assets=assets, evidences=evidences, findings=findings, verdicts=verdicts
     )
     evidence_book = build_evidence_book(evidences=evidences, findings=findings)
-    plans = _plan_contracts(events, pipeline)
+    plans, plan_decisions = _plan_contracts(events, pipeline, authorization)
     asset_names = None
     if args.assets:
         from engine.connectors import load_assets
@@ -290,6 +294,7 @@ def _write_contracts_report(events, pipeline, args) -> int:
         evidence_book=evidence_book,
         asset_names=asset_names,
         plans=plans,
+        plan_decisions=plan_decisions or None,
     )
     path = Path(args.contracts_report)
     try:
@@ -593,7 +598,7 @@ def _run_alert(argv: list[str]) -> int:
     events = pipeline.process_alerts(alerts)
 
     if args.contracts_report:
-        error = _write_contracts_report(events, pipeline, args)
+        error = _write_contracts_report(events, pipeline, args, authorization)
         if error:
             return error
 
