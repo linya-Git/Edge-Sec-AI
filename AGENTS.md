@@ -28,7 +28,7 @@
 | 采集与适配 | 接入扫描器、日志、资产信息；只读、离线优先 | `engine/ingest/`，工具适配未做 |
 | 确定性检测 | 规则、粗筛、配置与版本匹配；CPU 毫秒级 | `engine/detect/`、`codescan/` |
 | 证据与关联 | 资产—软件—漏洞—事件关联，多源证据交叉 | `engine/findings/`：引用完整性、去重、跨源分组、证据优先检查；尚不接采集 |
-| 权限与策略 | 工具白名单、授权范围、只读/非破坏/利用分级 | `engine/policy/`：Authorization + TaskRequest 判定（不执行）；尚未接管线/CLI |
+| 权限与策略 | 工具白名单、授权范围、只读/非破坏/利用分级 | `engine/policy/`：Authorization + TaskRequest 判定 + `policy check` CLI（不执行）；尚未接处置计划生成 |
 | AI 分析（可选） | 风险分类、解释、减少人工分析；不承担检测与执行 | `engine/adjudicate/`（GBDT / 小模型） |
 | 处置与报告 | 干跑计划 + 人工确认；HTML/JSON 报告；元数据审计 | `engine/respond/`、`engine/audit.py` |
 
@@ -41,7 +41,7 @@
 ```text
 engine/         常驻服务：采集 → 检测 → 研判 → 处置（干跑）。防御研判线主干，已经跑通。
   contracts/    统一契约层：Finding / Evidence / Asset / Verdict / Plan（schema_version 1.0；adapter.py 供映射，管线尚未默认调用）
-  policy/       策略层：Authorization（资产/工具/时间窗/利用授权）+ TaskRequest 判定（放行/需审批/拒绝，只判断不执行）
+  policy/       策略层：Authorization（资产/工具/时间窗/利用授权）+ TaskRequest 判定（放行/需审批/拒绝，只判断不执行）；cli.py = policy check
   findings/     账本：Asset/Evidence/Finding/Verdict 引用完整性、去重、跨源分组、CONFIRMED 需 CONFIRMED 证据
   casework/     案件工作流：阶段 A 确定性流程（只读工具、case、模板摘要、trace）+ 阶段 B 受约束工具循环（agent.py、ollama.py）
   ingest/       流式采集、去重、脱敏（redact.py）、日志尾随（tailer.py）
@@ -71,6 +71,7 @@ python3 -m engine.main examples/sample-alerts.jsonl --backend cpu  # 单批研�
 python3 -m engine.main /var/log/app.log --follow    # 常驻盯日志
 python3 -m engine.main case examples/sample-alerts.jsonl --trace /tmp/case.jsonl  # 案件 + trace（默认 cpu）
 python3 -m engine.main case --replay /tmp/case.jsonl  # 回放 trace，校验摘要可复算
+python3 -m engine.main policy check --authorization auth.json --task task.json  # 授权内任务判定（只判断不执行）
 python3 -m engine.main scan examples/vulnerable --no-llm  # 代码漏洞线
 
 python3 -m unittest discover -s tests -v            # 全量单测；数量以实际输出为准

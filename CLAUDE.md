@@ -42,8 +42,8 @@ docs/        蓝图、里程碑、技术调研、结构图
 V1.0 的 `engine/contracts/` 已建结构，并提供 `adapter.py`（映射契约）、`reporting.py`（只读
 Markdown 汇总）、`store.py`（NDJSON 持久化）；CLI 用 `--json --contracts` 或
 `--contracts-report / --contracts-store` 显式启用，默认路径不启用。`engine/policy/` 提供
-授权范围与结构化任务判定（只判断、不执行），`engine/findings/` 提供契约对象的引用完整性与
-跨源关联账本；均尚未接管线。connectors / evidence **尚未实现**。
+授权范围与结构化任务判定（`policy check` CLI，只判断、不执行），`engine/findings/` 提供契约
+对象的引用完整性与跨源关联账本；均尚未接管线。connectors / evidence **尚未实现**。
 不要 import 不存在的目录，也不要一次性重写整条产品线。
 
 ## 常用命令
@@ -54,6 +54,7 @@ python3 -m engine.main examples/sample-alerts.jsonl --backend cpu
 python3 -m engine.main examples/sample-alerts.jsonl --backend cpu --json --contracts   # 附带 V1.0 契约
 python3 -m engine.main examples/sample-alerts.jsonl --backend cpu --contracts-report /tmp/secai-contracts.md
 python3 -m engine.main examples/sample-alerts.jsonl --backend cpu --contracts-store /tmp/secai-contracts.ndjson  # 契约对象 NDJSON
+python3 -m engine.main policy check --authorization auth.json --task task.json   # 授权内任务判定（只判断不执行）
 python3 -m engine.main /var/log/app.log --follow
 python3 -m engine.main scan examples/vulnerable --no-llm
 ```

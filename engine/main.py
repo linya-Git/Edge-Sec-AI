@@ -7,6 +7,8 @@
 案件工作流：单条告警→case 装配→模板摘要→可选 trace（首个参数为 case，不接模型）。
       用法：python -m engine.main case <告警文件> [--trace out.jsonl]
             python -m engine.main case --replay out.jsonl
+策略校验：授权 + 结构化任务判定（首个参数为 policy，只判断、不执行）。
+      用法：python -m engine.main policy check --authorization auth.json --task task.json
 
 退出码：0 成功；1 有疑似攻击/确认告警或回放不一致；2 参数/IO 错误。
 """
@@ -36,6 +38,7 @@ EXIT_USAGE = 2
 # （input 是可选位置参数，subparser 会把防御研判线的文件名当成子命令）。
 SCAN_SUBCOMMAND = "scan"
 CASE_SUBCOMMAND = "case"
+POLICY_SUBCOMMAND = "policy"
 
 
 def _is_scan(argv: list[str]) -> bool:
@@ -44,6 +47,10 @@ def _is_scan(argv: list[str]) -> bool:
 
 def _is_case(argv: list[str]) -> bool:
     return bool(argv) and argv[0] == CASE_SUBCOMMAND
+
+
+def _is_policy(argv: list[str]) -> bool:
+    return bool(argv) and argv[0] == POLICY_SUBCOMMAND
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -456,7 +463,15 @@ def run(argv: list[str] | None = None) -> int:
         return _run_scan(argv)
     if _is_case(argv):
         return _run_case(argv)
+    if _is_policy(argv):
+        return _run_policy(argv)
     return _run_alert(argv)
+
+
+def _run_policy(argv: list[str]) -> int:
+    """策略层：把 policy 子命令参数转给 engine.policy.cli。"""
+    from engine.policy.cli import run as policy_run
+    return policy_run(argv)
 
 
 def _run_scan(argv: list[str]) -> int:
