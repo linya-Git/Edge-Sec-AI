@@ -2,7 +2,7 @@
 import unittest
 
 from engine.contracts import PlanAction
-from engine.policy import evaluate_plan_action
+from engine.policy import evaluate_plan_action, gate_plan
 from engine.policy.authorization import Authorization as _Auth
 
 
@@ -66,6 +66,41 @@ class EvaluatePlanActionTest(unittest.TestCase):
     def test_rejects_non_plan_action(self):
         with self.assertRaises(ValueError):
             evaluate_plan_action({"action": "block_ip"}, _auth())
+
+
+class GatePlanTest(unittest.TestCase):
+    """gate_plan 是策略边界，失败即拒绝：非法或可疑字段不得被当成免审批放行。"""
+
+    def test_non_bool_requires_approval_denied(self):
+        plan = {"action": "block_ip", "target": "10.0.0.5", "level": "L1",
+                "requires_approval": None}
+        decision = gate_plan(plan, _auth(networks=("10.0.0.0/8",)))
+        self.assertEqual(decision.status, "denied")
+        self.assertFalse(decision.allowed)
+
+    def test_unapproved_action_marked_no_approval_denied(self):
+        # block_ip 不是免审批动作；即便伪造 requires_approval=False 也不能放行
+        plan = {"action": "block_ip", "target": "10.0.0.5", "level": "L1",
+                "requires_approval": False, "commands": ["iptables -I INPUT -j DROP"]}
+        decision = gate_plan(plan, _auth(networks=("10.0.0.0/8",)))
+        self.assertEqual(decision.status, "denied")
+
+    def test_ticket_allowed(self):
+        plan = {"action": "create_ticket", "target": "", "level": "L2",
+                "risk": "low", "requires_approval": False, "commands": []}
+        decision = gate_plan(plan, _auth())
+        self.assertEqual(decision.status, "allowed")
+
+    def test_l1_in_scope_needs_approval(self):
+        plan = {"action": "block_ip", "target": "10.0.0.5", "level": "L1",
+                "risk": "medium", "requires_approval": True,
+                "commands": ["iptables -I INPUT -s 10.0.0.5 -j DROP"]}
+        decision = gate_plan(plan, _auth(networks=("10.0.0.0/8",)))
+        self.assertEqual(decision.status, "needs_approval")
+
+    def test_rejects_non_dict(self):
+        with self.assertRaises(ValueError):
+            gate_plan(["not", "a", "dict"], _auth())
 
 
 if __name__ == "__main__":
