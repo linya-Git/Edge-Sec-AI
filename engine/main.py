@@ -224,11 +224,11 @@ def _plan_contracts(events, pipeline, authorization=None):
         if authorization is not None:
             from engine.policy import gate_plan
 
-            decisions[plan.plan_id] = gate_plan(event.plan, authorization).status
+            decisions[plan.plan_id] = gate_plan(event.plan, authorization)
     return plans, decisions
 
 
-def _write_contracts_store(events, pipeline, args) -> int:
+def _write_contracts_store(events, pipeline, args, authorization=None) -> int:
     """把本批契约对象写成 NDJSON（仅元数据与证据 ID）。"""
     from pathlib import Path
 
@@ -243,7 +243,18 @@ def _write_contracts_store(events, pipeline, args) -> int:
         return EXIT_USAGE
 
     assets, evidences, findings, verdicts = _contract_objects(events, pipeline)
-    plans, _ = _plan_contracts(events, pipeline)
+    plans, decisions = _plan_contracts(events, pipeline, authorization)
+    from engine.contracts.adapter import build_policy_decision
+
+    policies = [
+        build_policy_decision(
+            plan_id,
+            status=decision.status,
+            approval_level=decision.approval_level,
+            reasons=decision.reasons,
+        )
+        for plan_id, decision in decisions.items()
+    ]
     try:
         path = dump_contracts(
             args.contracts_store,
@@ -252,6 +263,7 @@ def _write_contracts_store(events, pipeline, args) -> int:
             findings=findings,
             verdicts=verdicts,
             plans=plans,
+            policies=policies,
             force=args.force,
         )
     except (ValueError, OSError) as exc:
@@ -294,7 +306,7 @@ def _write_contracts_report(events, pipeline, args, authorization=None) -> int:
         evidence_book=evidence_book,
         asset_names=asset_names,
         plans=plans,
-        plan_decisions=plan_decisions or None,
+        plan_decisions={plan_id: decision.status for plan_id, decision in plan_decisions.items()} or None,
     )
     path = Path(args.contracts_report)
     try:
@@ -613,7 +625,7 @@ def _run_alert(argv: list[str]) -> int:
             return error
 
     if args.contracts_store:
-        error = _write_contracts_store(events, pipeline, args)
+        error = _write_contracts_store(events, pipeline, args, authorization)
         if error:
             return error
 

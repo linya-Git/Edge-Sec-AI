@@ -7,6 +7,7 @@ from engine.contracts.adapter import (
     build_evidence,
     build_finding,
     build_plan,
+    build_policy_decision,
     build_verdict,
     contract_from_alert,
     contract_from_event,
@@ -23,6 +24,7 @@ from engine.contracts.plan import (
     make_plan_id,
 )
 from engine.contracts.schema import SCHEMA_VERSION
+from engine.contracts.policy_decision import POLICY_STATUSES, PolicyDecision
 from engine.contracts.reporting import (
     render_markdown as render_findings_markdown,
     summarize_findings,
@@ -53,6 +55,8 @@ __all__ = [
     "Finding",
     "Plan",
     "PlanAction",
+    "PolicyDecision",
+    "POLICY_STATUSES",
     "Verdict",
     "VERDICTS",
     "VERIFICATION_STATUSES",
@@ -65,6 +69,7 @@ __all__ = [
     "build_evidence",
     "build_finding",
     "build_plan",
+    "build_policy_decision",
     "build_verdict",
     "contract_from_alert",
     "contract_from_event",

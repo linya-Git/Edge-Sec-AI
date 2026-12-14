@@ -18,6 +18,7 @@ from engine.contracts.asset import Asset
 from engine.contracts.evidence import PREVIEW_LIMIT, Evidence, make_evidence_id
 from engine.contracts.finding import Finding, make_finding_id
 from engine.contracts.plan import Plan, PlanAction, make_plan_id
+from engine.contracts.policy_decision import PolicyDecision
 from engine.contracts.verdict import (
     CONFIDENCE_LEVELS,
     VERDICTS,
@@ -212,10 +213,22 @@ def build_plan(plan: dict, *, finding_id: str, timestamp: str = "") -> Plan:
     )
 
 
+def build_policy_decision(plan_id: str, *, status: str, approval_level: str = "L0",
+                          reasons=()) -> PolicyDecision:
+    """把策略层判定映射成可持久化的 PolicyDecision（只元数据）。"""
+    return PolicyDecision(
+        plan_id=plan_id,
+        status=status,
+        approval_level=approval_level,
+        reasons=tuple(str(reason) for reason in reasons),
+    )
+
+
 __all__ = [
     "build_evidence",
     "build_finding",
     "build_plan",
+    "build_policy_decision",
     "build_verdict",
     "contract_from_alert",
     "contract_from_event",

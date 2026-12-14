@@ -13,6 +13,7 @@ from engine.contracts.asset import Asset
 from engine.contracts.evidence import Evidence
 from engine.contracts.finding import Finding
 from engine.contracts.plan import Plan
+from engine.contracts.policy_decision import PolicyDecision
 from engine.contracts.verdict import Verdict
 
 _TYPE_CLASS = {
@@ -21,6 +22,7 @@ _TYPE_CLASS = {
     "finding": Finding,
     "verdict": Verdict,
     "plan": Plan,
+    "policy": PolicyDecision,
 }
 
 
@@ -61,6 +63,7 @@ def dump_contracts(
     findings=(),
     verdicts=(),
     plans=(),
+    policies=(),
     force: bool = False,
 ) -> Path:
     """把契约对象写成 NDJSON（每行 {type, data}）；返回路径。"""
@@ -71,6 +74,7 @@ def dump_contracts(
             "finding": tuple(findings),
             "verdict": tuple(verdicts),
             "plan": tuple(plans),
+            "policy": tuple(policies),
         }
     )
     text = "".join(

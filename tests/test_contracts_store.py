@@ -6,7 +6,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from engine.contracts import Asset, Evidence, Finding, Plan, PlanAction, Verdict
+from engine.contracts import (
+    Asset,
+    Evidence,
+    Finding,
+    Plan,
+    PlanAction,
+    PolicyDecision,
+    Verdict,
+)
 from engine.contracts.store import dump_contracts, load_contracts
 
 
@@ -79,6 +87,15 @@ class StoreTest(unittest.TestCase):
         loaded = load_contracts(self.path)
         self.assertEqual(loaded["plan"], [plan])
         self.assertEqual(loaded["finding"], [])
+
+    def test_policy_decision_roundtrip(self):
+        policy = PolicyDecision(
+            plan_id="plan-1", status="needs_approval", approval_level="L1",
+            reasons=("处置动作需 L1 人工确认",),
+        )
+        dump_contracts(self.path, policies=[policy])
+        loaded = load_contracts(self.path)
+        self.assertEqual(loaded["policy"], [policy])
 
     def test_rejects_bad_json_line(self):
         self.path.write_text("{not json}\n", encoding="utf-8")

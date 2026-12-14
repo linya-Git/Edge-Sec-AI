@@ -349,6 +349,33 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("bogus", err)
 
+    def test_contracts_store_with_authorization_persists_policy(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        from engine.contracts.store import load_contracts
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        auth = Path(tmp.name) / "auth.json"
+        auth.write_text(
+            json.dumps({"assets": ["asset-1"], "tools": ["trivy"],
+                        "networks": ["1.2.3.0/24"]}),
+            encoding="utf-8",
+        )
+        store = Path(tmp.name) / "c.ndjson"
+        code, _, _ = self.call_main(
+            ["-", "--contracts-store", str(store), "--authorization", str(auth)],
+            stdin="Failed password for root from 1.2.3.4",
+        )
+        self.assertEqual(code, 1)
+        loaded = load_contracts(store)
+        self.assertEqual(len(loaded["plan"]), 1)
+        self.assertEqual(len(loaded["policy"]), 1)
+        self.assertEqual(loaded["policy"][0].status, "needs_approval")
+        self.assertEqual(loaded["policy"][0].plan_id, loaded["plan"][0].plan_id)
+
     def test_follow_rejects_contracts_dump(self):
         code, _, err = self.call_main(
             ["-", "--follow", "--contracts-store", "/tmp/never.ndjson"]
