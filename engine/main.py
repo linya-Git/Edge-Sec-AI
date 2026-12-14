@@ -192,26 +192,50 @@ def _build_pipeline(config, rules_dir):
 
 
 def _contract_objects(events, pipeline):
-    """把事件映射成已校验的契约对象；未命中规则的事件跳过。"""
+    """把事件映射成已校验的契约对象；未命中规则的事件跳过。
+
+    契约对象按内容派生 ID，内容相同的重复事件是同一对象，按 ID 去重（保留首个），
+    避免同一 Finding/Evidence 在报告和存储里重复出现；同 ID 但内容冲突视为错误。
+    """
     from engine.contracts import Asset, Evidence, Finding, Verdict
 
-    assets, evidences, findings, verdicts = [], [], [], []
+    assets: dict[str, object] = {}
+    evidences: dict[str, object] = {}
+    findings: dict[str, object] = {}
+    verdicts: dict[str, object] = {}
     for event in events:
         contracts = pipeline.contracts_for(event)
         if not contracts:
             continue
-        assets.append(Asset.from_dict(contracts["asset"]))
-        evidences.append(Evidence.from_dict(contracts["evidence"]))
-        findings.append(Finding.from_dict(contracts["finding"]))
-        verdicts.append(Verdict.from_dict(contracts["verdict"]))
-    return assets, evidences, findings, verdicts
+        asset = Asset.from_dict(contracts["asset"])
+        evidence = Evidence.from_dict(contracts["evidence"])
+        finding = Finding.from_dict(contracts["finding"])
+        verdict = Verdict.from_dict(contracts["verdict"])
+        for index, obj, key in (
+            (assets, asset, asset.asset_id),
+            (evidences, evidence, evidence.evidence_id),
+            (findings, finding, finding.finding_id),
+            (verdicts, verdict, verdict.finding_id),
+        ):
+            existing = index.get(key)
+            if existing is not None:
+                if existing != obj:
+                    raise ValueError(f"契约对象 ID 冲突：{key} 对应多个不同对象")
+                continue
+            index[key] = obj
+    return (
+        list(assets.values()),
+        list(evidences.values()),
+        list(findings.values()),
+        list(verdicts.values()),
+    )
 
 
 def _plan_contracts(events, pipeline, authorization=None):
     """把本批非空处置计划映射成 Plan 契约；给了授权就同时返回 plan_id→策略状态。"""
     from engine.contracts.adapter import build_plan
 
-    plans = []
+    plans: dict[str, object] = {}
     decisions: dict[str, str] = {}
     for event in events:
         if event.plan["action"] == "none":
@@ -220,12 +244,17 @@ def _plan_contracts(events, pipeline, authorization=None):
         if not contracts:
             continue
         plan = build_plan(event.plan, finding_id=contracts["finding"]["finding_id"])
-        plans.append(plan)
+        existing = plans.get(plan.plan_id)
+        if existing is not None:
+            if existing != plan:
+                raise ValueError(f"处置计划 ID 冲突：{plan.plan_id} 对应多个不同对象")
+        else:
+            plans[plan.plan_id] = plan
         if authorization is not None:
             from engine.policy import gate_plan
 
             decisions[plan.plan_id] = gate_plan(event.plan, authorization)
-    return plans, decisions
+    return list(plans.values()), decisions
 
 
 def _write_contracts_store(events, pipeline, args, authorization=None) -> int:

@@ -402,6 +402,32 @@ class CliTest(unittest.TestCase):
         self.assertEqual(loaded["policy"][0].status, "needs_approval")
         self.assertEqual(loaded["policy"][0].plan_id, loaded["plan"][0].plan_id)
 
+    def test_duplicate_alerts_deduped_in_store_and_report(self):
+        import tempfile
+        from pathlib import Path
+
+        from engine.contracts.store import load_contracts
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        store = Path(tmp.name) / "c.ndjson"
+        report = Path(tmp.name) / "c.md"
+        line = "Failed password for root from 1.2.3.4 port 22 ssh2"
+        stdin = line + "\n" + line
+
+        code, _, _ = self.call_main(
+            ["-", "--contracts-store", str(store), "--contracts-report", str(report)],
+            stdin=stdin,
+        )
+        self.assertEqual(code, 1)
+        loaded = load_contracts(store)
+        # 内容相同的重复告警是同一个 Finding/处置计划，不应重复入库
+        self.assertEqual(len(loaded["finding"]), 1)
+        self.assertEqual(len(loaded["plan"]), 1)
+        text = report.read_text(encoding="utf-8")
+        self.assertIn("| Finding 数 | 1 |", text)
+        self.assertIn("| 处置计划 | 1 |", text)
+
     def test_follow_rejects_contracts_dump(self):
         code, _, err = self.call_main(
             ["-", "--follow", "--contracts-store", "/tmp/never.ndjson"]
