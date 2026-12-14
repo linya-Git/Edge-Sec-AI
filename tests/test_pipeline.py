@@ -260,6 +260,64 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("bogus", err)
 
+    def test_authorization_gate_attached(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        auth = Path(tmp.name) / "auth.json"
+        auth.write_text(
+            json.dumps({"assets": ["asset-1"], "tools": ["trivy"],
+                        "networks": ["1.2.3.0/24"]}),
+            encoding="utf-8",
+        )
+        code, out, _ = self.call_main(
+            ["-", "--json", "--authorization", str(auth)],
+            stdin="Failed password for root from 1.2.3.4",
+        )
+        self.assertEqual(code, 1)
+        event = json.loads(out.strip())
+        policy = event["policy"]
+        self.assertEqual(policy["status"], "needs_approval")
+        self.assertEqual(policy["approval_level"], "L1")
+
+    def test_authorization_gate_denies_out_of_scope(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        auth = Path(tmp.name) / "auth.json"
+        # 限定其它网段，10.0.0.1 不在其中 → denied
+        auth.write_text(
+            json.dumps({"assets": ["asset-1"], "tools": ["trivy"],
+                        "networks": ["192.168.0.0/16"]}),
+            encoding="utf-8",
+        )
+        code, out, _ = self.call_main(
+            ["-", "--json", "--authorization", str(auth)],
+            stdin="Failed password for root from 1.2.3.4",
+        )
+        self.assertEqual(code, 1)
+        self.assertEqual(json.loads(out.strip())["policy"]["status"], "denied")
+
+    def test_authorization_bad_json_is_usage_error(self):
+        import tempfile
+        from pathlib import Path
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        auth = Path(tmp.name) / "auth.json"
+        auth.write_text('{"assets":["a"],"tools":["t"],"bogus":true}', encoding="utf-8")
+        code, _, err = self.call_main(
+            ["-", "--authorization", str(auth)], stdin="cron ok"
+        )
+        self.assertEqual(code, 2)
+        self.assertIn("bogus", err)
+
     def test_follow_rejects_contracts_dump(self):
         code, _, err = self.call_main(
             ["-", "--follow", "--contracts-store", "/tmp/never.ndjson"]

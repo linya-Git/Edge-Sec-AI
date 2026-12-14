@@ -58,6 +58,7 @@ python3 -m engine.main examples/sample-alerts.jsonl --backend cpu --contracts-re
 python3 -m engine.main examples/sample-alerts.jsonl --backend cpu --contracts-store /tmp/secai-contracts.ndjson  # 契约对象 NDJSON
 python3 -m engine.main policy check --authorization auth.json --task task.json   # 授权内任务判定（只判断不执行）
 python3 -m engine.main policy check-plan --authorization auth.json --plan plan.json  # 处置动作目标网段校验
+python3 -m engine.main examples/sample-alerts.jsonl --backend cpu --json --authorization auth.json  # 事件附带处置策略判定
 python3 -m engine.main /var/log/app.log --follow
 python3 -m engine.main scan examples/vulnerable --no-llm
 ```

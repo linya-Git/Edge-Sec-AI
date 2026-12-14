@@ -87,6 +87,11 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help="资产清单（JSON/NDJSON），用于 --contracts-report 显示资产名",
     )
+    parser.add_argument(
+        "--authorization",
+        metavar="PATH",
+        help="授权 JSON；提供后对每条处置计划做策略判定并附在事件里（只判断不执行）",
+    )
     parser.add_argument("--force", action="store_true", help="覆盖已存在的 --contracts-report/--contracts-store 文件")
     parser.add_argument("--dedupe-seconds", type=float, default=None, help="窗口内重复告警抑制")
     parser.add_argument("--rules-dir", help="规则目录（*.json）")
@@ -295,11 +300,14 @@ def _write_contracts_report(events, pipeline, args) -> int:
     return 0
 
 
-def _print_event(event, as_json: bool, contracts: dict | None = None) -> None:
+def _print_event(event, as_json: bool, contracts: dict | None = None,
+                 policy=None) -> None:
     if as_json:
         data = event.to_dict()
         if contracts:
             data["contracts"] = contracts
+        if policy is not None:
+            data["policy"] = policy.to_dict()
         print(json.dumps(data, ensure_ascii=False), flush=True)
         return
     print(f"[{event.alert.source}] {event.adjudication['verdict']} "
@@ -310,6 +318,10 @@ def _print_event(event, as_json: bool, contracts: dict | None = None) -> None:
         print(f"  处置建议：{event.plan['label']} ({event.plan['level']})", flush=True)
         for cmd in event.plan["commands"]:
             print(f"    干跑：{cmd}", flush=True)
+    if policy is not None:
+        print(f"    策略：{policy.status}", flush=True)
+        for reason in policy.reasons:
+            print(f"      - {reason}", flush=True)
 
 
 def _run_follow(args, config, pipeline, audit) -> int:
@@ -522,10 +534,20 @@ def _run_alert(argv: list[str]) -> int:
     pipeline = _build_pipeline(config, args.rules_dir)
     audit = build_audit()
 
+    authorization = None
+    if args.authorization:
+        from engine.policy.cli import _read_json, authorization_from_dict
+
+        try:
+            authorization = authorization_from_dict(_read_json(args.authorization))
+        except (ValueError, OSError) as exc:
+            print(f"错误：无法读取授权：{exc}", file=sys.stderr)
+            return EXIT_USAGE
+
     if args.follow:
-        if args.contracts_report or args.contracts_store or args.assets:
+        if args.contracts_report or args.contracts_store or args.assets or args.authorization:
             print(
-                "错误：--follow 暂不支持 --contracts-report / --contracts-store / --assets",
+                "错误：--follow 暂不支持 --contracts-report / --contracts-store / --assets / --authorization",
                 file=sys.stderr,
             )
             return EXIT_USAGE
@@ -555,9 +577,15 @@ def _run_alert(argv: list[str]) -> int:
 
     t_present = time.monotonic()
     for event in events:
+        policy = None
+        if authorization is not None and event.plan["action"] != "none":
+            from engine.policy import gate_plan
+
+            policy = gate_plan(event.plan, authorization)
         _print_event(
             event, args.json,
             pipeline.contracts_for(event) if args.contracts else None,
+            policy,
         )
     present_ms = int((time.monotonic() - t_present) * 1000)
     if not in_budget("present", present_ms):

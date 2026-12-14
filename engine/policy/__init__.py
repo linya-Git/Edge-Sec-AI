@@ -8,6 +8,7 @@ from engine.policy.evaluator import (
     evaluate_plan_action,
     evaluate_task,
 )
+from engine.policy.plan_gate import gate_plan
 
 __all__ = [
     "Authorization",
@@ -17,4 +18,5 @@ __all__ = [
     "Decision",
     "evaluate_task",
     "evaluate_plan_action",
+    "gate_plan",
 ]

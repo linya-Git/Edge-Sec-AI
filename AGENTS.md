@@ -30,7 +30,7 @@
 | 采集与适配 | 接入扫描器、日志、资产信息；只读、离线优先 | `engine/ingest/`；资产清单接入 `engine/connectors/assets.py`；扫描器适配未做 |
 | 确定性检测 | 规则、粗筛、配置与版本匹配；CPU 毫秒级 | `engine/detect/`、`codescan/` |
 | 证据与关联 | 资产—软件—漏洞—事件关联，多源证据交叉 | `engine/findings/` 账本 + `engine/evidence/`（ID 完整性、状态聚合）；尚不接采集 |
-| 权限与策略 | 工具白名单、授权范围、只读/非破坏/利用分级 | `engine/policy/`：Authorization + TaskRequest/PlanAction 判定（含授权网段）+ `policy check/check-plan` CLI（不执行）；尚未自动接处置计划生成 |
+| 权限与策略 | 工具白名单、授权范围、只读/非破坏/利用分级 | `engine/policy/`：Authorization + TaskRequest/PlanAction 判定（含授权网段）；`policy check/check-plan` CLI；告警线 `--authorization` 附策略判定（不执行） |
 | AI 分析（可选） | 风险分类、解释、减少人工分析；不承担检测与执行 | `engine/adjudicate/`（GBDT / 小模型） |
 | 处置与报告 | 干跑计划 + 人工确认；HTML/JSON 报告；元数据审计 | `engine/respond/`、`engine/audit.py` |
 
