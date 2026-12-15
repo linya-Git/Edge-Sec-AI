@@ -203,10 +203,11 @@ def _run_alert(argv: list[str]) -> int:
 
     authorization = None
     if args.authorization:
-        from engine.policy.cli import _read_json, authorization_from_dict
+        from engine.jsonio import read_json_object
+        from engine.policy.cli import authorization_from_dict
 
         try:
-            authorization = authorization_from_dict(_read_json(args.authorization))
+            authorization = authorization_from_dict(read_json_object(args.authorization))
         except (ValueError, OSError) as exc:
             print(f"错误：无法读取授权：{exc}", file=sys.stderr)
             return EXIT_USAGE

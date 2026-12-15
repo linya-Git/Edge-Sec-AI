@@ -9,8 +9,8 @@ import argparse
 import json
 import sys
 from datetime import datetime
-from pathlib import Path
 
+from engine.jsonio import read_json_object
 from engine.policy.authorization import Authorization
 from engine.policy.evaluator import TaskRequest, evaluate_plan_action, evaluate_task
 
@@ -51,17 +51,6 @@ def build_parser() -> argparse.ArgumentParser:
     check_plan.add_argument("--plan", required=True, metavar="PATH", help="处置动作 JSON 文件路径")
     check_plan.add_argument("--json", action="store_true", help="输出 JSON（默认人类可读）")
     return parser
-
-
-def _read_json(path: str) -> dict:
-    raw = sys.stdin.read() if path == "-" else Path(path).read_text(encoding="utf-8")
-    try:
-        data = json.loads(raw)
-    except json.JSONDecodeError as exc:
-        raise ValueError(f"JSON 解析失败（{path}）：{exc}") from exc
-    if not isinstance(data, dict):
-        raise ValueError(f"JSON 根必须是对象（{path}）")
-    return data
 
 
 def _check_fields(data: dict, allowed: set[str], label: str) -> None:
@@ -145,12 +134,12 @@ def _emit(decision, as_json: bool) -> int:
 def run(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
-        authorization = authorization_from_dict(_read_json(args.authorization))
+        authorization = authorization_from_dict(read_json_object(args.authorization))
         if args.cmd == "check-plan":
-            action = plan_action_from_dict(_read_json(args.plan))
+            action = plan_action_from_dict(read_json_object(args.plan))
             decision = evaluate_plan_action(action, authorization)
         else:
-            task = task_from_dict(_read_json(args.task))
+            task = task_from_dict(read_json_object(args.task))
             decision = evaluate_task(task, authorization, now=_parse_now(args.now))
     except (ValueError, OSError) as exc:
         print(f"错误：{exc}", file=sys.stderr)

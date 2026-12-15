@@ -21,17 +21,10 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from bench.real.jsonl import load_rows  # noqa: E402
 from bench.real.scan_cases import top_rows  # noqa: E402
 
 DEFAULT_OUT = ROOT / "bench" / "real" / "compare.md"
-
-
-def load_rows(path: Path) -> list[dict]:
-    return [
-        json.loads(line)
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
 
 
 def summarize(rows: list[dict]) -> dict:

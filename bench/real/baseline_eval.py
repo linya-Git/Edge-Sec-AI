@@ -33,6 +33,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from bench.real.jsonl import load_rows  # noqa: E402
 from bench.real.review import candidate_id  # noqa: E402
 
 BASELINE = "全判真"
@@ -40,14 +41,6 @@ RECALL_FLOOR = 0.9
 DEFAULT_OUT = ROOT / "bench" / "real" / "baseline.md"
 
 PASS, FAIL, PENDING = "通过", "未通过", "待定"
-
-
-def load_rows(path: Path) -> list[dict]:
-    return [
-        json.loads(line)
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
 
 
 def decision(row: dict) -> str:
