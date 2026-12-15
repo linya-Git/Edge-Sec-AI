@@ -2,8 +2,8 @@
 
 规则（2026-12-15 架构重构定稿）：
 1. `engine/**` 任何模块都不得 import `bench` 或 `scripts`；
-2. `engine/**` 除顶层组合入口 `engine/main.py` 外，不得 import `codescan`
-   （`main.py` 负责把「告警线」和「代码漏洞线」两个子命令拼在一起）；
+2. `engine/**` 只在组合入口（`engine/main.py`、`engine/cli/scan.py`）可以 import
+   `codescan`；其余模块不得依赖代码漏洞线，避免生产管线被扫描器拖入；
 3. `bench/**` 可以依赖 `engine`（评测调用生产代码），反向依赖见第 1 条。
 
 门禁用 AST 扫描源码（含函数内延迟导入），另有一条运行期检查：导入研判层不得
@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 FORBIDDEN_ANYWHERE = ("bench", "scripts")
 FORBIDDEN_OUTSIDE_MAIN = ("codescan",)
-MAIN_ENTRY = "engine/main.py"
+COMPOSITION_ENTRIES = {"engine/main.py", "engine/cli/scan.py"}
 
 
 def imported_modules(path: Path) -> list[tuple[str, int]]:
@@ -49,8 +49,8 @@ def violations(root: Path) -> list[str]:
             reason = ""
             if top in FORBIDDEN_ANYWHERE:
                 reason = f"engine 不得依赖 {top}"
-            elif top in FORBIDDEN_OUTSIDE_MAIN and rel != MAIN_ENTRY:
-                reason = f"只有 {MAIN_ENTRY} 可以依赖 {top}"
+            elif top in FORBIDDEN_OUTSIDE_MAIN and rel not in COMPOSITION_ENTRIES:
+                reason = f"只有 {sorted(COMPOSITION_ENTRIES)} 可以依赖 {top}"
             if reason:
                 out.append(f"{rel}:{lineno} import {module}（{reason}）")
     return out
@@ -71,15 +71,26 @@ class LayeringTest(unittest.TestCase):
             )
             self.assertTrue(violations(root))
 
-    def test_main_entry_may_compose_codescan(self):
+    def test_composition_entries_may_use_codescan(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "engine").mkdir()
-            (root / "engine" / "main.py").write_text(
-                "def f():\n    from codescan.cli import run\n    return run\n",
-                encoding="utf-8",
-            )
+            (root / "engine" / "cli").mkdir()
+            for rel in ("main.py", "cli/scan.py"):
+                (root / "engine" / rel).write_text(
+                    "def f():\n    from codescan.cli import run\n    return run\n",
+                    encoding="utf-8",
+                )
             self.assertEqual(violations(root), [])
+
+    def test_core_module_may_not_use_codescan(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "engine").mkdir()
+            (root / "engine" / "pipeline.py").write_text(
+                "from codescan.cli import run\n", encoding="utf-8"
+            )
+            self.assertTrue(violations(root))
 
     def test_importing_adjudicator_pulls_neither_bench_nor_sklearn(self):
         code = (

@@ -443,16 +443,16 @@ class CaseCliTest(unittest.TestCase):
         self.assertIn("回放通过", out)
 
     def test_default_backend_is_cpu(self):
-        import engine.main as main_module
+        import engine.cli.factory as factory_module
 
-        real = main_module.build_backend
+        real = factory_module.build_backend
         seen = []
 
         def spy(**kwargs):
             seen.append(kwargs["backend"])
             return real(**kwargs)
 
-        with mock.patch("engine.main.build_backend", side_effect=spy):
+        with mock.patch("engine.cli.factory.build_backend", side_effect=spy):
             code, out, _ = self._run(["case", str(self._input(UNKNOWN))])
         self.assertEqual(seen, ["cpu"])
         self.assertEqual(code, 0)

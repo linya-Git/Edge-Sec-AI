@@ -115,7 +115,7 @@ class CliTest(unittest.TestCase):
     def call_main(self, argv, stdin="", backend=None):
         out, err = io.StringIO(), io.StringIO()
         patcher = mock.patch(
-            "engine.main.build_backend",
+            "engine.cli.factory.build_backend",
             return_value=backend or _Backend("attack"),
         )
         patcher.start()
@@ -203,7 +203,7 @@ class CliTest(unittest.TestCase):
         report = Path(tmp.name) / "contracts.md"
 
         audit = mock.Mock()
-        patcher = mock.patch("engine.main.build_audit", return_value=audit)
+        patcher = mock.patch("engine.cli.alert.build_audit", return_value=audit)
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -346,7 +346,7 @@ class CliTest(unittest.TestCase):
             encoding="utf-8",
         )
         audit = mock.Mock()
-        patcher = mock.patch("engine.main.build_audit", return_value=audit)
+        patcher = mock.patch("engine.cli.alert.build_audit", return_value=audit)
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -501,7 +501,7 @@ class CliTest(unittest.TestCase):
             def close(self):
                 pass
 
-        patcher = mock.patch("engine.main.LogFollower", _FakeTailer)
+        patcher = mock.patch("engine.cli.alert.LogFollower", _FakeTailer)
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -539,17 +539,17 @@ class CliTest(unittest.TestCase):
             def close(self):
                 pass
 
-        tailer_patcher = mock.patch("engine.main.LogFollower", _FakeTailer)
+        tailer_patcher = mock.patch("engine.cli.alert.LogFollower", _FakeTailer)
         tailer_patcher.start()
         self.addCleanup(tailer_patcher.stop)
         pipeline_patcher = mock.patch(
-            "engine.main.Pipeline.process_deduped",
+            "engine.pipeline.Pipeline.process_deduped",
             side_effect=[RuntimeError("simulated batch failure"), ([], 0)],
         )
         pipeline_mock = pipeline_patcher.start()
         self.addCleanup(pipeline_patcher.stop)
         audit = mock.Mock()
-        audit_patcher = mock.patch("engine.main.build_audit", return_value=audit)
+        audit_patcher = mock.patch("engine.cli.alert.build_audit", return_value=audit)
         audit_patcher.start()
         self.addCleanup(audit_patcher.stop)
 
@@ -584,7 +584,7 @@ class CliTest(unittest.TestCase):
             def close(self):
                 pass
 
-        patcher = mock.patch("engine.main.LogFollower", _FakeTailer)
+        patcher = mock.patch("engine.cli.alert.LogFollower", _FakeTailer)
         patcher.start()
         self.addCleanup(patcher.stop)
 
