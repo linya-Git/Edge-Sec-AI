@@ -240,46 +240,10 @@ def _lazy_retrieve(warn):
     return retrieve
 
 
-def run(
-    args: argparse.Namespace,
-    *,
-    scanner=None,
-    judge=None,
-    retrieve=None,
-    explain=None,
-    model_name: str | None = None,
-    now: datetime | None = None,
-) -> int:
-    now = now or datetime.now()
-    warn = lambda message: print(f"提示：{message}", file=sys.stderr)
-
-    if args.collect_only and (args.baseline or args.write_baseline):
-        print(
-            "错误：--collect-only 只列文件，不能与 --baseline / --write-baseline 组合",
-            file=sys.stderr,
-        )
-        return EXIT_USAGE
-
-    try:
-        plan = collect_python_files(
-            args.target,
-            max_files=args.max_files,
-            max_file_bytes=args.max_file_bytes,
-            max_total_bytes=args.max_total_bytes,
-        )
-    except TreeError as exc:
-        print(f"错误：{exc}", file=sys.stderr)
-        return EXIT_USAGE
-
-    if args.collect_only:
-        for source in plan.files:
-            print(f"{source.size:>9}  {source.relative}")
-        note = "（已达到上限，已截断）" if plan.truncated else ""
-        print(f"共 {len(plan.files)} 个文件，{plan.total_bytes} 字节{note}")
-        if plan.skipped:
-            print(f"跳过：{plan.skipped}")
-        return EXIT_OK
-
+def _prepare_scan(
+    args: argparse.Namespace, plan, now: datetime, warn
+) -> tuple[str, Path, set[str], Path | None]:
+    """解析报告格式/路径、读基线、检查基线输出；失败抛 CliError 或 BaselineError。"""
     suffix = (args.out or "").lower()
     if args.format:
         fmt = args.format
@@ -292,23 +256,14 @@ def run(
     else:
         fmt = "md"
     out_path = Path(args.out) if args.out else _default_out(fmt, now)
-    try:
-        out_path = _check_out(out_path, plan.root)
-    except CliError as exc:
-        print(f"错误：{exc}", file=sys.stderr)
-        return EXIT_USAGE
+    out_path = _check_out(out_path, plan.root)
 
     if args.explain and args.no_llm:
-        print("错误：--explain 需要模型，不能与 --no-llm 同时使用", file=sys.stderr)
-        return EXIT_USAGE
+        raise CliError("--explain 需要模型，不能与 --no-llm 同时使用")
 
     known: set[str] = set()
     if args.baseline:
-        try:
-            known, baseline_root = load_baseline(args.baseline)
-        except BaselineError as exc:
-            print(f"错误：{exc}", file=sys.stderr)
-            return EXIT_USAGE
+        known, baseline_root = load_baseline(args.baseline)
         if baseline_root and Path(baseline_root).name != plan.root.name:
             warn(
                 f"基线来自目录 {baseline_root!r}，本次扫描 {plan.root.name!r}；"
@@ -317,28 +272,31 @@ def run(
 
     baseline_out: Path | None = None
     if args.write_baseline:
-        try:
-            baseline_out = _check_out(
-                Path(args.write_baseline), plan.root, label="基线文件"
-            )
-        except CliError as exc:
-            print(f"错误：{exc}", file=sys.stderr)
-            return EXIT_USAGE
+        baseline_out = _check_out(
+            Path(args.write_baseline), plan.root, label="基线文件"
+        )
         if baseline_out == out_path:
-            print(
-                "错误：--out 与 --write-baseline 不能是同一个文件", file=sys.stderr
-            )
-            return EXIT_USAGE
+            raise CliError("--out 与 --write-baseline 不能是同一个文件")
         if baseline_out.exists() and not args.force:
             # 在预热和扫描之前就失败，避免白跑一遍。
-            print(
-                f"错误：基线文件已存在：{baseline_out}（用 --force 覆盖）",
-                file=sys.stderr,
-            )
-            return EXIT_USAGE
+            raise CliError(f"基线文件已存在：{baseline_out}（用 --force 覆盖）")
 
+    return fmt, out_path, known, baseline_out
+
+
+def _setup_analyzer(
+    args: argparse.Namespace,
+    root: Path,
+    *,
+    scanner=None,
+    judge=None,
+    retrieve=None,
+    explain=None,
+    model_name: str | None = None,
+):
+    """装配扫描器、判定函数与检索/解释；返回更新后的五个组件。"""
     if scanner is None:
-        scanner = _build_scanner(plan.root)
+        scanner = _build_scanner(root)
     if judge is None:
         if args.no_llm:
             judge = _NoModelJudge().judge
@@ -354,8 +312,12 @@ def run(
             if args.explain:
                 explain = llm.explain_stream
     if retrieve is None and not args.no_llm:
-        retrieve = _lazy_retrieve(warn)
+        retrieve = _lazy_retrieve(lambda message: print(f"提示：{message}", file=sys.stderr))
+    return scanner, judge, retrieve, explain, model_name
 
+
+def _scan_files(plan, args, scanner, judge, retrieve, explain, known) -> list[FileReport]:
+    """逐文件分析；单文件失败只记错误，不中断整批。"""
     results: list[FileReport] = []
     total = len(plan.files)
     for position, source in enumerate(plan.files, start=1):
@@ -402,6 +364,140 @@ def run(
                 f" · 降级 {int(result.summary.get('degraded') or 0)}"
             )
             print(f"[{position}/{total}] {source.relative}  {state}", file=sys.stderr)
+    return results
+
+
+def _check_baseline_complete(plan, summary) -> int | None:
+    """不完整的扫描不能当基线：否则会把没判到的老问题写成“不存在”。"""
+    problems = []
+    if plan.truncated:
+        problems.append("文件被截断")
+    if summary["errors"]:
+        problems.append(f"{summary['errors']} 个文件执行失败")
+    if summary["degraded"]:
+        problems.append(f"{summary['degraded']} 条候选降级")
+    if not problems:
+        return None
+    print(
+        f"错误：扫描不完整（{'、'.join(problems)}），拒绝写基线；"
+        "请修复后重跑，或改用 --baseline 合并",
+        file=sys.stderr,
+    )
+    return EXIT_USAGE
+
+
+def _render_text(fmt: str, common: dict) -> str:
+    if fmt == "json":
+        return json.dumps(build_json(**common), ensure_ascii=False, indent=2) + "\n"
+    if fmt == "sarif":
+        return json.dumps(build_sarif(**common), ensure_ascii=False, indent=2) + "\n"
+    if fmt == "html":
+        return render_html(**common)
+    return render_markdown(**common)
+
+
+def _write_baseline_file(
+    baseline_out: Path, results, plan, generated_at: str, *, force: bool
+) -> int | None:
+    current = {
+        item["fingerprint"]
+        for result in results
+        for item in result.findings
+        if item.get("status") == "confirmed" and item.get("fingerprint")
+    }
+    # 基线可能随仓库提交，只记目录名，不写绝对路径。
+    payload = build_file(
+        current,
+        root=plan.root.name or str(plan.root),
+        generated_at=generated_at,
+    )
+    text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    try:
+        _write_report(baseline_out, text, force=force, label="基线文件")
+    except (CliError, OSError) as exc:
+        print(f"错误：无法写入基线：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+    return None
+
+
+def _exit_code(summary: dict, args: argparse.Namespace) -> int:
+    if summary["errors"]:
+        return EXIT_FINDINGS
+    if not args.strict:
+        return EXIT_OK
+    failing = summary["new_confirmed"] if args.baseline else summary["confirmed"]
+    if failing:
+        return EXIT_FINDINGS
+    # 降级/无法判定/未研判的候选没有被证明安全；严格模式下不能静默放行，
+    # 否则 --no-llm 或模型熔断时 CI 会把「没判过」当成「没问题」。
+    unresolved = summary["degraded"] + summary["dropped"] + summary["unjudged"]
+    if unresolved:
+        print(
+            f"严格模式：{unresolved} 条候选未完成判定"
+            f"（降级 {summary['degraded']} · 无法判定 {summary['dropped']}"
+            f" · 未研判 {summary['unjudged']}），视为未通过。",
+            file=sys.stderr,
+        )
+        return EXIT_FINDINGS
+    return EXIT_OK
+
+
+def run(
+    args: argparse.Namespace,
+    *,
+    scanner=None,
+    judge=None,
+    retrieve=None,
+    explain=None,
+    model_name: str | None = None,
+    now: datetime | None = None,
+) -> int:
+    now = now or datetime.now()
+    warn = lambda message: print(f"提示：{message}", file=sys.stderr)
+
+    if args.collect_only and (args.baseline or args.write_baseline):
+        print(
+            "错误：--collect-only 只列文件，不能与 --baseline / --write-baseline 组合",
+            file=sys.stderr,
+        )
+        return EXIT_USAGE
+
+    try:
+        plan = collect_python_files(
+            args.target,
+            max_files=args.max_files,
+            max_file_bytes=args.max_file_bytes,
+            max_total_bytes=args.max_total_bytes,
+        )
+    except TreeError as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+
+    if args.collect_only:
+        for source in plan.files:
+            print(f"{source.size:>9}  {source.relative}")
+        note = "（已达到上限，已截断）" if plan.truncated else ""
+        print(f"共 {len(plan.files)} 个文件，{plan.total_bytes} 字节{note}")
+        if plan.skipped:
+            print(f"跳过：{plan.skipped}")
+        return EXIT_OK
+
+    try:
+        fmt, out_path, known, baseline_out = _prepare_scan(args, plan, now, warn)
+    except (CliError, BaselineError) as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+
+    scanner, judge, retrieve, explain, model_name = _setup_analyzer(
+        args,
+        plan.root,
+        scanner=scanner,
+        judge=judge,
+        retrieve=retrieve,
+        explain=explain,
+        model_name=model_name,
+    )
+    results = _scan_files(plan, args, scanner, judge, retrieve, explain, known)
 
     meta = {
         "rules": scanner.rule_count(),
@@ -415,21 +511,9 @@ def run(
     summary = summarize(results)
 
     if baseline_out is not None:
-        # 不完整的扫描不能当基线：否则会把没判到的老问题写成“不存在”。
-        problems = []
-        if plan.truncated:
-            problems.append("文件被截断")
-        if summary["errors"]:
-            problems.append(f"{summary['errors']} 个文件执行失败")
-        if summary["degraded"]:
-            problems.append(f"{summary['degraded']} 条候选降级")
-        if problems:
-            print(
-                f"错误：扫描不完整（{'、'.join(problems)}），拒绝写基线；"
-                "请修复后重跑，或改用 --baseline 合并",
-                file=sys.stderr,
-            )
-            return EXIT_USAGE
+        error = _check_baseline_complete(plan, summary)
+        if error:
+            return error
 
     common = {
         "root": str(plan.root),
@@ -439,14 +523,7 @@ def run(
         "truncated": plan.truncated,
         "generated_at": generated_at,
     }
-    if fmt == "json":
-        text = json.dumps(build_json(**common), ensure_ascii=False, indent=2) + "\n"
-    elif fmt == "sarif":
-        text = json.dumps(build_sarif(**common), ensure_ascii=False, indent=2) + "\n"
-    elif fmt == "html":
-        text = render_html(**common)
-    else:
-        text = render_markdown(**common)
+    text = _render_text(fmt, common)
 
     try:
         _write_report(out_path, text, force=args.force)
@@ -455,26 +532,11 @@ def run(
         return EXIT_USAGE
 
     if baseline_out is not None:
-        current = {
-            item["fingerprint"]
-            for result in results
-            for item in result.findings
-            if item.get("status") == "confirmed" and item.get("fingerprint")
-        }
-        # 基线可能随仓库提交，只记目录名，不写绝对路径。
-        payload = build_file(
-            current,
-            root=plan.root.name or str(plan.root),
-            generated_at=generated_at,
+        error = _write_baseline_file(
+            baseline_out, results, plan, generated_at, force=args.force
         )
-        baseline_text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
-        try:
-            _write_report(
-                baseline_out, baseline_text, force=args.force, label="基线文件"
-            )
-        except (CliError, OSError) as exc:
-            print(f"错误：无法写入基线：{exc}", file=sys.stderr)
-            return EXIT_USAGE
+        if error:
+            return error
 
     confirmed_text = f"确认 {summary['confirmed']}"
     if args.baseline:
@@ -491,26 +553,7 @@ def run(
     print(f"报告：{out_path}")
     if baseline_out is not None:
         print(f"基线：{baseline_out}")
-    if summary["errors"]:
-        return EXIT_FINDINGS
-    if args.strict:
-        failing = summary["new_confirmed"] if args.baseline else summary["confirmed"]
-        if failing:
-            return EXIT_FINDINGS
-        # 降级/无法判定/未研判的候选没有被证明安全；严格模式下不能静默放行，
-        # 否则 --no-llm 或模型熔断时 CI 会把「没判过」当成「没问题」。
-        unresolved = (
-            summary["degraded"] + summary["dropped"] + summary["unjudged"]
-        )
-        if unresolved:
-            print(
-                f"严格模式：{unresolved} 条候选未完成判定"
-                f"（降级 {summary['degraded']} · 无法判定 {summary['dropped']}"
-                f" · 未研判 {summary['unjudged']}），视为未通过。",
-                file=sys.stderr,
-            )
-            return EXIT_FINDINGS
-    return EXIT_OK
+    return _exit_code(summary, args)
 
 
 def main(argv: list[str] | None = None) -> int:
