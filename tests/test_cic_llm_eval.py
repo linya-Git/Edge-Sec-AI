@@ -10,12 +10,26 @@ from bench.real.cic_llm_eval import (
     _auc,
     _fmt,
     discrimination_summary,
+    evidence_level,
+    method_label,
     read_feature_names,
     recall_at_fpr,
     sample_indices,
     serialize_row,
     short_feature_names,
 )
+
+
+class LabelTest(unittest.TestCase):
+    def test_zero_shot_label(self):
+        self.assertEqual(method_label(False), "LLM 零样本")
+        self.assertIn("LLM 零样本", evidence_level(False))
+        self.assertNotIn("LoRA", evidence_level(False))
+
+    def test_tuned_label_is_not_zero_shot(self):
+        self.assertEqual(method_label(True), "LLM LoRA 微调")
+        self.assertIn("LoRA 微调", evidence_level(True))
+        self.assertNotIn("零样本", evidence_level(True))
 
 
 class FormatTest(unittest.TestCase):

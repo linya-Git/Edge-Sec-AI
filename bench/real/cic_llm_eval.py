@@ -10,8 +10,10 @@
   其期望，只影响方差），把 78 维 flow 特征序列化成文本，喂 Qwen2.5-Coder-0.5B-Instruct。
 - 用**约束式打分**而非自由生成：单次前向，取「 ATTACK」与「 NORMAL」两个单 token
   的下一 token logits 做二分类 softmax，阈值 0.5。一次前向/样本，可复现、可比延迟。
-- LLM 是**零样本、未微调**；GBDT 是监督训练。这个不对称必须写进结论——本评测回答
-  「未调优的现成 LLM 值不值得押」，不回答「微调后的 LLM 能到多少」。
+- LLM 默认**零样本、未微调**；给 `--adapter` 时合并 LoRA 权重（训练侧见 adapter 的
+  train_meta.json）。零样本腿与 GBDT 是不同训练投入的对照，方法口径与证据等级必须写明
+  （`method_label()` / `evidence_level()`）；本评测回答「现成 LLM 值不值得押」，
+  微调腿回答「有限算力微调后的样子」。
 
 用法：
   .venv-rkllm/bin/python -m bench.real.cic_llm_eval \
@@ -43,6 +45,17 @@ DEFAULT_CSV = (
     "bench/real/.cache/cic-ids2018/"
     "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv"
 )
+
+
+def method_label(tuned: bool) -> str:
+    """方法口径：零样本与 LoRA 微调不能共用一句，否则证据等级与报告抬头会写错。"""
+    return "LLM LoRA 微调" if tuned else "LLM 零样本"
+
+
+def evidence_level(tuned: bool) -> str:
+    return f"E3-（真实数据，单日单类，测试集抽样，{method_label(tuned)}）"
+
+
 DEFAULT_MODEL = (
     "/home/linya/.cache/huggingface/hub/"
     "models--Qwen--Qwen2.5-Coder-0.5B-Instruct/snapshots/"
@@ -340,7 +353,10 @@ def main(argv=None):
         "gbdt_reference": {
             "default": {"recall": 0.4781, "fpr": 0.0342, "source": "bench/real/ids_report.json"},
             "balanced": {"recall": 0.6449, "fpr": 0.2277, "source": "bench/real/ids_report_balanced.json"},
-            "note": "GBDT 监督训练于 train 划分，在完整测试集上评测；LLM 为测试集抽样、零样本",
+            "note": (
+                "GBDT 监督训练于 train 划分，在完整测试集上评测；"
+                f"LLM 为测试集抽样、{method_label(bool(args.adapter))}"
+            ),
         },
         "caveats": [
             (
@@ -358,11 +374,12 @@ def main(argv=None):
             ),
             "单个日文件、单一攻击类（Infilteration），不能外推全数据集",
             "测试集抽样评测，样本量有限，指标有抽样方差；recall/FPR 为类条件率",
-            "LLM prompt 里数值特征未归一化、未做特征工程；0.5B 代码模型零样本数值推理能力有限，属预期",
+            "LLM prompt 里数值特征未归一化、未做特征工程；0.5B 代码模型在此预算下的数值推理能力有限，属预期",
             "x86 CPU float32 前向，延迟不代表 RK3588 NPU；本评测不评板端性能",
             "只评研判层（数值 flow 特征 → attack/benign），不喂检测层",
         ],
-        "evidence_level": "E3-（真实数据，单日单类，测试集抽样，LLM 零样本）",
+        "comparison": f"{method_label(bool(args.adapter))} vs 监督 GBDT",
+        "evidence_level": evidence_level(bool(args.adapter)),
     }
 
     Path(args.out_json).write_text(
@@ -390,7 +407,7 @@ def render_md(r):
     return f"""# CIC-IDS2018 研判层基线（LLM 腿，A4 对照）
 
 > 自动生成于 {r['generated_at']}。证据级别：{r['evidence_level']}。
-> 零样本 LLM vs 监督 GBDT，同一时间切分的同一测试集（抽样）。不是生产效果。
+> {r['comparison']}，同一时间切分的同一测试集（抽样）。不是生产效果。
 
 ## 数据
 

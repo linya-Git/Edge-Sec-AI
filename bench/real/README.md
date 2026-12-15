@@ -48,6 +48,8 @@ python3 bench/real/baseline_eval.py --run "1.5B=bench/real/annotations.jsonl" \
 
 ## 当前结果
 
+> 目录内三十余份报告快照的代表口径与变体差异见 [报告索引](报告索引.md)；引用数字前先看索引。
+
 2026-11-30 快照，规则指纹 `1532c30295900fbd`，判定 `temperature=0`，含 1.5B / 0.5B 对比：
 
 - 69 条案例、229 条候选；漏洞版命中 CVE 改动行的案例 **17 条（24.6%）**；

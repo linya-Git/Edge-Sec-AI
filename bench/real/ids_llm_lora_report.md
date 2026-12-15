@@ -3,6 +3,12 @@
 > 自动生成于 2026-12-06T05:18:59-0700。证据级别：E3-（真实数据，单日单类，测试集抽样，LLM 零样本）。
 > 零样本 LLM vs 监督 GBDT，同一时间切分的同一测试集（抽样）。不是生产效果。
 
+> **勘误（2026-12-15）**：本报告由旧版脚本生成，上面两行的「零样本」口径写错——本次运行
+> 合并了 LoRA adapter（见「模型」节的 `tuning` 字段与 `adapter` 目录）。实际证据等级为
+> 「E3-（真实数据，单日单类，测试集抽样，LLM LoRA 微调）」。脚本已修正
+> （`bench/real/cic_llm_eval.py` 的 `method_label()` / `evidence_level()`），但未用相同
+> 环境重跑本快照；正文指标与结论不受影响。
+
 ## 数据
 
 - `bench/real/.cache/cic-ids2018/Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv`
