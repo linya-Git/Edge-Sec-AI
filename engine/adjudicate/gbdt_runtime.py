@@ -124,7 +124,7 @@ class PortableGBDT:
         return float(self.predict_proba_rows(np.array([feats], dtype=np.float64))[0])
 
     def adjudicate(self, alert):
-        from engine.adjudicate.adjudicator import Adjudication
+        from engine.adjudicate.types import Adjudication
 
         start = time.monotonic()
         proba = self.predict_proba(alert)

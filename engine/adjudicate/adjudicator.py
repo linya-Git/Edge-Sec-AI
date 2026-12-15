@@ -15,38 +15,14 @@ import re
 import time
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
-from typing import Optional, Protocol
+from typing import Optional
 
+from engine.adjudicate.types import (  # noqa: F401  (re-export，保持既有 import 路径)
+    VERDICTS,
+    Adjudication,
+    Backend,
+)
 from engine.ingest.ingest import Alert
-
-VERDICTS = ("attack", "benign", "unknown")
-
-
-@dataclass
-class Adjudication:
-    verdict: str
-    confidence: str  # high / medium / low
-    category: str
-    summary: str
-    backend: str
-    latency_ms: int
-    degraded: bool = False
-    note: str = ""
-    score: Optional[float] = None  # 结构化置信分（如 P(attack)）；无则 None，供路由层按置信带分流
-
-    def to_dict(self) -> dict:
-        return {
-            "verdict": self.verdict,
-            "confidence": self.confidence,
-            "category": self.category,
-            "summary": self.summary,
-            "backend": self.backend,
-            "latency_ms": self.latency_ms,
-            "degraded": self.degraded,
-            "note": self.note,
-            "score": self.score,
-        }
 
 
 def _degraded(backend: str, reason: str, elapsed_ms: int) -> Adjudication:
@@ -60,14 +36,6 @@ def _degraded(backend: str, reason: str, elapsed_ms: int) -> Adjudication:
         degraded=True,
         note="模型超时或不可用；规则命中时以规则结论为准，未命中需人工复核。",
     )
-
-
-class Backend(Protocol):
-    """研判后端接口：实现 adjudicate(alert) -> Adjudication。"""
-
-    name: str
-
-    def adjudicate(self, alert: Alert) -> Adjudication: ...
 
 
 _TRUE_RE = re.compile(r"^\s*(true|1|attack|yes|y)\b", re.I)
@@ -224,7 +192,7 @@ class GBDTBackend:
 
                 impl = PortableGBDT(p, threshold=self.threshold)
             else:
-                from bench.spike.gbdt.classifier import GBDTAdjudicator
+                from engine.adjudicate.gbdt_sklearn import GBDTAdjudicator
 
                 impl = GBDTAdjudicator(threshold=self.threshold)
                 impl.load(p)

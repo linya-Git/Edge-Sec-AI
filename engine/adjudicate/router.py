@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from engine.adjudicate.adjudicator import Adjudication, Backend
+from engine.adjudicate.types import Adjudication, Backend
 from engine.ingest.ingest import Alert
 
 

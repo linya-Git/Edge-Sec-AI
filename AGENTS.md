@@ -108,8 +108,9 @@ python3 -m unittest discover -s tests -v            # 全量单测；数量以�
 - 改动前先 `ls` / `grep` / `read` 实际看一遍目标文件和相关测试。别凭文件名猜内容。
 - 重构按**最小垂直切片**推进：先统一契约，再迁一层能力，保持单测全绿和旧行为可回退；
   不要一次重写整条产品线。
-- `codescan/` 的扫描参数在 `engine/main.py` 的 `_add_scan_args()` 里，与
-  `scripts/scan_dir.py` 手工同步；加参数时两处都要改。这是已知的漂移点。
+- `codescan/` 的扫描参数定义在 `codescan/cli.py` 的 `add_scan_arguments()`，`engine.main scan`
+  子命令与 `python3 -m codescan.cli` 共用同一份；加参数只改这一处。`scripts/scan_dir.py` 只是
+  兼容转发，不含实现。
 - 规则/模型/评分改动要在固定数据集上复跑，记录前后分数与延迟；不同数据集的结果不可互相推断。
 - 别往仓库加历史过程记录文件（迭代批次说明、开工流水账、`项目记忆.md` 那类）。确实要存档
   就放 `docs/`，标清楚是参考资料，别和当前状态混在一起。

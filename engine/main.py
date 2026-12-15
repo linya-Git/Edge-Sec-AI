@@ -99,39 +99,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def build_scan_parser() -> argparse.ArgumentParser:
-    """代码漏洞线 `scan` 子命令的解析器；参数与 scripts/scan_dir.py 同步。"""
+    """代码漏洞线 `scan` 子命令的解析器；参数与 `codescan/cli.py` 共用一份定义。"""
     parser = argparse.ArgumentParser(
         prog="edge-secai scan",
         description="代码漏洞扫描：粗筛→模型判定→修复模板（代码漏洞线）。",
     )
-    from scripts.scan_dir import (
-        DEFAULT_MAX_FILES,
-        DEFAULT_MAX_FILE_BYTES,
-        DEFAULT_MAX_TOTAL_BYTES,
-    )
+    from codescan.cli import add_scan_arguments
+
     parser.add_argument(SCAN_SUBCOMMAND, help="字面量 scan")
-    parser.add_argument("target", help="要扫描的目录")
-    parser.add_argument("--out", help="报告路径（默认写到当前目录）")
-    parser.add_argument(
-        "--format", choices=("md", "json", "html", "sarif"),
-        help="报告格式（默认按 --out 后缀，未知后缀用 md）",
-    )
-    parser.add_argument("--collect-only", action="store_true", help="只列出将扫描的文件，不分析")
-    parser.add_argument("--no-llm", action="store_true", help="不调用模型，候选标为降级")
-    parser.add_argument("--explain", action="store_true", help="为确认项生成模型建议（较慢）")
-    parser.add_argument(
-        "--strict",
-        action="store_true",
-        help="有确认告警时退出码为 1；给了 --baseline 时只对新增确认项失败",
-    )
-    parser.add_argument("--baseline", metavar="PATH", help="基线文件：已确认条目视为已知")
-    parser.add_argument("--write-baseline", metavar="PATH", help="把本次确认项写成基线")
-    parser.add_argument("--force", action="store_true", help="覆盖已存在的报告")
-    parser.add_argument("--quiet", action="store_true", help="不打印逐文件进度")
-    parser.add_argument("--max-files", type=int, default=DEFAULT_MAX_FILES, help="最多扫描文件数（默认 200）")
-    parser.add_argument("--max-file-bytes", type=int, default=DEFAULT_MAX_FILE_BYTES, help="单文件字节上限（默认 200000）")
-    parser.add_argument("--max-total-bytes", type=int, default=DEFAULT_MAX_TOTAL_BYTES, help="全部文件字节上限（默认 20000000）")
-    parser.add_argument("--max-findings", type=int, default=3, help="单文件最多研判条数")
+    add_scan_arguments(parser)
     return parser
 
 
@@ -601,7 +577,7 @@ def _run_policy(argv: list[str]) -> int:
 def _run_scan(argv: list[str]) -> int:
     """代码漏洞线：把 scan 子命令参数转给 codescan 的目录扫描。"""
     args = build_scan_parser().parse_args(argv)
-    from scripts.scan_dir import run as scan_run
+    from codescan.cli import run as scan_run
     return scan_run(args)
 
 
