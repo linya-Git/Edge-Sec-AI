@@ -37,6 +37,10 @@ python3 bench/real/scan_cases.py --judge
 # 4. 人工复核：生成两份顺序不同的复核表，分别填写后合并
 python3 bench/real/review.py build --out bench/real/review
 python3 bench/real/review.py merge bench/real/review/packet-1.csv bench/real/review/packet-2.csv
+
+# 5. 候选判定评测：选手 vs「全判真」基线 + 上线门槛（方向决策 §3）
+python3 bench/real/baseline_eval.py --run "1.5B=bench/real/annotations.jsonl" \
+    --review bench/real/review/merged.json --out bench/real/baseline.md
 ```
 
 `fetch_cases.py` 需要联网与已登录的 `gh`（读取 GitHub 提交与许可证）。这是**开发机**步骤；
@@ -115,6 +119,8 @@ SQL 也符合当前口径。高质量集的标准是：每条候选至少有 **�
 | `restore_cvefixes.py` | SQL dump → SQLite 的流式还原（无 sqlite3 CLI 时的标准库替代） |
 | `scan_cases.py` | 双引擎扫描 → 候选级标注与统计报告 |
 | `compare_models.py` | 多份标注 → 规则/模型对比表 |
+| `baseline_eval.py` | 选手 vs「全判真」基线与上线门槛（召回 / 复核负例拒掉 / 两次一致）；逐题记录不含源码 |
+| `baseline.md` | 当前快照：全判真与 1.5B 逐条相同、门槛待定（无复核负例） |
 | `review.py` | 生成两份乱序复核表 → 合并判定与一致性；复核表不入库 |
 | `review/` | 复核说明（入库）；`packet-*.csv`、`merged.json` 含源码/判定，不入库 |
 | `manifest.json` | 案例清单（仓库/提交/CWE/哈希/许可证，无源码） |
