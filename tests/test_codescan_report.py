@@ -599,6 +599,18 @@ class HtmlReportTest(unittest.TestCase):
         self.assertIn("已确认", text)
         self.assertIn("仅供参考，需人工复核。", text)
 
+    def test_truncated_and_baseline_meta(self):
+        text = render_html(
+            root="/src",
+            results=[FileReport("a.py", 10, {"total": 0}, [])],
+            meta={"baseline": "base.json", "baseline_known": 2},
+            truncated=True,
+        )
+
+        self.assertIn("达到文件数或总大小上限", text)
+        self.assertIn("新增确认", text)
+        self.assertIn("2 条已知指纹", text)
+
     def test_no_external_resources(self):
         text = render_html(root="/src", results=[FileReport("a.py", 1, {}, [])])
 

@@ -596,36 +596,17 @@ def _code(text: str) -> str:
     return f"<pre><code>{_h(text)}</code></pre>"
 
 
-def render_html(
+def _render_meta(
     *,
     root: str,
-    results: list[FileReport],
-    meta: dict | None = None,
-    skipped: dict | None = None,
-    truncated: bool = False,
-    generated_at: str = "",
-) -> str:
-    """自包含 HTML：无脚本、无外链，所有文本转义后内联。"""
-    meta = meta or {}
-    summary = summarize(results)
-    total_bytes = sum(item.size for item in results)
-    parts: list[str] = [
-        "<!DOCTYPE html>",
-        '<html lang="zh-CN">',
-        "<head>",
-        '<meta charset="utf-8">',
-        '<meta name="viewport" content="width=device-width, initial-scale=1">',
-        '<meta http-equiv="Content-Security-Policy" '
-        "content=\"default-src 'none'; style-src 'unsafe-inline'; "
-        "img-src 'none'; base-uri 'none'; form-action 'none'\">",
-        "<title>Sec-AI 目录扫描报告</title>",
-        f"<style>{_HTML_STYLE}</style>",
-        "</head>",
-        "<body><main>",
-        "<h1>Sec-AI 目录扫描报告</h1>",
-        '<p class="notice">只读分析，不执行被扫描代码；报告含代码上下文与修复模板，'
-        "请按敏感资料保管。</p>",
-        f'<p class="notice">{_h(DISCLAIMER)}</p>',
+    summary: dict,
+    total_bytes: int,
+    meta: dict,
+    skipped: dict | None,
+    generated_at: str,
+    truncated: bool,
+) -> list[str]:
+    parts = [
         '<section class="meta"><dl>',
         f"<dt>扫描目录</dt><dd><code>{_h(root)}</code></dd>",
         f"<dt>生成时间</dt><dd>{_h(generated_at or '—')}</dd>",
@@ -634,35 +615,33 @@ def render_html(
         f"<dt>规则</dt><dd>{int(meta.get('rules') or 0)} 条 · 指纹 "
         f"<code>{_h(meta.get('rules_sha256') or '—')}</code></dd>",
         f"<dt>模型</dt><dd>{_h(meta.get('model') or '—')}</dd>",
-        *(
-            [
-                f"<dt>基线</dt><dd><code>{_h(meta.get('baseline'))}</code>"
-                f"（{int(meta.get('baseline_known') or 0)} 条已知指纹）</dd>"
-            ]
-            if meta.get("baseline")
-            else []
-        ),
-        "</dl></section>",
     ]
+    if meta.get("baseline"):
+        parts.append(
+            f"<dt>基线</dt><dd><code>{_h(meta.get('baseline'))}</code>"
+            f"（{int(meta.get('baseline_known') or 0)} 条已知指纹）</dd>"
+        )
+    parts.append("</dl></section>")
     if truncated:
         parts.append(
             '<p class="notice">达到文件数或总大小上限，本次只扫描了清单中的文件。</p>'
         )
+    return parts
 
-    parts += [
+
+def _render_summary(summary: dict, meta: dict) -> list[str]:
+    parts = [
         "<h2>汇总</h2>",
         '<div class="stats">',
         f'<div class="stat"><span class="num">{summary["confirmed"]}</span>'
         '<span class="label">确认</span></div>',
-        *(
-            [
-                f'<div class="stat"><span class="num">'
-                f'{summary["new_confirmed"]}</span>'
-                '<span class="label">新增确认</span></div>'
-            ]
-            if meta.get("baseline")
-            else []
-        ),
+    ]
+    if meta.get("baseline"):
+        parts.append(
+            f'<div class="stat"><span class="num">{summary["new_confirmed"]}</span>'
+            '<span class="label">新增确认</span></div>'
+        )
+    parts += [
         f'<div class="stat"><span class="num">{summary["degraded"]}</span>'
         '<span class="label">降级</span></div>',
         f'<div class="stat"><span class="num">'
@@ -675,6 +654,12 @@ def render_html(
         f'<div class="stat"><span class="num">{summary["errors"]}</span>'
         '<span class="label">执行错误</span></div>',
         "</div>",
+    ]
+    return parts
+
+
+def _render_file_table(results: list[FileReport]) -> list[str]:
+    parts = [
         "<table><thead><tr><th>文件</th><th>候选</th><th>确认</th>"
         "<th>降级</th><th>状态</th></tr></thead><tbody>",
     ]
@@ -690,18 +675,89 @@ def render_html(
     if not results:
         parts.append('<tr><td colspan="5">无文件</td></tr>')
     parts.append("</tbody></table>")
+    return parts
 
-    detail = []
-    for result in results:
-        actionable = [
-            _public_finding(item)
-            for item in result.findings
-            if item.get("status") in ACTIONABLE
-        ]
-        if actionable or result.error:
-            detail.append((result, actionable))
 
-    parts.append("<h2>明细</h2>")
+def _render_verification(verification: dict) -> list[str]:
+    parts = [
+        '<div class="verify">',
+        "<h5>授权验证建议（仅限书面授权的资产与窗口，不自动攻击）</h5>",
+    ]
+    if verification.get("scope"):
+        parts.append(f'<p class="notice">{_h(verification["scope"])}</p>')
+    steps = verification.get("steps") or []
+    if steps:
+        parts.append("<h5>人工验证步骤</h5>")
+        parts.append("<ol>")
+        parts += [f"<li>{_h(step)}</li>" for step in steps]
+        parts.append("</ol>")
+    probes = verification.get("probes") or []
+    if probes:
+        parts.append(
+            "<table><thead><tr><th>输入</th><th>预期</th></tr></thead><tbody>"
+        )
+        for probe in probes:
+            parts.append(
+                f"<tr><td><code>{_h(probe.get('probe') or '')}</code></td>"
+                f"<td>{_h(probe.get('expect') or '')}</td></tr>"
+            )
+        parts.append("</tbody></table>")
+    cautions = verification.get("cautions") or []
+    if cautions:
+        parts.append("<ul>")
+        parts += [f"<li>{_h(caution)}</li>" for caution in cautions]
+        parts.append("</ul>")
+    if verification.get("disclaimer"):
+        parts.append(f'<p class="disclaimer">{_h(verification["disclaimer"])}</p>')
+    parts.append("</div>")
+    return parts
+
+
+def _render_finding(finding: dict) -> list[str]:
+    status = finding.get("status")
+    label = STATUS_LABELS.get(status, "未知")
+    css = "confirmed" if status == "confirmed" else "degraded"
+    known_badge = (
+        '<span class="badge known">已知</span>' if finding.get("known") else ""
+    )
+    parts = [
+        '<article class="finding">',
+        f'<h4><span class="badge {css}">{_h(label)}</span>'
+        f"{known_badge}"
+        f"{_h(finding.get('vuln_type') or '未知类型')} · "
+        f"第 {int(finding.get('line') or 0)} 行</h4>",
+        '<dl class="facts">',
+        f"<dt>规则</dt><dd><code>{_h(finding.get('rule_id') or '—')}</code></dd>",
+    ]
+    if finding.get("severity"):
+        parts.append(f"<dt>级别</dt><dd>{_h(finding.get('severity'))}</dd>")
+    if finding.get("message"):
+        parts.append(f"<dt>说明</dt><dd>{_h(finding.get('message'))}</dd>")
+    if finding.get("note"):
+        parts.append(f"<dt>判定</dt><dd>{_h(finding.get('note'))}</dd>")
+    parts.append("</dl>")
+    if status == "degraded":
+        parts.append(
+            '<p class="notice">模型不可用，已直接展示原始告警，未生成修复建议。</p>'
+        )
+    if finding.get("template"):
+        parts.append(f"<h5>参考修复模板（{_h(finding.get('template_note') or '—')}）</h5>")
+        parts.append(_code(finding["template"]))
+    if finding.get("advice"):
+        parts.append("<h5>模型建议（仅供参考，需人工复核）</h5>")
+        parts.append(_code(finding["advice"]))
+    if finding.get("verification"):
+        parts += _render_verification(finding["verification"])
+    if finding.get("snippet"):
+        parts.append("<h5>代码上下文</h5>")
+        parts.append(_code(finding["snippet"]))
+    parts.append(f'<p class="disclaimer">{_h(DISCLAIMER)}</p>')
+    parts.append("</article>")
+    return parts
+
+
+def _render_detail(detail: list[tuple[FileReport, list[dict]]], summary: dict) -> list[str]:
+    parts = ["<h2>明细</h2>"]
     if not detail:
         excluded = (
             summary["false_positive"]
@@ -719,86 +775,66 @@ def render_html(
         if result.error:
             parts.append(f'<p class="error">执行错误：{_h(result.error)}</p>')
         for finding in actionable:
-            status = finding.get("status")
-            label = STATUS_LABELS.get(status, "未知")
-            css = "confirmed" if status == "confirmed" else "degraded"
-            known_badge = (
-                '<span class="badge known">已知</span>'
-                if finding.get("known")
-                else ""
-            )
-            parts.append('<article class="finding">')
-            parts.append(
-                f'<h4><span class="badge {css}">{_h(label)}</span>'
-                f"{known_badge}"
-                f"{_h(finding.get('vuln_type') or '未知类型')} · "
-                f"第 {int(finding.get('line') or 0)} 行</h4>"
-            )
-            parts.append('<dl class="facts">')
-            parts.append(
-                f"<dt>规则</dt><dd><code>{_h(finding.get('rule_id') or '—')}</code></dd>"
-            )
-            if finding.get("severity"):
-                parts.append(f"<dt>级别</dt><dd>{_h(finding.get('severity'))}</dd>")
-            if finding.get("message"):
-                parts.append(f"<dt>说明</dt><dd>{_h(finding.get('message'))}</dd>")
-            if finding.get("note"):
-                parts.append(f"<dt>判定</dt><dd>{_h(finding.get('note'))}</dd>")
-            parts.append("</dl>")
-            if status == "degraded":
-                parts.append(
-                    '<p class="notice">模型不可用，已直接展示原始告警，未生成修复建议。</p>'
-                )
-            if finding.get("template"):
-                parts.append(
-                    f"<h5>参考修复模板（{_h(finding.get('template_note') or '—')}）</h5>"
-                )
-                parts.append(_code(finding["template"]))
-            if finding.get("advice"):
-                parts.append("<h5>模型建议（仅供参考，需人工复核）</h5>")
-                parts.append(_code(finding["advice"]))
-            verification = finding.get("verification")
-            if verification:
-                parts.append('<div class="verify">')
-                parts.append(
-                    "<h5>授权验证建议（仅限书面授权的资产与窗口，不自动攻击）</h5>"
-                )
-                if verification.get("scope"):
-                    parts.append(f'<p class="notice">{_h(verification["scope"])}</p>')
-                steps = verification.get("steps") or []
-                if steps:
-                    parts.append("<h5>人工验证步骤</h5>")
-                    parts.append("<ol>")
-                    parts += [f"<li>{_h(step)}</li>" for step in steps]
-                    parts.append("</ol>")
-                probes = verification.get("probes") or []
-                if probes:
-                    parts.append(
-                        "<table><thead><tr><th>输入</th><th>预期</th></tr></thead><tbody>"
-                    )
-                    for probe in probes:
-                        parts.append(
-                            f"<tr><td><code>{_h(probe.get('probe') or '')}</code></td>"
-                            f"<td>{_h(probe.get('expect') or '')}</td></tr>"
-                        )
-                    parts.append("</tbody></table>")
-                cautions = verification.get("cautions") or []
-                if cautions:
-                    parts.append("<ul>")
-                    parts += [f"<li>{_h(caution)}</li>" for caution in cautions]
-                    parts.append("</ul>")
-                if verification.get("disclaimer"):
-                    parts.append(
-                        f'<p class="disclaimer">{_h(verification["disclaimer"])}</p>'
-                    )
-                parts.append("</div>")
-            if finding.get("snippet"):
-                parts.append("<h5>代码上下文</h5>")
-                parts.append(_code(finding["snippet"]))
-            parts.append(f'<p class="disclaimer">{_h(DISCLAIMER)}</p>')
-            parts.append("</article>")
+            parts += _render_finding(finding)
         parts.append("</section>")
+    return parts
 
+
+def render_html(
+    *,
+    root: str,
+    results: list[FileReport],
+    meta: dict | None = None,
+    skipped: dict | None = None,
+    truncated: bool = False,
+    generated_at: str = "",
+) -> str:
+    """自包含 HTML：无脚本、无外链，所有文本转义后内联。"""
+    meta = meta or {}
+    summary = summarize(results)
+    total_bytes = sum(item.size for item in results)
+
+    parts: list[str] = [
+        "<!DOCTYPE html>",
+        '<html lang="zh-CN">',
+        "<head>",
+        '<meta charset="utf-8">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        '<meta http-equiv="Content-Security-Policy" '
+        "content=\"default-src 'none'; style-src 'unsafe-inline'; "
+        "img-src 'none'; base-uri 'none'; form-action 'none'\">",
+        "<title>Sec-AI 目录扫描报告</title>",
+        f"<style>{_HTML_STYLE}</style>",
+        "</head>",
+        "<body><main>",
+        "<h1>Sec-AI 目录扫描报告</h1>",
+        '<p class="notice">只读分析，不执行被扫描代码；报告含代码上下文与修复模板，'
+        "请按敏感资料保管。</p>",
+        f'<p class="notice">{_h(DISCLAIMER)}</p>',
+    ]
+    parts += _render_meta(
+        root=root,
+        summary=summary,
+        total_bytes=total_bytes,
+        meta=meta,
+        skipped=skipped,
+        generated_at=generated_at,
+        truncated=truncated,
+    )
+    parts += _render_summary(summary, meta)
+    parts += _render_file_table(results)
+
+    detail = []
+    for result in results:
+        actionable = [
+            _public_finding(item)
+            for item in result.findings
+            if item.get("status") in ACTIONABLE
+        ]
+        if actionable or result.error:
+            detail.append((result, actionable))
+
+    parts += _render_detail(detail, summary)
     parts += [
         "<footer>由 Sec-AI 本地生成 · 报告含源码上下文，请按敏感资料保管。</footer>",
         "</main></body></html>",
