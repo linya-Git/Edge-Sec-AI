@@ -7,7 +7,8 @@
 > 合并了 LoRA adapter（见「模型」节的 `tuning` 字段与 `adapter` 目录）。实际证据等级为
 > 「E3-（真实数据，单日单类，测试集抽样，LLM LoRA 微调）」。脚本已修正
 > （`bench/real/cic_llm_eval.py` 的 `method_label()` / `evidence_level()`），但未用相同
-> 环境重跑本快照；正文指标与结论不受影响。
+> 环境重跑本快照；正文指标与结论不受影响。同名 JSON 的 `evidence_level` 已同步更正，
+> 并另加 `erratum` 字段记录本次修正。
 
 ## 数据
 

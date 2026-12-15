@@ -174,5 +174,6 @@
     "x86 CPU float32 前向，延迟不代表 RK3588 NPU；本评测不评板端性能",
     "只评研判层（数值 flow 特征 → attack/benign），不喂检测层"
   ],
-  "evidence_level": "E3-（真实数据，单日单类，测试集抽样，LLM 零样本）"
+  "evidence_level": "E3-（真实数据，单日单类，测试集抽样，LLM LoRA 微调）",
+  "erratum": "2026-12-15 修正：旧版生成脚本把本报告的 evidence_level 误写为「LLM 零样本」；本次运行实际合并了 LoRA adapter。未重跑快照，指标与结论不变；脚本已修（bench/real/cic_llm_eval.py 的 method_label/evidence_level）。"
 }
