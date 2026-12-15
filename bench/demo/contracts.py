@@ -179,7 +179,8 @@ class CaseResult:
         _text("CaseResult.case_id", self.case_id)
         if self.outcome not in OUTCOMES:
             raise ValueError(f"未知结果：{self.outcome!r}，允许值：{OUTCOMES}")
-        _count("CaseResult.points", self.points)
+        if isinstance(self.points, bool) or not isinstance(self.points, int):
+            raise ValueError("CaseResult.points 必须是整数（安全题误报为负分）")
         if _count("CaseResult.max_points", self.max_points) == 0:
             raise ValueError("CaseResult.max_points 必须大于 0")
         if self.points > self.max_points:

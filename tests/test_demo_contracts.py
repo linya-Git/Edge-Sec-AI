@@ -154,7 +154,7 @@ class CaseResultTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             CaseResult(run_id="r", case_id="c", outcome="ok", points=0, max_points=5)
         with self.assertRaises(ValueError):
-            CaseResult(run_id="r", case_id="c", outcome="hit", points=-1, max_points=12)
+            CaseResult(run_id="r", case_id="c", outcome="hit", points=True, max_points=12)
         with self.assertRaises(ValueError):
             CaseResult(run_id="r", case_id="c", outcome="hit", points=13, max_points=12)
         with self.assertRaises(ValueError):
@@ -167,6 +167,10 @@ class CaseResultTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             CaseResult(run_id="r", case_id="c", outcome="hit", points=1, max_points=12,
                        observed=[Observed("SQL注入", 3)])
+
+    def test_safe_false_positive_keeps_negative_points(self):
+        item = CaseResult(run_id="r", case_id="c", outcome="false_positive", points=-5, max_points=5)
+        self.assertEqual(item.points, -5)
 
     def test_observed(self):
         with self.assertRaises(ValueError):
