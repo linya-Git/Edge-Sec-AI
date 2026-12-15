@@ -79,6 +79,7 @@ python3 -m engine.main policy check --authorization auth.json --task task.json  
 python3 -m engine.main scan examples/vulnerable --no-llm  # 代码漏洞线
 
 python3 -m unittest discover -s tests -v            # 全量单测；数量以实际输出为准
+python3 -m compileall -q engine codescan bench scripts tests  # 语法自检（无 mypy/ruff 时的静态兜底）
 ```
 
 边缘板额外装 `requirements-edge.txt`，设 `EDGE_PROFILE=edge`。测试数以命令实际输出为准，
