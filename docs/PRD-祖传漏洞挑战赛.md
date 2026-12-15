@@ -268,11 +268,21 @@
 | D2 | 比赛回放页（逐题动画）、真实集报告页、历史赛季 | 回放结果与 `Match` 复算一致；reduced-motion 下降级为静态表 |
 | D3 | 本地只读服务：从界面触发固定题库 builtin / cpu 评测并归档；可选 endpoint 打榜 | 默认 127.0.0.1；endpoint 默认关闭并沿用 runner 的内网拦截与大小时限 |
 
-**D0 进度（2026-12-15）**：`bench/demo/contracts.py` 已落地 `RunManifest` / `CaseResult` /
-`Observed`——内容派生 `run_id`（生成时间与指标不参与派生）、篡改任一派生字段即拒、
-复用 `engine/contracts/serde` 的严格序列化，14 项单测；全量 1057 项通过。
-适配器（runner 逐题结果 → `CaseResult`、现有报告 → `RunManifest`）、逐题记录落盘与
-站点骨架未做。
+**D0 进度（2026-12-15，已完成）**：`bench/demo/contracts.py` 落地 `RunManifest` /
+`CaseResult` / `Observed`（内容派生 `run_id`、严格 serde）；`adapters.py` 把 runner 事件与
+报告映射成契约；`record.py` 用规则层跑题库并写 `<run_id>.ndjson`（只含元数据）。共 23 项
+单测，同输入两次 `run_id` 与字节一致，篡改派生字段或指标可检出。
+
+**D1 进度（2026-12-15，首片已完成）**：`bench/demo/build.py` 提供
+`python3 -m bench.demo build --data <目录> --out <目录>`，只用标准库生成单页 `index.html`
+（内联样式、零外部资源、确定性、不跟随符号链接写入）。页面含考核榜（按得分率排序）、
+论剑榜（无真实 CVE 案例级数据时显式留空，不用合成题冒充）、逐题结果（可折叠，只给判定
+与观测，不含答案）、选手卡、证据台账（运行/SHA-256/证据等级/复现命令/注意事项）。
+构建前逐份校验契约与「指标 == 逐题复算」，不一致即报错；17 项单测覆盖排序、转义、
+无外链/无脚本、防泄漏、确定性、各类坏输入与 CLI 分派。视觉为深色仪表盘：概览 KPI、
+名次卡 + 结果构成条（命中/降级/漏报/误报/安全放行）、纯 CSS 氛围动效，并在
+`prefers-reduced-motion` 下全部关闭；逐题结果与证据台账收进「数据后台」，默认折叠。
+**未做**：比赛回放动画（D2）、真实集榜、赛季切换。
 
 ## 12. 待定问题
 
