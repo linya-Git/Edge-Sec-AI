@@ -1,23 +1,29 @@
-"""防御研判线：告警批处理、常驻尾随与契约输出（从 engine/main.py 抽出）。"""
+"""防御研判线单批入口：参数解析、输入/授权校验、契约输出与事件呈现。
+
+常驻尾随在 `cli/follow.py`，两者共用 `cli/present.py` 的输出与策略标注。
+"""
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 import time
+
 from engine.audit import build_audit
 from engine.cli.common import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE
 from engine.cli.contracts_output import (
-    _contract_objects,
-    _plan_contracts,
     _write_contracts_report,
     _write_contracts_store,
 )
 from engine.cli.factory import _load_input, _build_pipeline
+from engine.cli.follow import run_follow
+from engine.cli.present import (
+    count_policy,
+    gate_event,
+    new_policy_counts,
+    print_event,
+)
 from engine.config import ConfigError, in_budget, load
 from engine.ingest.ingest import Deduper
-from engine.ingest.tailer import LogFollower
-from pathlib import Path
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -65,120 +71,6 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _print_event(event, as_json: bool, contracts: dict | None = None,
-                 policy=None) -> None:
-    if as_json:
-        data = event.to_dict()
-        if contracts:
-            data["contracts"] = contracts
-        if policy is not None:
-            data["policy"] = policy.to_dict()
-        print(json.dumps(data, ensure_ascii=False), flush=True)
-        return
-    print(f"[{event.alert.source}] {event.adjudication['verdict']} "
-          f"· {event.adjudication['category'] or '—'} "
-          f"· {event.adjudication['backend']} "
-          f"· {event.adjudication['latency_ms']}ms", flush=True)
-    if event.plan["action"] not in ("none", "create_ticket"):
-        print(f"  处置建议：{event.plan['label']} ({event.plan['level']})", flush=True)
-        for cmd in event.plan["commands"]:
-            print(f"    干跑：{cmd}", flush=True)
-    if policy is not None:
-        print(f"    策略：{policy.status}", flush=True)
-        for reason in policy.reasons:
-            print(f"      - {reason}", flush=True)
-
-
-def _run_follow(args, config, pipeline, audit, authorization=None) -> int:
-    """常驻尾随：盯日志新增行，逐批研判并输出事件（Ctrl-C 退出）。"""
-    path = Path(args.input)
-    if not path.is_file():
-        print(f"错误：日志文件不存在：{path}", file=sys.stderr)
-        return EXIT_USAGE
-
-    batch_lines = args.batch_lines or config.batch_lines
-    batch_seconds = args.batch_seconds if args.batch_seconds is not None else config.batch_seconds
-    deduper = Deduper(
-        args.dedupe_seconds if args.dedupe_seconds is not None else config.dedupe_seconds
-    )
-    stats = {"batches": 0, "events": 0, "suppressed": 0, "attack": False}
-
-    def handle(lines: list[str]) -> None:
-        payload = "\n".join(lines)
-        try:
-            events, suppressed = pipeline.process_deduped(payload, deduper)
-        except Exception as exc:  # 预期外异常不能打断常驻监控
-            print(f"错误：本批研判失败，已跳过（{exc}）", file=sys.stderr)
-            audit.record(
-                "follow_batch",
-                lines=len(lines),
-                events=0,
-                suppressed=0,
-                backend=config.backend,
-                outcome="error",
-            )
-            return
-        stats["batches"] += 1
-        stats["events"] += len(events)
-        stats["suppressed"] += suppressed
-        policy_counts = {"allowed": 0, "needs_approval": 0, "denied": 0}
-        for event in events:
-            policy = None
-            if authorization is not None and event.plan["action"] != "none":
-                from engine.policy import gate_plan
-
-                policy = gate_plan(event.plan, authorization)
-                policy_counts[policy.status] = policy_counts.get(policy.status, 0) + 1
-            _print_event(
-                event, args.json,
-                pipeline.contracts_for(event) if args.contracts else None,
-                policy,
-            )
-            if event.adjudication["verdict"] == "attack":
-                stats["attack"] = True
-        batch_fields = {}
-        if authorization is not None:
-            batch_fields = {
-                "allowed": policy_counts["allowed"],
-                "needs_approval": policy_counts["needs_approval"],
-                "denied": policy_counts["denied"],
-            }
-        audit.record(
-            "follow_batch",
-            lines=len(lines),
-            events=len(events),
-            suppressed=suppressed,
-            backend=config.backend,
-            outcome="ok",
-            **batch_fields,
-        )
-
-    follower = LogFollower(
-        path,
-        from_start=args.from_start,
-        batch_lines=batch_lines,
-        batch_seconds=batch_seconds,
-    )
-    print(f"开始尾随：{path}（Ctrl-C 退出）", file=sys.stderr)
-    try:
-        follower.follow(handle)
-    except KeyboardInterrupt:
-        print(file=sys.stderr)
-        print(f"已停止。研判 {stats['batches']} 批 / {stats['events']} 条事件；"
-              f"抑制重复 {stats['suppressed']} 条。", file=sys.stderr)
-        audit.record(
-            "follow_stop",
-            batches=stats["batches"],
-            events=stats["events"],
-            suppressed=stats["suppressed"],
-            outcome="ok",
-        )
-        return EXIT_FINDINGS if stats["attack"] else EXIT_OK
-    finally:
-        follower.close()
-    return EXIT_FINDINGS if stats["attack"] else EXIT_OK
-
-
 def _run_alert(argv: list[str]) -> int:
     """防御研判线：告警研判（原有 run() 逻辑，保持既有用法不变）。"""
     args = build_parser().parse_args(argv)
@@ -219,7 +111,7 @@ def _run_alert(argv: list[str]) -> int:
                 file=sys.stderr,
             )
             return EXIT_USAGE
-        return _run_follow(args, config, pipeline, audit, authorization)
+        return run_follow(args, config, pipeline, audit, authorization)
 
     t_ingest = time.monotonic()
     payload = _load_input(args.input)
@@ -244,16 +136,13 @@ def _run_alert(argv: list[str]) -> int:
             return error
 
     t_present = time.monotonic()
-    policy_counts = {"allowed": 0, "needs_approval": 0, "denied": 0}
+    policy_counts = new_policy_counts()
     for event in events:
-        policy = None
-        if authorization is not None and event.plan["action"] != "none":
-            from engine.policy import gate_plan
-
-            policy = gate_plan(event.plan, authorization)
-            policy_counts[policy.status] = policy_counts.get(policy.status, 0) + 1
-        _print_event(
-            event, args.json,
+        policy = gate_event(event, authorization)
+        count_policy(policy_counts, policy)
+        print_event(
+            event,
+            args.json,
             pipeline.contracts_for(event) if args.contracts else None,
             policy,
         )

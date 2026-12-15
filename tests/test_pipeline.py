@@ -501,7 +501,7 @@ class CliTest(unittest.TestCase):
             def close(self):
                 pass
 
-        patcher = mock.patch("engine.cli.alert.LogFollower", _FakeTailer)
+        patcher = mock.patch("engine.cli.follow.LogFollower", _FakeTailer)
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -539,7 +539,7 @@ class CliTest(unittest.TestCase):
             def close(self):
                 pass
 
-        tailer_patcher = mock.patch("engine.cli.alert.LogFollower", _FakeTailer)
+        tailer_patcher = mock.patch("engine.cli.follow.LogFollower", _FakeTailer)
         tailer_patcher.start()
         self.addCleanup(tailer_patcher.stop)
         pipeline_patcher = mock.patch(
@@ -584,7 +584,7 @@ class CliTest(unittest.TestCase):
             def close(self):
                 pass
 
-        patcher = mock.patch("engine.cli.alert.LogFollower", _FakeTailer)
+        patcher = mock.patch("engine.cli.follow.LogFollower", _FakeTailer)
         patcher.start()
         self.addCleanup(patcher.stop)
 
