@@ -128,6 +128,27 @@ class EndpointPolicyTest(unittest.TestCase):
                 "http://10.1.2.3:9000/scan",
             )
 
+    def test_validate_request_returns_pinned_ip(self):
+        from bench.runner import validate_request
+
+        with mock.patch("bench.runner._resolve_addresses", return_value=["93.184.216.34"]):
+            team, mode, endpoint, pinned = validate_request(
+                "team-a", "endpoint", "http://example.com/scan"
+            )
+        self.assertEqual((team, mode, endpoint), ("team-a", "endpoint", "http://example.com/scan"))
+        self.assertEqual(pinned, "93.184.216.34")
+
+    def test_pin_resolution_forces_validated_ip_and_restores(self):
+        import socket
+
+        from bench.runner import _pin_resolution
+
+        original = socket.getaddrinfo
+        with _pin_resolution("example.com", ["93.184.216.34"]):
+            infos = socket.getaddrinfo("example.com", 80, type=socket.SOCK_STREAM)
+            self.assertEqual({info[4][0] for info in infos}, {"93.184.216.34"})
+        self.assertIs(socket.getaddrinfo, original)
+
 
 class BenchEventLeakTest(unittest.TestCase):
     def test_case_result_does_not_carry_expected_answer(self):

@@ -20,6 +20,7 @@ import logging
 import os
 import socket
 import time
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
@@ -146,7 +147,8 @@ def _blocked_address(address) -> bool:
     )
 
 
-def validate_endpoint(endpoint: str) -> str:
+def _validate_endpoint_pinned(endpoint: str) -> tuple[str, str]:
+    """校验端点并返回 (endpoint, 已校验 IP)；调用方钉住该 IP 发请求，防 DNS 重绑定。"""
     endpoint = (endpoint or "").strip()
     parsed = urlparse(endpoint)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
@@ -164,6 +166,7 @@ def validate_endpoint(endpoint: str) -> str:
             except ValueError:
                 raise BenchError(f"检测端点解析到非法地址：{raw}") from None
 
+    pinned = ""
     for address in addresses:
         if _blocked_address(address):
             hint = (
@@ -172,11 +175,24 @@ def validate_endpoint(endpoint: str) -> str:
                 else ""
             )
             raise BenchError(f"检测端点指向受限地址 {address}{hint}")
-    return endpoint
+        if not pinned:
+            pinned = str(address)
+    return endpoint, pinned
 
 
-def validate_request(team: str, mode: str, endpoint: str = "") -> tuple[str, str, str]:
-    """在发送响应头之前校验参赛信息，避免流已开始才报错。"""
+def validate_endpoint(endpoint: str) -> str:
+    """校验端点并返回规范化 URL（保持旧签名）；IP 钉定见 _validate_endpoint_pinned。"""
+    return _validate_endpoint_pinned(endpoint)[0]
+
+
+def validate_request(
+    team: str, mode: str, endpoint: str = ""
+) -> tuple[str, str, str, str]:
+    """在发送响应头之前校验参赛信息，避免流已开始才报错。
+
+    返回 (team, mode, endpoint, pinned_ip)；endpoint 模式下 pinned_ip 是已校验的
+    解析地址，供 _run_endpoint 直连（防 DNS 重绑定）。
+    """
     team = (team or "").strip()[:32]
     if not team:
         raise BenchError("请先填写队伍名称")
@@ -185,8 +201,11 @@ def validate_request(team: str, mode: str, endpoint: str = "") -> tuple[str, str
     if mode not in ("builtin", "model", "endpoint"):
         raise BenchError("评测模式只能是 builtin、model 或 endpoint")
 
-    endpoint = validate_endpoint(endpoint) if mode == "endpoint" else ""
-    return team, mode, endpoint
+    if mode == "endpoint":
+        endpoint, pinned = _validate_endpoint_pinned(endpoint)
+    else:
+        endpoint, pinned = "", ""
+    return team, mode, endpoint, pinned
 
 
 def _normalize_endpoint_findings(payload) -> list[dict]:
@@ -226,20 +245,59 @@ def _normalize_endpoint_findings(payload) -> list[dict]:
     return findings
 
 
-def _run_endpoint(endpoint: str, case: dict) -> tuple[list[dict], dict]:
+def _pin_resolution(host: str, addresses: list[str]):
+    """上下文管理器：请求期间把 host 的 DNS 解析钉到已校验地址，防 DNS 重绑定。
+
+    保留 URL 主机名（TLS SNI / 证书校验仍按主机名），只替换 socket 层的解析结果，
+    避免校验与请求两次解析之间的 TOCTOU 换记录。
+    """
+    original = socket.getaddrinfo
+    target = (host or "").lower()
+
+    def patched(host_arg, port, family=0, type=0, proto=0, flags=0):
+        if not (isinstance(host_arg, str) and host_arg.lower() == target):
+            return original(host_arg, port, family, type, proto, flags)
+        results = []
+        for addr in addresses:
+            fam = socket.AF_INET6 if ":" in addr else socket.AF_INET
+            if family not in (0, fam):
+                continue
+            results.append((
+                fam,
+                type or socket.SOCK_STREAM,
+                proto or socket.IPPROTO_TCP,
+                "",
+                (addr, port if isinstance(port, int) else int(port or 0)),
+            ))
+        return results or original(host_arg, port, family, type, proto, flags)
+
+    @contextmanager
+    def _ctx():
+        socket.getaddrinfo = patched
+        try:
+            yield
+        finally:
+            socket.getaddrinfo = original
+
+    return _ctx()
+
+
+def _run_endpoint(endpoint: str, case: dict, pinned: str = "") -> tuple[list[dict], dict]:
     started = time.perf_counter()
+    host = urlparse(endpoint).hostname or ""
     try:
-        resp = requests.post(
-            endpoint,
-            json={
-                "id": case["id"],
-                "language": case.get("language", "python"),
-                "code": case["code"],
-            },
-            timeout=(3, 15),
-            allow_redirects=False,
-            stream=True,
-        )
+        with _pin_resolution(host, [pinned] if pinned else []):
+            resp = requests.post(
+                endpoint,
+                json={
+                    "id": case["id"],
+                    "language": case.get("language", "python"),
+                    "code": case["code"],
+                },
+                timeout=(3, 15),
+                allow_redirects=False,
+                stream=True,
+            )
     except requests.RequestException as exc:
         raise BenchError(f"检测端点请求失败：{exc}") from exc
 
@@ -292,7 +350,7 @@ def run_bench(
     classifier=None,
 ):
     """生成评测事件流（NDJSON）。"""
-    team, mode, endpoint = validate_request(team, mode, endpoint)
+    team, mode, endpoint, pinned = validate_request(team, mode, endpoint)
 
     cases = payload["cases"]
     max_points = payload["max_points"]
@@ -323,7 +381,7 @@ def run_bench(
 
         try:
             if mode == "endpoint":
-                findings, metrics = _run_endpoint(endpoint, case)
+                findings, metrics = _run_endpoint(endpoint, case, pinned)
             elif mode == "model":
                 if classifier is None:
                     raise BenchError("未提供小模型判定接口")
