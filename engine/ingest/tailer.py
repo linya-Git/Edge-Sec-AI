@@ -54,23 +54,33 @@ class LogFollower:
         self._last_size = 0
         self.buffer = b""
 
-    def _open_at_end(self) -> None:
-        """打开文件；默认跳到末尾（只看新增），--from-start 则从头读。"""
-        self._handle = open(self.path, "rb")
-        self._ino = os.fstat(self._handle.fileno()).st_ino
+    def _open_at_end(self) -> bool:
+        """打开文件；默认跳到末尾（只看新增），--from-start 则从头读。
+
+        返回 False 表示文件此刻打不开（轮转/删除窗口），调用方应视为本轮无数据。
+        """
+        try:
+            handle = open(self.path, "rb")
+        except OSError:
+            return False
+        self._handle = handle
+        self._ino = os.fstat(handle.fileno()).st_ino
         if self.from_start:
-            self._handle.seek(0)
+            handle.seek(0)
         else:
-            self._handle.seek(0, os.SEEK_END)
-        self._offset = self._handle.tell()
+            handle.seek(0, os.SEEK_END)
+        self._offset = handle.tell()
         # _last_size 记「打开/上次读到时」的文件大小，用于识别后续截断。
         self._last_size = self._offset
+        return True
 
-    def _stat_ino(self) -> Optional[int]:
+    def _stat_sig(self) -> Optional[tuple[int, int]]:
+        """返回 (inode, size)；文件暂缺（轮转/删除窗口）时返回 None。"""
         try:
-            return self.path.stat().st_ino
+            st = self.path.stat()
         except OSError:
             return None
+        return st.st_ino, st.st_size
 
     def _flush_lines(self, force: bool = False) -> List[str]:
         """把 buffer 按换行切成完整行；force 时连末尾半行一起输出（截断/收尾）。"""
@@ -96,28 +106,34 @@ class LogFollower:
         if self._handle is None:
             if not self.path.is_file():
                 return []
-            self._open_at_end()
+            if not self._open_at_end():
+                return []
 
-        stat = self.path.stat()
+        sig = self._stat_sig()
+        if sig is None:
+            # 文件在轮转/删除窗口内暂缺：本轮无数据，下一轮重试，不崩溃。
+            return []
+        stat_ino, stat_size = sig
         pos = self._handle.tell()
         # 轮转：inode 变了 → 重开新文件从头读
-        if stat.st_ino != self._ino:
+        if stat_ino != self._ino:
             self._handle.close()
             self._handle = None
             self.buffer = b""
-            self._open_at_end()
+            if not self._open_at_end():
+                return []
             self._handle.seek(0)
             self._offset = 0
-            self._last_size = stat.st_size
+            self._last_size = stat_size
         # 截断（copytruncate）：文件比上次记录的大小还小，或读取位置越过文件末尾
         # → 判为被截断重写，从头读。只看 pos>st_size 不够：新内容可能比旧偏移长。
-        elif pos > stat.st_size or stat.st_size < self._last_size:
+        elif pos > stat_size or stat_size < self._last_size:
             self._handle.seek(0)
             self._offset = 0
             self.buffer = b""
-            self._last_size = stat.st_size
+            self._last_size = stat_size
         else:
-            self._last_size = stat.st_size
+            self._last_size = stat_size
 
         data = self._handle.read()
         if not data:

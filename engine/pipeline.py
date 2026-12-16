@@ -84,15 +84,7 @@ class Pipeline:
     def prepare_payload(self, payload: str, deduper: Deduper) -> tuple[list[Alert], int]:
         """解析并串行去重；调用方可单独计入 ingest 阶段预算。"""
         alerts = parse_payload(payload, max_alerts=self.config.batch_lines)
-        kept: list[Alert] = []
-        suppressed = 0
-        for alert in alerts:
-            keep, _ = deduper.should_emit(alert)
-            if keep:
-                kept.append(alert)
-            else:
-                suppressed += 1
-        return kept, suppressed
+        return self._dedupe(alerts, deduper)
 
     def process_alerts(self, alerts: list[Alert]) -> list[Event]:
         """按批次串行处理告警；保留在独立方法便于未来按后端分策略。"""
@@ -108,15 +100,21 @@ class Pipeline:
     def process_deduped(self, payload: str, deduper: Deduper) -> tuple[list[Event], int]:
         """处理一批并做窗口去重；返回事件与被抑制条数。"""
         alerts = parse_payload(payload, max_alerts=self.config.batch_lines)
+        kept, suppressed = self._dedupe(alerts, deduper)
+        return self.process_alerts(kept), suppressed
+
+    @staticmethod
+    def _dedupe(alerts: list[Alert], deduper: Deduper) -> tuple[list[Alert], int]:
+        """共享去重循环：返回保留的告警与被抑制条数。"""
         kept: list[Alert] = []
         suppressed = 0
         for alert in alerts:
             keep, _ = deduper.should_emit(alert)
-            if not keep:
+            if keep:
+                kept.append(alert)
+            else:
                 suppressed += 1
-                continue
-            kept.append(alert)
-        return self.process_alerts(kept), suppressed
+        return kept, suppressed
 
     @staticmethod
     def _budget(stage: str, start: float) -> dict:

@@ -13,7 +13,6 @@ from dataclasses import dataclass, field
 from urllib.parse import unquote
 
 MAX_ALERT_CHARS = 4000
-MAX_LINE_BYTES = 64 * 1024
 MAX_ALERTS = 100
 DEDUPE_MAX_KEYS = 2048
 
@@ -126,9 +125,9 @@ def parse_payload(payload: str, *, max_alerts: int = MAX_ALERTS) -> list[Alert]:
 
 
 class Deduper:
-    """滑动窗口去重：同一来源 + 同一掩码内容只放行一次。
+    """滑动窗口去重：同一来源 + 同一 message 内容只放行一次。
 
-    只比较掩码 message 的 SHA-256，不保留日志内容；达到键上限先清过期再淘汰。
+    只对原始 message 取 SHA-256，不保留日志内容；达到键上限先清过期再淘汰。
     """
 
     def __init__(self, window_seconds: float, *, max_keys: int = DEDUPE_MAX_KEYS) -> None:

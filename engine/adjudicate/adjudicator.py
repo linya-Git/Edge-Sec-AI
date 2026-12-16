@@ -116,7 +116,7 @@ class OllamaBackend:
             "prompt": self._prompt(alert),
             "stream": False,
             "raw": False,
-            "options": {"temperature": 0, "num_predict": 1, "num_ctx": self.num_ctx},
+            "options": {**self.options, "num_ctx": self.num_ctx},
         }
         request = urllib.request.Request(
             f"{self.base_url}/api/generate",
@@ -131,6 +131,8 @@ class OllamaBackend:
         except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
             return _degraded(self.name, str(exc)[:120], int((time.monotonic() - start) * 1000))
         latency = int((time.monotonic() - start) * 1000)
+        if not isinstance(body, dict):
+            return _degraded(self.name, "响应不是 JSON 对象", latency)
         text = str(body.get("response", ""))
         verdict = _parse_verdict(text)
         if verdict is None:
@@ -283,8 +285,13 @@ def build_backend(*, backend: str, model_path: str = "models", **kwargs) -> Back
     return _registry_build(backend=backend, model_path=model_path, **kwargs)
 
 
-# 路由层已迁到 engine/adjudicate/router.py；此处保留旧名以兼容既有 import/调用方。
-from engine.adjudicate.router import RuleFirstAdjudicator  # noqa: E402  (类定义之后再导入，避免循环)
+# 路由层已迁到 engine/adjudicate/router.py；此处用惰性 __getattr__ 暴露兼容别名，
+# 避免「先 import router」时 adjudicator<->router 的循环 import 崩溃（PEP 562）。
+def __getattr__(name: str):
+    if name in ("RuleFirstAdjudicator", "RoutingAdjudicator"):
+        from engine.adjudicate.router import RuleFirstAdjudicator as _Alias
+        return _Alias
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 __all__ = [

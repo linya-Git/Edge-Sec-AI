@@ -31,3 +31,7 @@ bench/real/last_run.json
 
 # 智能体工具调用 spike 的原始运行结果：只留脚本与 README
 bench/agent_lite/results/
+
+# 真实 CVE 复核包：含源码片段，属运行产物，不入库；只留脚本与 README
+bench/real/review/packet-*.csv
+bench/real/review/merged.json

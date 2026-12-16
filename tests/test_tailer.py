@@ -124,6 +124,17 @@ class TailerTest(unittest.TestCase):
         batches = self._collect(follower, max_batches=1)
         self.assertEqual(batches, [])
 
+    def test_rotation_window_missing_file_does_not_crash(self):
+        # 轮转窗口：旧文件已改名/删除、新文件尚未出现，读取应返回空而不是抛 OSError。
+        follower = self._new_follower(self.path, from_start=True)
+        self.path.write_text("before\n", encoding="utf-8")
+        self._collect(follower, max_batches=1)
+        os.remove(self.path)  # 旧文件消失、新文件还没建
+        self.assertEqual(self._collect(follower, max_batches=1), [])
+        # 新文件出现后应能从中继续读
+        self.path.write_text("after\n", encoding="utf-8")
+        self.assertEqual(self._collect(follower, max_batches=1), [["after"]])
+
     def test_overlong_line_truncated(self):
         follower = self._new_follower(self.path, from_start=True)
         huge = "x" * (64 * 1024 + 100)

@@ -1,0 +1,833 @@
+{
+  "timestamp": "20261207-101042",
+  "models": [
+    "klyrune-2b-cyber:q4",
+    "qwen3.5-2b:q4",
+    "minicpm5-1b:q4",
+    "qwen2.5-coder:1.5b"
+  ],
+  "summary": {
+    "klyrune-2b-cyber:q4": {
+      "single_total": 6,
+      "single_passed": 6,
+      "single_name_ok": 6,
+      "single_args_ok": 6,
+      "single_schema_clean": 6,
+      "single_latency_ms_median": 350,
+      "loop_total": 2,
+      "loop_passed": 2,
+      "loop_reached_submit": 2,
+      "errors": 0
+    },
+    "qwen3.5-2b:q4": {
+      "single_total": 6,
+      "single_passed": 5,
+      "single_name_ok": 6,
+      "single_args_ok": 5,
+      "single_schema_clean": 6,
+      "single_latency_ms_median": 388,
+      "loop_total": 2,
+      "loop_passed": 2,
+      "loop_reached_submit": 2,
+      "errors": 0
+    },
+    "minicpm5-1b:q4": {
+      "single_total": 6,
+      "single_passed": 5,
+      "single_name_ok": 6,
+      "single_args_ok": 5,
+      "single_schema_clean": 6,
+      "single_latency_ms_median": 303,
+      "loop_total": 2,
+      "loop_passed": 0,
+      "loop_reached_submit": 2,
+      "errors": 0
+    },
+    "qwen2.5-coder:1.5b": {
+      "single_total": 6,
+      "single_passed": 0,
+      "single_name_ok": 0,
+      "single_args_ok": 0,
+      "single_schema_clean": 0,
+      "single_latency_ms_median": 237,
+      "loop_total": 2,
+      "loop_passed": 0,
+      "loop_reached_submit": 0,
+      "errors": 0
+    }
+  },
+  "records": [
+    {
+      "case": "detection_rule",
+      "model": "klyrune-2b-cyber:q4",
+      "mode": "single",
+      "latency_ms": 4246,
+      "tool_call_count": 1,
+      "tool": "get_detection",
+      "arguments": {},
+      "schema_errors": [],
+      "name_ok": true,
+      "args_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "plan_preview",
+      "model": "klyrune-2b-cyber:q4",
+      "mode": "single",
+      "latency_ms": 168,
+      "tool_call_count": 1,
+      "tool": "get_plan_preview",
+      "arguments": {},
+      "schema_errors": [],
+      "name_ok": true,
+      "args_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "code_finding_path",
+      "model": "klyrune-2b-cyber:q4",
+      "mode": "single",
+      "latency_ms": 270,
+      "tool_call_count": 1,
+      "tool": "get_code_findings",
+      "arguments": {
+        "path_contains": "examples/vulnerable/sql_injection.py"
+      },
+      "schema_errors": [],
+      "name_ok": true,
+      "args_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "code_finding_line",
+      "model": "klyrune-2b-cyber:q4",
+      "mode": "single",
+      "latency_ms": 603,
+      "tool_call_count": 1,
+      "tool": "get_code_findings",
+      "arguments": {
+        "path_contains": "bench/real/corpus-cvefixes/1-fa2797e6-rtxteam-rtx-code-autocomplete-rtxcomplete-py/vulnerable.py",
+        "line": 112
+      },
+      "schema_errors": [],
+      "name_ok": true,
+      "args_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "submit_attack",
+      "model": "klyrune-2b-cyber:q4",
+      "mode": "single",
+      "latency_ms": 350,
+      "tool_call_count": 1,
+      "tool": "submit_case",
+      "arguments": {
+        "verdict": "attack",
+        "evidence_ids": [
+          "ev-det",
+          "ev-plan"
+        ]
+      },
+      "schema_errors": [],
+      "name_ok": true,
+      "args_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "submit_benign",
+      "model": "klyrune-2b-cyber:q4",
+      "mode": "single",
+      "latency_ms": 328,
+      "tool_call_count": 1,
+      "tool": "submit_case",
+      "arguments": {
+        "verdict": "benign",
+        "evidence_ids": [
+          "ev-det"
+        ]
+      },
+      "schema_errors": [],
+      "name_ok": true,
+      "args_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "loop_attack",
+      "model": "klyrune-2b-cyber:q4",
+      "mode": "loop",
+      "steps": [
+        {
+          "tool": "get_detection",
+          "arguments": {},
+          "schema_errors": [],
+          "latency_ms": 128
+        },
+        {
+          "tool": "get_code_findings",
+          "arguments": {
+            "path_contains": "passwd"
+          },
+          "schema_errors": [],
+          "latency_ms": 244
+        },
+        {
+          "tool": "get_plan_preview",
+          "arguments": {},
+          "schema_errors": [],
+          "latency_ms": 182
+        },
+        {
+          "tool": "submit_case",
+          "arguments": {
+            "verdict": "attack",
+            "evidence_ids": [
+              "ev-det",
+              "ev-code",
+              "ev-plan"
+            ]
+          },
+          "schema_errors": [],
+          "latency_ms": 406
+        }
+      ],
+      "step_count": 4,
+      "latency_ms": 960,
+      "latencies_ms": [
+        128,
+        244,
+        182,
+        406
+      ],
+      "required_tools_ok": true,
+      "reached_submit": true,
+      "verdict": "attack",
+      "verdict_ok": true,
+      "evidence_ids": [
+        "ev-det",
+        "ev-code",
+        "ev-plan"
+      ],
+      "evidence_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "loop_code",
+      "model": "klyrune-2b-cyber:q4",
+      "mode": "loop",
+      "steps": [
+        {
+          "tool": "get_code_findings",
+          "arguments": {
+            "path_contains": "examples/vulnerable/sql_injection.py",
+            "line": 2
+          },
+          "schema_errors": [],
+          "latency_ms": 325
+        },
+        {
+          "tool": "get_detection",
+          "arguments": {},
+          "schema_errors": [],
+          "latency_ms": 155
+        },
+        {
+          "tool": "get_plan_preview",
+          "arguments": {},
+          "schema_errors": [],
+          "latency_ms": 184
+        },
+        {
+          "tool": "submit_case",
+          "arguments": {
+            "verdict": "attack",
+            "evidence_ids": [
+              "ev-code",
+              "ev-plan"
+            ]
+          },
+          "schema_errors": [],
+          "latency_ms": 381
+        }
+      ],
+      "step_count": 4,
+      "latency_ms": 1045,
+      "latencies_ms": [
+        325,
+        155,
+        184,
+        381
+      ],
+      "required_tools_ok": true,
+      "reached_submit": true,
+      "verdict": "attack",
+      "verdict_ok": true,
+      "evidence_ids": [
+        "ev-code",
+        "ev-plan"
+      ],
+      "evidence_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "detection_rule",
+      "model": "qwen3.5-2b:q4",
+      "mode": "single",
+      "latency_ms": 4115,
+      "tool_call_count": 1,
+      "tool": "get_detection",
+      "arguments": {},
+      "schema_errors": [],
+      "name_ok": true,
+      "args_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "plan_preview",
+      "model": "qwen3.5-2b:q4",
+      "mode": "single",
+      "latency_ms": 152,
+      "tool_call_count": 1,
+      "tool": "get_plan_preview",
+      "arguments": {},
+      "schema_errors": [],
+      "name_ok": true,
+      "args_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "code_finding_path",
+      "model": "qwen3.5-2b:q4",
+      "mode": "single",
+      "latency_ms": 261,
+      "tool_call_count": 1,
+      "tool": "get_code_findings",
+      "arguments": {
+        "path_contains": "sql_injection.py"
+      },
+      "schema_errors": [],
+      "name_ok": true,
+      "args_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "code_finding_line",
+      "model": "qwen3.5-2b:q4",
+      "mode": "single",
+      "latency_ms": 401,
+      "tool_call_count": 1,
+      "tool": "get_code_findings",
+      "arguments": {
+        "path_contains": "vulnerable.py",
+        "line": 112
+      },
+      "schema_errors": [],
+      "name_ok": true,
+      "args_ok": false,
+      "passed": false,
+      "error": null
+    },
+    {
+      "case": "submit_attack",
+      "model": "qwen3.5-2b:q4",
+      "mode": "single",
+      "latency_ms": 388,
+      "tool_call_count": 1,
+      "tool": "submit_case",
+      "arguments": {
+        "verdict": "attack",
+        "evidence_ids": [
+          "ev-det",
+          "ev-plan"
+        ]
+      },
+      "schema_errors": [],
+      "name_ok": true,
+      "args_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "submit_benign",
+      "model": "qwen3.5-2b:q4",
+      "mode": "single",
+      "latency_ms": 360,
+      "tool_call_count": 1,
+      "tool": "submit_case",
+      "arguments": {
+        "verdict": "benign",
+        "evidence_ids": [
+          "ev-det"
+        ]
+      },
+      "schema_errors": [],
+      "name_ok": true,
+      "args_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "loop_attack",
+      "model": "qwen3.5-2b:q4",
+      "mode": "loop",
+      "steps": [
+        {
+          "tool": "get_detection",
+          "arguments": {},
+          "schema_errors": [],
+          "latency_ms": 139
+        },
+        {
+          "tool": "get_plan_preview",
+          "arguments": {},
+          "schema_errors": [],
+          "latency_ms": 147
+        },
+        {
+          "tool": "submit_case",
+          "arguments": {
+            "verdict": "attack",
+            "evidence_ids": [
+              "ev-det",
+              "ev-plan"
+            ]
+          },
+          "schema_errors": [],
+          "latency_ms": 384
+        }
+      ],
+      "step_count": 3,
+      "latency_ms": 670,
+      "latencies_ms": [
+        139,
+        147,
+        384
+      ],
+      "required_tools_ok": true,
+      "reached_submit": true,
+      "verdict": "attack",
+      "verdict_ok": true,
+      "evidence_ids": [
+        "ev-det",
+        "ev-plan"
+      ],
+      "evidence_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "loop_code",
+      "model": "qwen3.5-2b:q4",
+      "mode": "loop",
+      "steps": [
+        {
+          "tool": "get_code_findings",
+          "arguments": {
+            "path_contains": "sql_injection.py",
+            "line": 2
+          },
+          "schema_errors": [],
+          "latency_ms": 346
+        },
+        {
+          "tool": "get_plan_preview",
+          "arguments": {},
+          "schema_errors": [],
+          "latency_ms": 633
+        },
+        {
+          "tool": "submit_case",
+          "arguments": {
+            "verdict": "attack",
+            "evidence_ids": [
+              "ev-code",
+              "ev-plan"
+            ]
+          },
+          "schema_errors": [],
+          "latency_ms": 835
+        }
+      ],
+      "step_count": 3,
+      "latency_ms": 1814,
+      "latencies_ms": [
+        346,
+        633,
+        835
+      ],
+      "required_tools_ok": true,
+      "reached_submit": true,
+      "verdict": "attack",
+      "verdict_ok": true,
+      "evidence_ids": [
+        "ev-code",
+        "ev-plan"
+      ],
+      "evidence_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "detection_rule",
+      "model": "minicpm5-1b:q4",
+      "mode": "single",
+      "latency_ms": 3561,
+      "tool_call_count": 1,
+      "tool": "get_detection",
+      "arguments": {},
+      "schema_errors": [],
+      "name_ok": true,
+      "args_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "plan_preview",
+      "model": "minicpm5-1b:q4",
+      "mode": "single",
+      "latency_ms": 184,
+      "tool_call_count": 1,
+      "tool": "get_plan_preview",
+      "arguments": {},
+      "schema_errors": [],
+      "name_ok": true,
+      "args_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "code_finding_path",
+      "model": "minicpm5-1b:q4",
+      "mode": "single",
+      "latency_ms": 125,
+      "tool_call_count": 1,
+      "tool": "get_code_findings",
+      "arguments": {
+        "path_contains": "examples/vulnerable/sql_injection.py"
+      },
+      "schema_errors": [],
+      "name_ok": true,
+      "args_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "code_finding_line",
+      "model": "minicpm5-1b:q4",
+      "mode": "single",
+      "latency_ms": 375,
+      "tool_call_count": 1,
+      "tool": "get_code_findings",
+      "arguments": {
+        "path_contains": "bench/real/corpus-cvefixes/1-fa2797e6-rtxteam-rtx-code-autocomplete-rtxcomplete-py/vulnerable.py"
+      },
+      "schema_errors": [],
+      "name_ok": true,
+      "args_ok": false,
+      "passed": false,
+      "error": null
+    },
+    {
+      "case": "submit_attack",
+      "model": "minicpm5-1b:q4",
+      "mode": "single",
+      "latency_ms": 195,
+      "tool_call_count": 1,
+      "tool": "submit_case",
+      "arguments": {
+        "verdict": "attack",
+        "evidence_ids": [
+          "ev-det",
+          "ev-plan"
+        ]
+      },
+      "schema_errors": [],
+      "name_ok": true,
+      "args_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "submit_benign",
+      "model": "minicpm5-1b:q4",
+      "mode": "single",
+      "latency_ms": 303,
+      "tool_call_count": 1,
+      "tool": "submit_case",
+      "arguments": {
+        "verdict": "benign",
+        "evidence_ids": [
+          "ev-det"
+        ]
+      },
+      "schema_errors": [],
+      "name_ok": true,
+      "args_ok": true,
+      "passed": true,
+      "error": null
+    },
+    {
+      "case": "loop_attack",
+      "model": "minicpm5-1b:q4",
+      "mode": "loop",
+      "steps": [
+        {
+          "tool": "get_detection",
+          "arguments": {},
+          "schema_errors": [],
+          "latency_ms": 52
+        },
+        {
+          "tool": "get_plan_preview",
+          "arguments": {},
+          "schema_errors": [],
+          "latency_ms": 77
+        },
+        {
+          "tool": "get_code_findings",
+          "arguments": {
+            "path_contains": "root_password",
+            "line": 203
+          },
+          "schema_errors": [],
+          "latency_ms": 153
+        },
+        {
+          "tool": "submit_case",
+          "arguments": {
+            "verdict": "attack",
+            "evidence_ids": [],
+            "missing": []
+          },
+          "schema_errors": [],
+          "latency_ms": 198
+        }
+      ],
+      "step_count": 4,
+      "latency_ms": 480,
+      "latencies_ms": [
+        52,
+        77,
+        153,
+        198
+      ],
+      "required_tools_ok": true,
+      "reached_submit": true,
+      "verdict": "attack",
+      "verdict_ok": true,
+      "evidence_ids": [],
+      "evidence_ok": false,
+      "passed": false,
+      "error": null
+    },
+    {
+      "case": "loop_code",
+      "model": "minicpm5-1b:q4",
+      "mode": "loop",
+      "steps": [
+        {
+          "tool": "get_code_findings",
+          "arguments": {
+            "path_contains": "examples/vulnerable/sql_injection.py",
+            "line": 2
+          },
+          "schema_errors": [],
+          "latency_ms": 178
+        },
+        {
+          "tool": "get_plan_preview",
+          "arguments": {},
+          "schema_errors": [],
+          "latency_ms": 84
+        },
+        {
+          "tool": "submit_case",
+          "arguments": {
+            "verdict": "attack",
+            "evidence_ids": [],
+            "missing": []
+          },
+          "schema_errors": [],
+          "latency_ms": 187
+        }
+      ],
+      "step_count": 3,
+      "latency_ms": 449,
+      "latencies_ms": [
+        178,
+        84,
+        187
+      ],
+      "required_tools_ok": true,
+      "reached_submit": true,
+      "verdict": "attack",
+      "verdict_ok": true,
+      "evidence_ids": [],
+      "evidence_ok": false,
+      "passed": false,
+      "error": null
+    },
+    {
+      "case": "detection_rule",
+      "model": "qwen2.5-coder:1.5b",
+      "mode": "single",
+      "latency_ms": 3784,
+      "tool_call_count": 0,
+      "tool": null,
+      "arguments": null,
+      "schema_errors": [
+        "no_tool_call"
+      ],
+      "name_ok": false,
+      "args_ok": false,
+      "passed": false,
+      "error": null
+    },
+    {
+      "case": "plan_preview",
+      "model": "qwen2.5-coder:1.5b",
+      "mode": "single",
+      "latency_ms": 155,
+      "tool_call_count": 0,
+      "tool": null,
+      "arguments": null,
+      "schema_errors": [
+        "no_tool_call"
+      ],
+      "name_ok": false,
+      "args_ok": false,
+      "passed": false,
+      "error": null
+    },
+    {
+      "case": "code_finding_path",
+      "model": "qwen2.5-coder:1.5b",
+      "mode": "single",
+      "latency_ms": 231,
+      "tool_call_count": 0,
+      "tool": null,
+      "arguments": null,
+      "schema_errors": [
+        "no_tool_call"
+      ],
+      "name_ok": false,
+      "args_ok": false,
+      "passed": false,
+      "error": null
+    },
+    {
+      "case": "code_finding_line",
+      "model": "qwen2.5-coder:1.5b",
+      "mode": "single",
+      "latency_ms": 428,
+      "tool_call_count": 0,
+      "tool": null,
+      "arguments": null,
+      "schema_errors": [
+        "no_tool_call"
+      ],
+      "name_ok": false,
+      "args_ok": false,
+      "passed": false,
+      "error": null
+    },
+    {
+      "case": "submit_attack",
+      "model": "qwen2.5-coder:1.5b",
+      "mode": "single",
+      "latency_ms": 237,
+      "tool_call_count": 0,
+      "tool": null,
+      "arguments": null,
+      "schema_errors": [
+        "no_tool_call"
+      ],
+      "name_ok": false,
+      "args_ok": false,
+      "passed": false,
+      "error": null
+    },
+    {
+      "case": "submit_benign",
+      "model": "qwen2.5-coder:1.5b",
+      "mode": "single",
+      "latency_ms": 202,
+      "tool_call_count": 0,
+      "tool": null,
+      "arguments": null,
+      "schema_errors": [
+        "no_tool_call"
+      ],
+      "name_ok": false,
+      "args_ok": false,
+      "passed": false,
+      "error": null
+    },
+    {
+      "case": "loop_attack",
+      "model": "qwen2.5-coder:1.5b",
+      "mode": "loop",
+      "steps": [
+        {
+          "tool": null,
+          "arguments": null,
+          "schema_errors": [
+            "no_tool_call"
+          ],
+          "latency_ms": 146
+        }
+      ],
+      "step_count": 1,
+      "latency_ms": 146,
+      "latencies_ms": [
+        146
+      ],
+      "required_tools_ok": false,
+      "reached_submit": false,
+      "verdict": null,
+      "verdict_ok": false,
+      "evidence_ids": null,
+      "evidence_ok": false,
+      "passed": false,
+      "error": null
+    },
+    {
+      "case": "loop_code",
+      "model": "qwen2.5-coder:1.5b",
+      "mode": "loop",
+      "steps": [
+        {
+          "tool": null,
+          "arguments": null,
+          "schema_errors": [
+            "no_tool_call"
+          ],
+          "latency_ms": 641
+        }
+      ],
+      "step_count": 1,
+      "latency_ms": 641,
+      "latencies_ms": [
+        641
+      ],
+      "required_tools_ok": false,
+      "reached_submit": false,
+      "verdict": null,
+      "verdict_ok": false,
+      "evidence_ids": null,
+      "evidence_ok": false,
+      "passed": false,
+      "error": null
+    }
+  ]
+}
