@@ -812,10 +812,6 @@ def _qualname(func: ast.expr, aliases: dict[str, str]) -> str:
     return ""
 
 
-def _sink_name(call: ast.Call, aliases: dict[str, str]) -> str:
-    return _qualname(call.func, aliases).rsplit(".", 1)[-1]
-
-
 def _sql_sink(call: ast.Call, aliases: dict[str, str]) -> str | None:
     """返回 SQL 执行入口的短名；`raw` 只认 `X.objects.raw`（Django ORM）。"""
     name = _qualname(call.func, aliases)

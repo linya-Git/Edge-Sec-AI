@@ -7,12 +7,12 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from typing import Iterable, Optional
+from typing import Optional
 
 from engine.adjudicate.adjudicator import RuleFirstAdjudicator
 from engine.config import Config, in_budget
 from engine.detect.detector import Detector
-from engine.ingest.ingest import Alert, Deduper, parse_payload
+from engine.ingest.ingest import Alert, Deduper, mask_secrets, parse_payload
 from engine.respond.response import plan_for_alert
 
 
@@ -31,7 +31,7 @@ class Event:
                 "source": self.alert.source,
                 "severity": self.alert.severity,
                 "timestamp": self.alert.timestamp,
-                "message": self.alert.message,
+                "message": mask_secrets(self.alert.message),
             },
             "detection": self.detection,
             "adjudication": self.adjudication,

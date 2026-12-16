@@ -9,8 +9,7 @@ import hashlib
 import json
 import re
 import time
-from dataclasses import dataclass, field
-from urllib.parse import unquote
+from dataclasses import dataclass
 
 MAX_ALERT_CHARS = 4000
 MAX_ALERTS = 100

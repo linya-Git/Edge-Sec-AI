@@ -75,6 +75,14 @@ class PipelineTest(unittest.TestCase):
         self.assertIn("disclaimer", data)
         self.assertTrue(data["plan"]["dry_run"])
 
+    def test_to_dict_masks_credentials_but_alert_keeps_raw(self):
+        # --json 落盘的事件不得带凭据原文；检测用的 alert.message 保持原样。
+        event = _pipeline().process(
+            _make_alert("login password=hunter2 from 1.2.3.4")
+        )
+        self.assertNotIn("hunter2", event.to_dict()["alert"]["message"])
+        self.assertIn("hunter2", event.alert.message)
+
 
 def _make_alert(msg):
     from engine.ingest.ingest import Alert
