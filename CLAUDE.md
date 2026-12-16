@@ -35,7 +35,7 @@
 ## 当前仓库
 
 ```text
-engine/      采集 → 检测 → 研判 → 处置（干跑）四阶段管线；adjudicate 有 registry + router；contracts 是统一契约层
+engine/      采集 → 检测 → 研判 → 处置（干跑）四阶段管线；providers/packs/composition 是平台装配层；adjudicate 有 registry + router；contracts 是统一契约层
 codescan/    代码漏洞线；CLI = python3 -m engine.main scan <目录>
 bench/       评测台（合成 / 真实 CVE / 微调）
 tests/       全量单测，默认 discover
@@ -52,6 +52,8 @@ python3 -m unittest discover -s tests -v        # 全量单测，改动后必跑
 python3 -m engine.main examples/sample-alerts.jsonl --backend cpu
 python3 -m engine.main /var/log/app.log --follow
 python3 -m engine.main scan examples/vulnerable --no-llm
+python3 -m engine.main capabilities                            # provider/垂直包能力（只读）
+python3 -m engine.main doctor                                  # 平台自检
 python3 -m bench.metrics bench/real/ids_report.json        # 阶段零指标（只读报告）
 ```
 

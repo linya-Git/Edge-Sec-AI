@@ -42,6 +42,9 @@
 ```text
 engine/         常驻服务：采集 → 检测 → 研判 → 处置（干跑）。防御研判线主干，已经跑通。
   contracts/    统一契约层：Finding / Evidence / Asset / Verdict / Plan（schema_version 1.0，尚未接管线）
+  providers/    只读数据适配器：能力声明/健康/生命周期（logfile、codetree），write 能力直接拒绝
+  packs/        垂直包定义与注册表（医院边缘/代码安全/通用企业），装配期校验 provider 与必需能力
+  composition/  平台组合根：build_platform + doctor/capabilities
   casework/     案件工作流：阶段 A 确定性流程（只读工具、case、模板摘要、trace）+ 阶段 B 受约束工具循环（agent.py、ollama.py）
   ingest/       流式采集、去重、脱敏（redact.py）、日志尾随（tailer.py）
   detect/       规则引擎（攻击特征，可热载）
@@ -72,6 +75,8 @@ python3 -m engine.main /var/log/app.log --follow    # 常驻盯日志
 python3 -m engine.main case examples/sample-alerts.jsonl --trace /tmp/case.jsonl  # 案件 + trace（默认 cpu）
 python3 -m engine.main case --replay /tmp/case.jsonl  # 回放 trace，校验摘要可复算
 python3 -m engine.main scan examples/vulnerable --no-llm  # 代码漏洞线
+python3 -m engine.main capabilities                 # 平台能力与垂直包（只读）
+python3 -m engine.main doctor --log-file examples/sample-alerts.jsonl --code-root examples
 
 python3 -m unittest discover -s tests -v            # 全量单测；数量以实际输出为准
 ```

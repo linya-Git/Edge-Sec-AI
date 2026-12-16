@@ -1,0 +1,252 @@
+"""平台骨架单测：provider 协议、注册表、垂直包与 doctor/capabilities CLI。"""
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from engine import main as engine_main
+from engine.composition import build_platform
+from engine.packs import BUILTIN_PACKS, DomainPack, PackError, PackRegistry
+from engine.providers import (
+    Capability,
+    CodeTreeProvider,
+    LogFileProvider,
+    Provider,
+    ProviderError,
+    ProviderHealth,
+    ProviderRegistry,
+)
+
+
+class FakeProvider(Provider):
+    def __init__(self, name="fake", status="ready", caps=None, closed=None, fail_close=False):
+        self.name = name
+        self._status = status
+        self._caps = caps if caps is not None else (
+            Capability("fake.read", ("主机/端点",), description="fake"),
+        )
+        self._closed = closed
+        self._fail_close = fail_close
+
+    def capabilities(self):
+        return self._caps
+
+    def health(self):
+        return ProviderHealth(self._status)
+
+    def close(self):
+        if self._closed is not None:
+            self._closed.append(self.name)
+        if self._fail_close:
+            raise OSError("close failed")
+
+
+class CapabilityTest(unittest.TestCase):
+    def test_write_capability_is_rejected(self):
+        with self.assertRaises(ValueError):
+            Capability("x.write", ("主机/端点",), side_effect="write")
+
+    def test_active_requires_authorization(self):
+        with self.assertRaises(ValueError):
+            Capability("x.active", ("OT/医疗设备",), side_effect="active")
+        cap = Capability(
+            "x.active", ("OT/医疗设备",), side_effect="active", requires_authorization=True
+        )
+        self.assertTrue(cap.requires_authorization)
+
+    def test_missing_id_or_domain_is_rejected(self):
+        with self.assertRaises(ValueError):
+            Capability("", ("主机/端点",))
+        with self.assertRaises(ValueError):
+            Capability("x.read", ())
+
+    def test_unknown_health_status_is_rejected(self):
+        with self.assertRaises(ValueError):
+            ProviderHealth("ok")
+
+
+class ProviderRegistryTest(unittest.TestCase):
+    def test_register_and_list(self):
+        registry = ProviderRegistry()
+        registry.register(FakeProvider("b"))
+        registry.register(FakeProvider("a"))
+        self.assertEqual(registry.names(), ("a", "b"))
+        self.assertEqual([p.name for p in registry.list()], ["a", "b"])
+        self.assertEqual(len(registry.capabilities()), 2)
+
+    def test_duplicate_and_unknown_are_rejected(self):
+        registry = ProviderRegistry()
+        registry.register(FakeProvider("dup"))
+        with self.assertRaises(ProviderError):
+            registry.register(FakeProvider("dup"))
+        with self.assertRaises(ProviderError):
+            registry.get("missing")
+
+    def test_provider_without_capabilities_is_rejected(self):
+        registry = ProviderRegistry()
+        with self.assertRaises(ProviderError):
+            registry.register(FakeProvider("empty", caps=()))
+
+    def test_close_runs_in_reverse_order(self):
+        closed: list[str] = []
+        registry = ProviderRegistry()
+        registry.register(FakeProvider("a", closed=closed))
+        registry.register(FakeProvider("b", closed=closed))
+        registry.close()
+        self.assertEqual(closed, ["b", "a"])
+
+    def test_close_failure_is_reported_and_other_providers_still_close(self):
+        closed: list[str] = []
+        registry = ProviderRegistry()
+        registry.register(FakeProvider("a", closed=closed))
+        registry.register(FakeProvider("b", closed=closed, fail_close=True))
+        with self.assertRaises(ProviderError):
+            registry.close()
+        self.assertIn("a", closed)
+
+
+class LogFileProviderTest(unittest.TestCase):
+    def test_unconfigured_and_missing(self):
+        self.assertEqual(LogFileProvider().health().status, "unconfigured")
+        with tempfile.TemporaryDirectory() as td:
+            missing = Path(td) / "nope.log"
+            self.assertEqual(LogFileProvider(missing).health().status, "unavailable")
+
+    def test_read_is_bounded(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "alerts.log"
+            path.write_text("\n".join(f"line-{i}" for i in range(10)), encoding="utf-8")
+            provider = LogFileProvider(path, max_lines=3)
+            self.assertEqual(provider.health().status, "ready")
+            self.assertEqual(provider.read(), ["line-0", "line-1", "line-2"])
+
+    def test_read_without_config_raises(self):
+        with self.assertRaises(ProviderError):
+            LogFileProvider().read()
+
+
+class CodeTreeProviderTest(unittest.TestCase):
+    def test_lists_supported_files_and_skips_hidden_dirs(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "pkg").mkdir()
+            (root / "pkg" / "a.py").write_text("x = 1\n", encoding="utf-8")
+            (root / "b.js").write_text("let x = 1;\n", encoding="utf-8")
+            (root / "notes.txt").write_text("x\n", encoding="utf-8")
+            (root / ".git").mkdir()
+            (root / ".git" / "hook.py").write_text("x = 1\n", encoding="utf-8")
+            provider = CodeTreeProvider(root)
+            self.assertEqual(provider.health().status, "ready")
+            self.assertEqual(provider.read(), ["b.js", "pkg/a.py"])
+
+    def test_health_and_read_errors(self):
+        self.assertEqual(CodeTreeProvider().health().status, "unconfigured")
+        with tempfile.TemporaryDirectory() as td:
+            missing = Path(td) / "nope"
+            self.assertEqual(CodeTreeProvider(missing).health().status, "unavailable")
+        with self.assertRaises(ProviderError):
+            CodeTreeProvider().read()
+
+
+class PackTest(unittest.TestCase):
+    def test_available_pack_requires_provider(self):
+        with self.assertRaises(PackError):
+            DomainPack("x", "X", "s", ("主机/端点",), status="available")
+
+    def test_validation_rejects_missing_provider_and_capability(self):
+        registry = ProviderRegistry()
+        registry.register(FakeProvider("logfile"))
+        with self.assertRaises(PackError):
+            DomainPack("x", "X", "s", ("主机/端点",), providers=("nope",), status="partial").validate(registry)
+        with self.assertRaises(PackError):
+            DomainPack(
+                "x", "X", "s", ("主机/端点",), providers=("logfile",),
+                required_capabilities=("missing.cap",), status="partial",
+            ).validate(registry)
+
+    def test_builtin_packs_reference_registered_providers(self):
+        platform = build_platform()
+        try:
+            self.assertEqual(
+                platform.packs.names(), ("code-security", "enterprise", "hospital-edge")
+            )
+        finally:
+            platform.close()
+
+
+class PlatformTest(unittest.TestCase):
+    def test_doctor_reports_unconfigured_without_issue(self):
+        platform = build_platform()
+        try:
+            report = platform.doctor()
+        finally:
+            platform.close()
+        self.assertTrue(report["ready"])
+        self.assertEqual(report["issues"], [])
+        statuses = {p["name"]: p["status"] for p in report["providers"]}
+        self.assertEqual(statuses, {"logfile": "unconfigured", "codetree": "unconfigured"})
+
+    def test_doctor_reports_unavailable_as_issue(self):
+        with tempfile.TemporaryDirectory() as td:
+            platform = build_platform(Path(td) / "missing.log", Path(td) / "missing")
+            try:
+                report = platform.doctor()
+            finally:
+                platform.close()
+        self.assertFalse(report["ready"])
+        self.assertEqual(len(report["issues"]), 2)
+
+    def test_capabilities_lists_declared_ids(self):
+        platform = build_platform()
+        try:
+            report = platform.capabilities()
+        finally:
+            platform.close()
+        ids = {cap["id"] for caps in report["providers"].values() for cap in caps}
+        self.assertEqual(ids, {"logs.file", "code.tree"})
+        self.assertTrue(all(cap["side_effect"] == "read-only" for caps in report["providers"].values() for cap in caps))
+
+
+class PlatformCliTest(unittest.TestCase):
+    def _run(self, argv):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = engine_main.run(argv)
+        return code, out.getvalue()
+
+    def test_doctor_json(self):
+        code, out = self._run(["doctor", "--json"])
+        self.assertEqual(code, 0)
+        report = json.loads(out)
+        self.assertTrue(report["ready"])
+
+    def test_doctor_with_paths(self):
+        with tempfile.TemporaryDirectory() as td:
+            log = Path(td) / "a.log"
+            log.write_text("alert\n", encoding="utf-8")
+            code, out = self._run(
+                ["doctor", "--log-file", str(log), "--code-root", td]
+            )
+        self.assertEqual(code, 0)
+        self.assertIn("logfile: ready", out)
+        self.assertIn("codetree: ready", out)
+
+    def test_doctor_missing_path_returns_findings(self):
+        with tempfile.TemporaryDirectory() as td:
+            code, out = self._run(["doctor", "--log-file", str(Path(td) / "nope")])
+        self.assertEqual(code, 1)
+        self.assertIn("问题：", out)
+
+    def test_capabilities_json(self):
+        code, out = self._run(["capabilities", "--json"])
+        self.assertEqual(code, 0)
+        report = json.loads(out)
+        self.assertIn("logs.file", str(report))
+
+
+if __name__ == "__main__":
+    unittest.main()

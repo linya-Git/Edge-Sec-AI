@@ -9,6 +9,9 @@
             python -m engine.main case --replay out.jsonl
 离线告警研判：告警导出→掩码→规则提示→小模型→人工核查报告（首个参数为 triage，只读）。
       用法：python -m engine.main triage <告警文件> [--out ...] [--no-llm]
+平台自检：provider/垂直包装配状态（doctor、capabilities，只读，不跑检测）。
+      用法：python -m engine.main doctor [--log-file ...] [--code-root ...]
+            python -m engine.main capabilities [--log-file ...] [--code-root ...]
 
 退出码：0 成功；1 有疑似攻击/确认告警或回放不一致；2 参数/IO 错误。
 """
@@ -39,6 +42,8 @@ EXIT_USAGE = 2
 SCAN_SUBCOMMAND = "scan"
 CASE_SUBCOMMAND = "case"
 TRIAGE_SUBCOMMAND = "triage"
+DOCTOR_SUBCOMMAND = "doctor"
+CAPABILITIES_SUBCOMMAND = "capabilities"
 
 
 def _is_scan(argv: list[str]) -> bool:
@@ -51,6 +56,14 @@ def _is_case(argv: list[str]) -> bool:
 
 def _is_triage(argv: list[str]) -> bool:
     return bool(argv) and argv[0] == TRIAGE_SUBCOMMAND
+
+
+def _is_doctor(argv: list[str]) -> bool:
+    return bool(argv) and argv[0] == DOCTOR_SUBCOMMAND
+
+
+def _is_capabilities(argv: list[str]) -> bool:
+    return bool(argv) and argv[0] == CAPABILITIES_SUBCOMMAND
 
 
 
@@ -105,6 +118,27 @@ def build_case_parser() -> argparse.ArgumentParser:
     parser.add_argument("--dedupe-seconds", type=float, default=None, help="窗口内重复告警抑制")
     parser.add_argument("--json", action="store_true", help="输出 case JSON（每行一条）")
     return parser
+
+
+def _build_platform_parser(subcommand: str, description: str) -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog=f"edge-secai {subcommand}", description=description)
+    parser.add_argument(subcommand, help=f"子命令字面量（{subcommand}）")
+    parser.add_argument("--log-file", help="日志/告警文件路径（用于检查 logfile provider）")
+    parser.add_argument("--code-root", help="代码目录（用于检查 codetree provider）")
+    parser.add_argument("--json", action="store_true", help="输出 JSON")
+    return parser
+
+
+def build_doctor_parser() -> argparse.ArgumentParser:
+    return _build_platform_parser(
+        DOCTOR_SUBCOMMAND, "平台自检：provider 健康、垂直包装配与缺口（只读）。"
+    )
+
+
+def build_capabilities_parser() -> argparse.ArgumentParser:
+    return _build_platform_parser(
+        CAPABILITIES_SUBCOMMAND, "列出平台 provider 能力与垂直包（只读，不含检测逻辑）。"
+    )
 
 
 def _load_input(arg: str | None) -> str:
@@ -325,6 +359,10 @@ def run(argv: list[str] | None = None) -> int:
         return _run_case(argv)
     if _is_triage(argv):
         return _run_triage(argv)
+    if _is_doctor(argv):
+        return _run_doctor(argv)
+    if _is_capabilities(argv):
+        return _run_capabilities(argv)
     return _run_alert(argv)
 
 
@@ -343,6 +381,88 @@ def _run_triage(argv: list[str]) -> int:
     # 去掉首参 triage，其余参数语义与独立入口一致；参数唯一来源是 codescan.triage_cli。
     args = build_triage_parser().parse_args(argv[1:])
     return triage_run(args)
+
+
+def _run_doctor(argv: list[str]) -> int:
+    """平台自检：provider 健康与垂直包装配状态（只读，不跑检测）。"""
+    from engine.composition import build_platform
+    from engine.packs import PackError
+    from engine.providers import ProviderError
+
+    args = build_doctor_parser().parse_args(argv)
+    try:
+        platform = build_platform(args.log_file, args.code_root)
+    except (PackError, ProviderError, ValueError) as exc:
+        print(f"错误：平台装配失败：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+    try:
+        report = platform.doctor()
+    finally:
+        platform.close()
+
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False), flush=True)
+    else:
+        print("provider 健康：", flush=True)
+        for item in report["providers"]:
+            detail = f" · {item['detail']}" if item["detail"] else ""
+            print(
+                f"  {item['name']}: {item['status']} "
+                f"· {', '.join(item['capabilities'])}{detail}",
+                flush=True,
+            )
+        print("垂直包：", flush=True)
+        for pack in report["packs"]:
+            print(
+                f"  {pack['id']} [{pack['status']}] 域={','.join(pack['domains'])} "
+                f"providers={','.join(pack['providers']) or '—'}",
+                flush=True,
+            )
+        for issue in report["issues"]:
+            print(f"  问题：{issue}", flush=True)
+    return EXIT_OK if report["ready"] else EXIT_FINDINGS
+
+
+def _run_capabilities(argv: list[str]) -> int:
+    """列出平台 provider 能力与垂直包（只读）。"""
+    from engine.composition import build_platform
+    from engine.packs import PackError
+    from engine.providers import ProviderError
+
+    args = build_capabilities_parser().parse_args(argv)
+    try:
+        platform = build_platform(args.log_file, args.code_root)
+    except (PackError, ProviderError, ValueError) as exc:
+        print(f"错误：平台装配失败：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+    try:
+        report = platform.capabilities()
+    finally:
+        platform.close()
+
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False), flush=True)
+        return EXIT_OK
+
+    for name, capabilities in report["providers"].items():
+        print(f"provider {name}", flush=True)
+        for capability in capabilities:
+            auth = " · 需书面授权" if capability["requires_authorization"] else ""
+            print(
+                f"  {capability['id']} [{capability['side_effect']}] "
+                f"域={','.join(capability['domains'])}{auth} "
+                f"· {capability['description']}",
+                flush=True,
+            )
+    print("垂直包：", flush=True)
+    for pack in report["packs"]:
+        required = ",".join(pack["required_capabilities"]) or "—"
+        print(
+            f"  {pack['id']} [{pack['status']}] 域={','.join(pack['domains'])} "
+            f"必需能力={required}",
+            flush=True,
+        )
+    return EXIT_OK
 
 
 def _run_alert(argv: list[str]) -> int:

@@ -1,0 +1,42 @@
+"""内置垂直包定义：与 docs/能力覆盖矩阵.md 的现状保持一致。"""
+from __future__ import annotations
+
+from engine.packs.base import DomainPack
+
+BUILTIN_PACKS = (
+    DomainPack(
+        id="hospital-edge",
+        title="医院边缘包",
+        scenario="医院离线边缘：主机/Web 日志、医疗设备被动发现、代码扫描",
+        domains=("主机/端点", "Web", "OT/医疗设备", "代码/供应链"),
+        providers=("logfile", "codetree"),
+        required_capabilities=("logs.file", "code.tree"),
+        status="partial",
+        evidence_level="E1/E2",
+        note="日志与代码适配已接；医疗设备被动发现、Web 采集与报告模板未接",
+    ),
+    DomainPack(
+        id="code-security",
+        title="代码安全包",
+        scenario="代码目录 SAST 与密钥粗筛，接统一 CLI 与评测集",
+        domains=("代码/供应链",),
+        providers=("codetree",),
+        required_capabilities=("code.tree",),
+        status="available",
+        evidence_level="E1/E2；真实 CVE E3-",
+        note="依赖分析（SCA）、CI/IDE 集成与统一报告未接",
+    ),
+    DomainPack(
+        id="enterprise",
+        title="通用企业包",
+        scenario="身份、云/容器与网络域，按客户场景逐步接入",
+        domains=("身份/账号", "云/容器/K8s", "网络"),
+        providers=(),
+        required_capabilities=(),
+        status="planned",
+        evidence_level="E0",
+        note="尚未开工；每个域先补数据源/检测/证据/处置/评测集",
+    ),
+)
+
+__all__ = ["BUILTIN_PACKS"]

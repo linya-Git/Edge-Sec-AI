@@ -93,6 +93,13 @@ python3 -m engine.main case examples/sample-alerts.jsonl --trace /tmp/case-trace
 python3 -m engine.main case --replay /tmp/case-trace.jsonl
 ```
 
+平台自检（只读，不跑检测）：
+
+```bash
+python3 -m engine.main capabilities
+python3 -m engine.main doctor --log-file examples/sample-alerts.jsonl --code-root examples
+```
+
 预期输出（节选）：
 
 ```text
@@ -157,7 +164,7 @@ EDGE_PROFILE=edge python3 -m engine.main /var/log/app.log --follow
 ## 目录地图
 
 ```text
-engine/     常驻服务：采集 → 检测 → 研判 → 处置（干跑）；casework/ 是确定性案件工作流；contracts/ 是统一契约层
+engine/     常驻服务：采集 → 检测 → 研判 → 处置（干跑）；providers/packs/composition 是平台装配层；contracts/ 是统一契约层
 codescan/   代码漏洞线与 semgrep 规则库
 bench/      评测台：合成题与探针、真实 CVE 集（real/）、GBDT（gbdt/）、微调管道（finetune/）、阶段 B 回放（agent_lite/）、RKLLM 转换 spike（spike/）
 examples/   可扫示例：漏洞版与修复版成对
@@ -192,6 +199,7 @@ docs/       技术报告、蓝图、里程碑、复盘、数据源调研、能�
 
 ## 延伸阅读
 
+- [docs/平台结构.md](docs/平台结构.md)：可复用结构特点、providers/packs/composition 与自检命令
 - [docs/能力覆盖矩阵.md](docs/能力覆盖矩阵.md)：平台 + 垂直包定位、域覆盖口径与状态
 - [docs/技术报告.md](docs/技术报告.md)：按“结论 → 架构 → 选型 → 评测 → 局限”组织的当前技术报告
 - [docs/新蓝图.md](docs/新蓝图.md)：方向、取舍、A4 判据与当前进展（附录 A 受控自动处置、附录 B 安全智能体）
