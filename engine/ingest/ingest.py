@@ -7,9 +7,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 import time
 from dataclasses import dataclass
+
+log = logging.getLogger("edge-secai.ingest")
 
 MAX_ALERT_CHARS = 4000
 MAX_ALERTS = 100
@@ -59,6 +62,13 @@ def parse_lines(lines: list[str], *, max_alerts: int = MAX_ALERTS) -> list[Alert
     for raw in lines:
         if not raw.strip():
             continue
+        if len(alerts) >= max_alerts:
+            # 不静默丢弃：批量解析有上限（秒级预算），超出部分必须留痕，避免漏看攻击。
+            log.warning(
+                "告警数超过单批上限 %d，其余告警被截断；请分批处理或调大 batch_lines",
+                max_alerts,
+            )
+            break
         message, source, severity, timestamp = raw, "", "", ""
         stripped = raw.lstrip()
         if stripped[:1] in ("{", "["):
@@ -88,8 +98,6 @@ def parse_lines(lines: list[str], *, max_alerts: int = MAX_ALERTS) -> list[Alert
                 raw=_clip(raw),
             )
         )
-        if len(alerts) >= max_alerts:
-            break
     return alerts
 
 

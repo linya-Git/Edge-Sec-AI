@@ -43,6 +43,14 @@ class ParseTest(unittest.TestCase):
         payload = "\n".join(f"alert {i}" for i in range(50))
         self.assertEqual(len(parse_payload(payload, max_alerts=10)), 10)
 
+    def test_max_alerts_logs_warning_when_truncating(self):
+        # 截断不能静默：超出上限时要留告警日志，避免漏看攻击。
+        payload = "\n".join(f"alert {i}" for i in range(50))
+        with self.assertLogs("edge-secai.ingest", level="WARNING") as captured:
+            alerts = parse_payload(payload, max_alerts=10)
+        self.assertEqual(len(alerts), 10)
+        self.assertTrue(any("截断" in line for line in captured.output))
+
     def test_long_message_clipped(self):
         alerts = parse_lines(["x" * 9000])
         self.assertLessEqual(len(alerts[0].message), 4000)
