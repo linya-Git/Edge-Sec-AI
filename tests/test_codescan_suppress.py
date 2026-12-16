@@ -410,6 +410,22 @@ class SuppressionTest(unittest.TestCase):
             with self.subTest(code=code.strip()):
                 self.assertIsNone(explain_safe(code, "硬编码凭证", line))
 
+    def test_compound_credential_names_are_never_suppressed(self):
+        """凭证词被拼进更长名字（无分隔符）时仍是凭证，不能被当普通配置名放行。"""
+        snippets = [
+            (1, 'AUTHTOKEN_VALUE = "hunter2"\n'),
+            (1, 'APIKEY_PROD = "hunter2"\n'),
+            (1, 'SECRETKEY_MAIN = "hunter2"\n'),
+            (1, 'DBPASSWORD_PROD = "hunter2"\n'),
+            (1, 'SESSIONTOKEN_VALUE = "hunter2"\n'),
+            (1, 'CLIENTSECRET_PROD = "hunter2"\n'),
+            (1, 'PRIVATEKEY_MAIN = "hunter2"\n'),
+            (1, 'ACCESSKEY_ID = "hunter2"\n'),
+        ]
+        for line, code in snippets:
+            with self.subTest(code=code.strip()):
+                self.assertIsNone(explain_safe(code, "硬编码凭证", line))
+
     def test_unsafe_deserialization_is_never_suppressed(self):
         snippets = [
             (

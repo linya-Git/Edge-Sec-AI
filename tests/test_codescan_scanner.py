@@ -97,6 +97,17 @@ class BanditParseTest(unittest.TestCase):
         findings = parse_bandit_json(self._payload(self._item("B605", 5)), source)
         self.assertEqual(len(findings), 1)
 
+    def test_dangerous_eval_literal_is_kept(self):
+        # eval 的常量参数本身就是待执行代码：含调用/属性的字面量不能当普通字面量抑制
+        source = 'eval("__import__(\'os\').system(\'id\')")\n'
+        findings = parse_bandit_json(self._payload(self._item("B307", 1)), source)
+        self.assertEqual(len(findings), 1)
+
+    def test_inert_eval_literal_is_suppressed(self):
+        source = 'eval("1 + 1")\n'
+        findings = parse_bandit_json(self._payload(self._item("B307", 1)), source)
+        self.assertEqual(findings, [])
+
     def test_requires_results_key(self):
         with self.assertRaises(Exception):
             parse_bandit_json({}, self.SOURCE)

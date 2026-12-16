@@ -28,6 +28,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from codescan.suppress import _is_literal
+
 log = logging.getLogger("secai.scanner")
 
 # Bandit 进程内分析：省掉每次 ~250ms 的解释器启动。Bandit 的插件加载是全局
@@ -88,6 +90,8 @@ _LITERAL_SINKS = {
     "B307": frozenset({"eval", "builtins.eval"}),
     "B102": frozenset({"exec", "builtins.exec"}),
 }
+# eval/exec 的常量参数本身就是代码，需再判定是否为「纯数据」字面量才可抑制。
+_EVAL_SINK_IDS = frozenset({"B307", "B102"})
 
 
 def _callee_name(func: ast.expr) -> str:
@@ -116,12 +120,19 @@ def _literal_only_line(calls: list[ast.Call], test_id: str) -> bool:
     matching = [call for call in calls if _callee_name(call.func) in sinks]
     if not matching:
         return False
-    return all(
-        call.args
-        and isinstance(call.args[0], ast.Constant)
-        and isinstance(call.args[0].value, (str, bytes))
-        for call in matching
-    )
+    for call in matching:
+        if not call.args:
+            return False
+        arg = call.args[0]
+        if not isinstance(arg, ast.Constant) or not isinstance(arg.value, (str, bytes)):
+            return False
+        # eval/exec 的常量字符串本身就是待执行的代码：只有可证明「纯数据」的字面量才
+        # 放行，否则 eval("__import__('os').system('id')") 这类后门会被当普通字面量丢掉。
+        if test_id in _EVAL_SINK_IDS:
+            text = arg.value.decode("utf-8", "replace") if isinstance(arg.value, bytes) else arg.value
+            if not _is_literal(text):
+                return False
+    return True
 
 
 class ScannerError(RuntimeError):

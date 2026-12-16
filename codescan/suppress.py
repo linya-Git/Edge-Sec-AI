@@ -88,6 +88,18 @@ _CREDENTIAL_WORDS = frozenset(
     }
 )
 _COMPOUND_CREDENTIALS = ("api_key", "access_key", "private_key")
+# 复合凭证词根：被拼进更长标识符（authtoken / apikey / dbpassword / clientsecret …）
+# 时仍是凭证，不能当“普通配置词”。按「词尾」匹配，避免 tokenizers 被 token 误伤。
+_CREDENTIAL_ROOTS = (
+    "password",
+    "passwd",
+    "secret",
+    "token",
+    "credential",
+    "credentials",
+    "pwd",
+    "key",
+)
 _ENV_NAME_CALLS = frozenset({"os.environ.setdefault", "os.getenv", "os.environ.get"})
 _COMPONENT_RE = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+")
 
@@ -771,9 +783,11 @@ def _import_aliases(tree: ast.Module) -> dict[str, str]:
 
 
 def _plain_config_name(name: str) -> bool:
-    """名字由至少两个普通词组成、且没有凭证词：如 TOKENIZERS_PARALLELISM。
+    """名字由至少两个普通词组成、且不含凭证词：如 TOKENIZERS_PARALLELISM。
 
     只处理能拆出多个词的名字；单个词（如 dbpassword）无法证明，继续交给模型。
+    复合凭证词（authtoken / apikey / dbpassword / clientsecret …）即使被拆成多个
+    “普通词”也必须拒绝，否则 `AUTHTOKEN_VALUE = "..."` 会被误放行。
     """
     parts: list[str] = []
     for chunk in re.split(r"[_\-.]+", name):
@@ -783,7 +797,13 @@ def _plain_config_name(name: str) -> bool:
     if any(part in _CREDENTIAL_WORDS for part in parts):
         return False
     joined = "_".join(parts)
-    return not any(word in joined for word in _COMPOUND_CREDENTIALS)
+    if any(word in joined for word in _COMPOUND_CREDENTIALS):
+        return False
+    # 词尾命中凭证词根：authtoken→token、apikey/secretkey→key、dbpassword→password…
+    for part in parts:
+        if any(len(part) > len(root) and part.endswith(root) for root in _CREDENTIAL_ROOTS):
+            return False
+    return True
 
 
 def _safe_yaml_ctor(call: ast.Call, aliases: dict[str, str]) -> bool:
