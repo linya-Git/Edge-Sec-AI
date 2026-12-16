@@ -113,6 +113,18 @@ class GBDTTrainInferenceTest(unittest.TestCase):
             proba2 = clf2.predict_proba(alerts[0])
             self.assertAlmostEqual(proba1, proba2, places=6)
 
+    def test_load_rejects_malformed_payload(self):
+        import pickle
+
+        with tempfile.TemporaryDirectory() as td:
+            for blob in ("not a dict", {"model": None}, {"model": object(), "threshold": 0.5}):
+                path = Path(td) / "bad.pkl"
+                with path.open("wb") as f:
+                    pickle.dump(blob, f)
+                with self.subTest(blob=type(blob).__name__):
+                    with self.assertRaises(ValueError):
+                        GBDTAdjudicator().load(path)
+
 
 class AntiInjectionTest(unittest.TestCase):
     def test_injection_string_does_not_flip_verdict(self):

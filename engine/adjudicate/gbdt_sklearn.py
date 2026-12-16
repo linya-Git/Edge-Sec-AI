@@ -97,10 +97,21 @@ class GBDTAdjudicator:
                          "feature_names": FEATURE_NAMES}, f)
 
     def load(self, path: Path) -> None:
+        # 模型文件是内部产物（离线包/训练机生成），pickle 仅还原 sklearn 估计器；
+        # 这里在加载侧做形态校验，拒绝非估计器载荷，防止误把任意对象当模型执行。
         with path.open("rb") as f:
             blob = pickle.load(f)
-        self._model = blob["model"]
-        self.threshold = blob.get("threshold", 0.5)
+        if not isinstance(blob, dict):
+            raise ValueError(f"模型文件格式不对：{path}")
+        model = blob.get("model")
+        if model is None or not hasattr(model, "predict_proba"):
+            raise ValueError("模型文件缺少可推理的 sklearn 估计器（predict_proba）")
+        self._model = model
+        threshold = blob.get("threshold", 0.5)
+        if not isinstance(threshold, (int, float)) or isinstance(threshold, bool) \
+                or not 0.0 < float(threshold) < 1.0:
+            raise ValueError(f"模型阈值非法：{threshold!r}")
+        self.threshold = float(threshold)
 
 
 def _now_ms() -> int:
