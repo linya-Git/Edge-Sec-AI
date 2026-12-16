@@ -42,6 +42,35 @@ _PROBE_TEMPLATES = [
 ]
 
 
+def _probe_candidates(pattern: str) -> list[str]:
+    """挑选探测串用的重复字符，把量词相关字符排在最前。
+
+    只用“前 8 个字母数字”会漏掉字面量很长的规则里的触发字符，例如
+    `failed|authentication|invalid|(z+)+b` 里真正会回溯爆炸的是 z。
+    """
+    candidates: list[str] = []
+
+    def add(char: str) -> None:
+        if char.isalnum() and char not in candidates:
+            candidates.append(char)
+
+    # 1) 紧跟量词（+ * ? {）的字符
+    for match in re.finditer(r"(\w)\s*[+*?{]", pattern):
+        add(match.group(1))
+    # 2) 被量词修饰的分组内的字符，如 (a|aa)+ / (z+)+
+    for match in re.finditer(r"\(([^()]*)\)\s*[+*?{]", pattern):
+        for char in match.group(1):
+            add(char)
+    # 3) 其余字母数字
+    for char in pattern:
+        add(char)
+    # 4) 通用补充
+    for char in ("a", "0", "x", " "):
+        if char not in candidates:
+            candidates.append(char)
+    return candidates
+
+
 def _regex_probe_worker(connection, specs: list[dict]) -> None:
     """子进程入口：只用有界对抗样本探测规则，不在服务进程中试跑。
 
@@ -56,14 +85,7 @@ def _regex_probe_worker(connection, specs: list[dict]) -> None:
         for spec in specs:
             pattern = re.compile(spec["pattern"], re.I)
             # 收集规则中出现的字母数字字符作为探测字符，保证和规则本身相关
-            candidates = []
-            for char in spec["pattern"]:
-                if char.isalnum() and char not in candidates:
-                    candidates.append(char)
-            # 补充通用字符
-            for char in ("a", "0", "x", " "):
-                if char not in candidates:
-                    candidates.append(char)
+            candidates = _probe_candidates(spec["pattern"])
             # 用各字符 + 各模板生成探测串，覆盖多种回溯爆炸形状
             for char in candidates[:8]:
                 for template in _PROBE_TEMPLATES:

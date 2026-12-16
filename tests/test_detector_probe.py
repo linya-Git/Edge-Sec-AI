@@ -13,6 +13,7 @@ from pathlib import Path
 from engine.detect.detector import (
     _MAX_PATTERN_CHARS,
     _PROBE_TEXT_CHARS,
+    _probe_candidates,
     _regex_probe_worker,
     Rule,
 )
@@ -26,6 +27,17 @@ class ProbeCorpusTest(unittest.TestCase):
 
     def test_pattern_size_limit_documented(self):
         self.assertEqual(_MAX_PATTERN_CHARS, 1024)
+
+    def test_quantifier_chars_are_probed_before_literals(self):
+        """字面量很长时，量词修饰的触发字符仍要排进探测字符前 8。"""
+        pattern = r"failed|authentication|invalid user|(z+)+b"
+        candidates = _probe_candidates(pattern)
+        self.assertIn("z", candidates[:8])
+        # 量词前的字符优先于普通字面量
+        self.assertLess(candidates.index("z"), candidates.index("f"))
+        # 被量词修饰的分组内字符同样优先
+        grouped = _probe_candidates(r"abcdefghijk|(q|qq)+c")
+        self.assertIn("q", grouped[:8])
 
 
 class ProbeWorkerTest(unittest.TestCase):
