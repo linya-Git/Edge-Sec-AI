@@ -445,6 +445,80 @@ class SuppressionTest(unittest.TestCase):
             with self.subTest(code=code.splitlines()[line - 1].strip()):
                 self.assertIsNone(explain_safe(code, vuln_type, line))
 
+    def test_rebound_names_cannot_prove_safety(self):
+        """导入名/内建名被参数、局部定义或闭包外层重绑定后，不能再按别名判定安全。"""
+        snippets = [
+            # 覆盖 str()：常量折叠不能把 eval(str(...)) 当成字面量
+            (
+                "代码执行",
+                5,
+                'def str(x):\n    return "__import__(\'os\').system(\'id\')"\n\n'
+                'def f():\n    return eval(str("1 + 1"))\n',
+            ),
+            # 覆盖 repr()
+            (
+                "代码执行",
+                5,
+                'def repr(x):\n    return "__import__(\'os\').system(\'id\')"\n\n'
+                'def f():\n    return eval(repr("1 + 1"))\n',
+            ),
+            # shlex 被参数覆盖
+            (
+                "命令注入",
+                4,
+                'import subprocess\n\n\ndef f(shlex, path):\n'
+                '    subprocess.run("ls " + shlex.quote(path), shell=True)\n',
+            ),
+            # uuid 被参数覆盖
+            (
+                "命令注入",
+                5,
+                'import subprocess\nimport uuid\n\n\ndef f(uuid, user_id):\n'
+                '    subprocess.run("ls " + str(uuid.UUID(user_id).hex), shell=True)\n',
+            ),
+            # 闭包捕获外层参数覆盖 shlex
+            (
+                "命令注入",
+                5,
+                'import subprocess\n\n\ndef outer(shlex):\n'
+                '    def inner(path):\n'
+                '        subprocess.run("ls " + shlex.quote(path), shell=True)\n'
+                '    return inner\n',
+            ),
+            # 闭包捕获外层参数覆盖 int
+            (
+                "代码执行",
+                4,
+                'def outer(int):\n    def inner(u):\n        return eval(int(u))\n'
+                '    return inner\n',
+            ),
+            # 本地 class YAML 冒充 ruamel.yaml
+            (
+                "不安全反序列化",
+                5,
+                'class YAML:\n'
+                '    def __init__(self, **kw): pass\n'
+                '    def load(self, data): return eval(data)\n\n'
+                'YAML(typ="safe").load(open("x").read())\n',
+            ),
+            # 模块常量被其它函数的 global 赋值改写
+            (
+                "命令注入",
+                8,
+                'import os\ncmd = "ls"\ndef set_cmd(v):\n    global cmd\n    cmd = v\n\n'
+                'def f():\n    os.system(cmd)\n',
+            ),
+            # os 被参数覆盖后 os.getenv 的空默认值不能证明凭证安全
+            (
+                "硬编码凭证",
+                3,
+                'import os\ndef f(os):\n    DB_PASSWORD = os.getenv("DB_PASSWORD", "")\n',
+            ),
+        ]
+        for vuln_type, line, code in snippets:
+            with self.subTest(vuln_type=vuln_type, code=code.splitlines()[line - 1].strip()):
+                self.assertIsNone(explain_safe(code, vuln_type, line))
+
     def test_unsafe_deserialization_is_never_suppressed(self):
         snippets = [
             (

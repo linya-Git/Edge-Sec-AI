@@ -119,12 +119,23 @@ class _Analysis:
     def __init__(self, code: str, tree: ast.Module) -> None:
         self.tree = tree
         self.aliases = _import_aliases(tree)
-        self.module_env = _collect_assignments(tree.body)
+        module_env = _collect_assignments(tree.body)
+        # 任何函数里的 `global X` 都能改写模块级同名常量，此后不能再把它当常量。
+        globals_declared = _global_declared_names(tree)
+        self.module_env = {
+            name: node for name, node in module_env.items() if name not in globals_declared
+        }
         # 模块级绑定名（含 def/class/import），用于识别被全局覆盖的内建名（int/str）。
         self.module_bound = _bound_names(tree)
+        # 不含 import 的绑定名：导入的 `os`/`uuid`/`shlex` 可信，但被参数或赋值
+        # 重绑定后就不再指向该模块，不能按别名证明安全。
+        self.module_rebound = _bound_names(tree, include_imports=False)
         self._scope_by_line: list[ast.AST] = [tree] * (len(code.splitlines()) + 2)
         self._env_cache: dict[ast.AST, dict[str, ast.expr]] = {}
         self._bound_cache: dict[ast.AST, frozenset[str]] = {}
+        self._rebound_cache: dict[ast.AST, frozenset[str]] = {}
+        # 作用域 → 外层函数作用域（闭包捕获的名字也要算进“已重绑定”）。
+        self._enclosing = _scope_enclosing(tree)
         for node in ast.walk(tree):
             if not isinstance(
                 node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)
@@ -166,11 +177,25 @@ class _Analysis:
         return env
 
     def bound_for(self, scope: ast.AST) -> frozenset[str]:
-        """作用域内绑定名（本地 ∪ 模块级），缓存避免同一作用域重复遍历。"""
+        """作用域内绑定名（本地 ∪ 外层闭包 ∪ 模块级），缓存避免重复遍历。"""
         cached = self._bound_cache.get(scope)
         if cached is None:
-            cached = frozenset(_bound_names(scope) | self.module_bound)
+            names = _bound_names(scope)
+            for outer in self._enclosing.get(scope, ()):
+                names |= _bound_names(outer)
+            cached = frozenset(names | self.module_bound)
             self._bound_cache[scope] = cached
+        return cached
+
+    def rebound_for(self, scope: ast.AST) -> frozenset[str]:
+        """本地 ∪ 外层闭包 ∪ 模块级被非 import 语句绑定的名字，缓存同上。"""
+        cached = self._rebound_cache.get(scope)
+        if cached is None:
+            names = _bound_names(scope, include_imports=False)
+            for outer in self._enclosing.get(scope, ()):
+                names |= _bound_names(outer, include_imports=False)
+            cached = frozenset(names | self.module_rebound)
+            self._rebound_cache[scope] = cached
         return cached
 
 
@@ -218,6 +243,8 @@ class _Context:
         self.env = analysis.env_for(self.scope)
         # 名字在函数体内解析到本地→全局(模块)→内建；本地或模块绑定了 int/str 就覆盖了内建。
         self.shadowed = analysis.bound_for(self.scope)
+        # 被参数/赋值/def/class 重绑定的名字；import 本身不算，避免误伤正常导入。
+        self.rebound = analysis.rebound_for(self.scope)
 
     def _reassigned(self, name: str, after_line: int) -> bool:
         """白名单校验之后、sink 之前，名字是否被重新绑定。"""
@@ -244,7 +271,9 @@ class _Context:
             if name in _COMMAND_SINKS:
                 if not call.args:
                     return None
-                reason = _shell_expr_safe(call.args[0], self.env, self.aliases, self.shadowed)
+                reason = _shell_expr_safe(
+                    call.args[0], self.env, self.aliases, self.shadowed, self.rebound
+                )
                 if reason is None:
                     return None
                 reasons.append(reason)
@@ -253,7 +282,9 @@ class _Context:
                     continue
                 if not call.args:
                     return None
-                reason = _shell_expr_safe(call.args[0], self.env, self.aliases, self.shadowed)
+                reason = _shell_expr_safe(
+                    call.args[0], self.env, self.aliases, self.shadowed, self.rebound
+                )
                 if reason is None:
                     return None
                 reasons.append(f"shell=True，但{reason}")
@@ -272,11 +303,11 @@ class _Context:
             receiver = call.func.value
             safe = False
             if isinstance(receiver, ast.Call):
-                safe = _safe_yaml_ctor(receiver, self.aliases)
+                safe = _safe_yaml_ctor(receiver, self.aliases, self.rebound)
             elif isinstance(receiver, ast.Name):
                 bound = self.env.get(receiver.id)
                 safe = isinstance(bound, ast.Call) and _safe_yaml_ctor(
-                    bound, self.aliases
+                    bound, self.aliases, self.rebound
                 )
             if not safe:
                 return None
@@ -293,7 +324,7 @@ class _Context:
             hit = True
             if not call.args:
                 return None
-            text = _const_str(call.args[0], self.env)
+            text = _const_str(call.args[0], self.env, shadowed=self.shadowed)
             if text is not None and _is_literal(text):
                 continue
             # eval(str(int(x))) 只可能是数字，无法构成可执行代码。
@@ -359,15 +390,23 @@ class _Context:
         return None
 
     def _sql_expr_safe(self, expr: ast.expr, has_params: bool) -> str | None:
-        if _const_str(expr, self.env) is not None:
+        if _const_str(expr, self.env, shadowed=self.shadowed) is not None:
             return "SQL 语句由常量构成，不含外部输入"
         if _int_only(expr, self.env, self.shadowed):
             return "动态部分只来自 int() 转换，无法注入 SQL 语法"
-        if _uuid_only(expr, self.env, self.aliases, shadowed=self.shadowed):
+        if _uuid_only(
+            expr, self.env, self.aliases, shadowed=self.shadowed, rebound=self.rebound
+        ):
             return "动态部分只来自 UUID 解析后的十六进制，无法注入 SQL 语法"
-        if _only_guarded(expr, self._guarded_names(), self.env, self._reassigned):
+        if _only_guarded(
+            expr,
+            self._guarded_names(),
+            self.env,
+            self._reassigned,
+            self.shadowed,
+        ):
             return "动态部分来自白名单校验过的名字"
-        if has_params and _placeholder_only(expr, self.env):
+        if has_params and _placeholder_only(expr, self.env, shadowed=self.shadowed):
             return "动态部分只是占位符拼接，值走参数绑定"
         return None
 
@@ -392,7 +431,7 @@ class _Context:
                 continue
             if not isinstance(test.left, ast.Name):
                 continue
-            allowed = _const_set(test.comparators[0], self.env)
+            allowed = _const_set(test.comparators[0], self.env, self.shadowed)
             if not allowed:
                 continue
             if isinstance(op, ast.NotIn):
@@ -413,19 +452,19 @@ class _Context:
             if isinstance(value, ast.BoolOp) and isinstance(value.op, ast.Or):
                 # `getenv("PW", "") or "hunter2"` 不是安全兜底：每个分支都必须是空
                 if all(
-                    _empty_getenv(item, self.aliases)
-                    or _const_str(item, self.env) == ""
+                    _empty_getenv(item, self.aliases, self.rebound, self.shadowed)
+                    or _const_str(item, self.env, shadowed=self.shadowed) == ""
                     for item in value.values
                 ):
                     return "凭证来自 os.getenv，缺省为空字符串"
                 return None
-            if _empty_getenv(value, self.aliases):
+            if _empty_getenv(value, self.aliases, self.rebound, self.shadowed):
                 return "凭证来自 os.getenv，缺省为空字符串"
             targets = stmt.targets if isinstance(stmt, ast.Assign) else [stmt.target]
             names = [name for target in targets for name in _store_names(target)]
             if names and all(_plain_config_name(name) for name in names):
                 return "变量名由普通配置词组成，不含凭证词"
-            text = _const_str(value, self.env)
+            text = _const_str(value, self.env, shadowed=self.shadowed)
             if (
                 text is not None
                 and names
@@ -439,9 +478,11 @@ class _Context:
         for call in self._calls_at():
             if _qualname(call.func, self.aliases) not in _ENV_NAME_CALLS:
                 continue
+            if not _call_root_trusted(call.func, self.rebound):
+                continue
             if not call.args:
                 continue
-            key = _const_str(call.args[0], self.env)
+            key = _const_str(call.args[0], self.env, shadowed=self.shadowed)
             if key is not None and _plain_config_name(key):
                 return "环境变量名由普通配置词组成，不含凭证词"
         return None
@@ -450,7 +491,12 @@ class _Context:
 # ---------- 表达式工具 ----------
 
 
-def _const_str(node: ast.expr | None, env: dict[str, ast.expr], depth: int = 0) -> str | None:
+def _const_str(
+    node: ast.expr | None,
+    env: dict[str, ast.expr],
+    depth: int = 0,
+    shadowed: frozenset[str] = frozenset(),
+) -> str | None:
     if node is None or depth > 24:
         return None
     if isinstance(node, ast.Constant):
@@ -461,7 +507,7 @@ def _const_str(node: ast.expr | None, env: dict[str, ast.expr], depth: int = 0) 
         return None
     if isinstance(node, ast.Name):
         target = env.get(node.id)
-        return None if target is None else _const_str(target, env, depth + 1)
+        return None if target is None else _const_str(target, env, depth + 1, shadowed)
     if isinstance(node, ast.JoinedStr):
         parts: list[str] = []
         for item in node.values:
@@ -469,12 +515,12 @@ def _const_str(node: ast.expr | None, env: dict[str, ast.expr], depth: int = 0) 
                 parts.append(item.value)
                 continue
             if isinstance(item, ast.FormattedValue):
-                inner = _const_str(item.value, env, depth + 1)
+                inner = _const_str(item.value, env, depth + 1, shadowed)
                 if inner is None:
                     return None
                 spec = ""
                 if item.format_spec is not None:
-                    spec = _const_str(item.format_spec, env, depth + 1)
+                    spec = _const_str(item.format_spec, env, depth + 1, shadowed)
                     if spec is None:
                         return None
                 try:
@@ -485,15 +531,15 @@ def _const_str(node: ast.expr | None, env: dict[str, ast.expr], depth: int = 0) 
             return None
         return "".join(parts)
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
-        left = _const_str(node.left, env, depth + 1)
-        right = _const_str(node.right, env, depth + 1)
+        left = _const_str(node.left, env, depth + 1, shadowed)
+        right = _const_str(node.right, env, depth + 1, shadowed)
         return None if left is None or right is None else left + right
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod):
-        template = _const_str(node.left, env, depth + 1)
+        template = _const_str(node.left, env, depth + 1, shadowed)
         if template is None or "%" not in template:
             return None
         items = node.right.elts if isinstance(node.right, ast.Tuple) else [node.right]
-        values = [_const_str(item, env, depth + 1) for item in items]
+        values = [_const_str(item, env, depth + 1, shadowed) for item in items]
         if any(value is None for value in values):
             return None
         try:
@@ -504,13 +550,16 @@ def _const_str(node: ast.expr | None, env: dict[str, ast.expr], depth: int = 0) 
         if node.keywords:
             return None
         name = _qualname(node.func, {})
-        if name in ("str", "repr") and len(node.args) == 1:
-            return _const_str(node.args[0], env, depth + 1)
+        # 本地覆盖 str()/repr() 后不再等价于内建转换，不能折叠成常量。
+        if name in ("str", "repr") and len(node.args) == 1 and name not in shadowed:
+            return _const_str(node.args[0], env, depth + 1, shadowed)
         if isinstance(node.func, ast.Attribute) and node.func.attr == "format":
-            base = _const_str(node.func.value, env, depth + 1)
+            base = _const_str(node.func.value, env, depth + 1, shadowed)
             if base is None:
                 return None
-            values = [_const_str(arg, env, depth + 1) for arg in node.args]
+            values = [
+                _const_str(arg, env, depth + 1, shadowed) for arg in node.args
+            ]
             if any(value is None for value in values):
                 return None
             try:
@@ -528,7 +577,7 @@ def _int_only(
     `shadowed` 是本作用域内被重新绑定的名字；若 `int`/`str` 被本地定义覆盖，
     就不能再按内建语义证明安全（`def int(x): return x` 会让 eval(int(u)) 变成 eval(u)）。
     """
-    if _const_str(node, env) is not None:
+    if _const_str(node, env, shadowed=shadowed) is not None:
         return True
     if isinstance(node, ast.Call):
         name = _qualname(node.func, {})
@@ -555,13 +604,14 @@ def _shell_expr_safe(
     env: dict[str, ast.expr],
     aliases: dict[str, str],
     shadowed: frozenset[str] = frozenset(),
+    rebound: frozenset[str] = frozenset(),
 ) -> str | None:
     """命令参数是否只由常量、int()、shlex.quote 或 IP 解析构成。"""
-    if _const_str(node, env) is not None:
+    if _const_str(node, env, shadowed=shadowed) is not None:
         return "命令参数是常量字符串，不含外部输入"
     if _int_only(node, env, shadowed):
         return "命令参数中的动态部分只来自 int() 转换"
-    if _shell_safe_part(node, env, aliases, shadowed=shadowed):
+    if _shell_safe_part(node, env, aliases, shadowed=shadowed, rebound=rebound):
         return "命令参数中的动态部分都经过 shlex.quote 或 IP 解析"
     return None
 
@@ -572,37 +622,41 @@ def _shell_safe_part(
     aliases: dict[str, str],
     depth: int = 0,
     shadowed: frozenset[str] = frozenset(),
+    rebound: frozenset[str] = frozenset(),
 ) -> bool:
     if depth > 12:
         return False
-    if _const_str(node, env) is not None or _int_only(node, env, shadowed):
+    if _const_str(node, env, shadowed=shadowed) is not None or _int_only(
+        node, env, shadowed
+    ):
         return True
     if isinstance(node, ast.Name):
         target = env.get(node.id)
         return target is not None and _shell_safe_part(
-            target, env, aliases, depth + 1, shadowed
+            target, env, aliases, depth + 1, shadowed, rebound
         )
     if isinstance(node, ast.Call):
         name = _qualname(node.func, aliases)
-        if name in _SHELL_SAFE_CALLS:
+        # 导入的 shlex/ipaddress 可信；被参数或赋值重绑定后就不再是那个模块。
+        if name in _SHELL_SAFE_CALLS and _call_root_trusted(node.func, rebound):
             return True
         if name == "str" and len(node.args) == 1:
             return "str" not in shadowed and _shell_safe_part(
-                node.args[0], env, aliases, depth + 1, shadowed
+                node.args[0], env, aliases, depth + 1, shadowed, rebound
             )
         return False
-    if _uuid_hex(node, aliases):
+    if _uuid_hex(node, aliases, rebound):
         return True
     if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mod)):
         return _shell_safe_part(
-            node.left, env, aliases, depth + 1, shadowed
-        ) and _shell_safe_part(node.right, env, aliases, depth + 1, shadowed)
+            node.left, env, aliases, depth + 1, shadowed, rebound
+        ) and _shell_safe_part(node.right, env, aliases, depth + 1, shadowed, rebound)
     if isinstance(node, ast.JoinedStr):
         for item in node.values:
             if isinstance(item, ast.Constant):
                 continue
             if isinstance(item, ast.FormattedValue) and _shell_safe_part(
-                item.value, env, aliases, depth + 1, shadowed
+                item.value, env, aliases, depth + 1, shadowed, rebound
             ):
                 continue
             return False
@@ -610,7 +664,9 @@ def _shell_safe_part(
     return False
 
 
-def _uuid_hex(node: ast.expr, aliases: dict[str, str]) -> bool:
+def _uuid_hex(
+    node: ast.expr, aliases: dict[str, str], rebound: frozenset[str] = frozenset()
+) -> bool:
     """`uuid.UUID(x).hex`：解析失败会抛异常，成功时只含十六进制字符。"""
     if not isinstance(node, ast.Attribute) or node.attr != "hex":
         return False
@@ -619,6 +675,7 @@ def _uuid_hex(node: ast.expr, aliases: dict[str, str]) -> bool:
         isinstance(call, ast.Call)
         and len(call.args) == 1
         and _qualname(call.func, aliases) in _UUID_CALLS
+        and _call_root_trusted(call.func, rebound)
     )
 
 
@@ -628,32 +685,38 @@ def _uuid_only(
     aliases: dict[str, str],
     depth: int = 0,
     shadowed: frozenset[str] = frozenset(),
+    rebound: frozenset[str] = frozenset(),
 ) -> bool:
     """表达式里的动态部分都来自 UUID 解析后的十六进制。"""
     if depth > 12:
         return False
-    if _const_str(node, env) is not None or _uuid_hex(node, aliases):
+    if (
+        _const_str(node, env, shadowed=shadowed) is not None
+        or _uuid_hex(node, aliases, rebound)
+    ):
         return True
     if isinstance(node, ast.Name):
         target = env.get(node.id)
-        return target is not None and _uuid_only(target, env, aliases, depth + 1, shadowed)
+        return target is not None and _uuid_only(
+            target, env, aliases, depth + 1, shadowed, rebound
+        )
     if (
         isinstance(node, ast.Call)
         and _qualname(node.func, aliases) == "str"
         and len(node.args) == 1
         and "str" not in shadowed
     ):
-        return _uuid_only(node.args[0], env, aliases, depth + 1, shadowed)
+        return _uuid_only(node.args[0], env, aliases, depth + 1, shadowed, rebound)
     if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mod)):
         return _uuid_only(
-            node.left, env, aliases, depth + 1, shadowed
-        ) and _uuid_only(node.right, env, aliases, depth + 1, shadowed)
+            node.left, env, aliases, depth + 1, shadowed, rebound
+        ) and _uuid_only(node.right, env, aliases, depth + 1, shadowed, rebound)
     if isinstance(node, ast.JoinedStr):
         for item in node.values:
             if isinstance(item, ast.Constant):
                 continue
             if isinstance(item, ast.FormattedValue) and _uuid_only(
-                item.value, env, aliases, depth + 1, shadowed
+                item.value, env, aliases, depth + 1, shadowed, rebound
             ):
                 continue
             return False
@@ -661,7 +724,12 @@ def _uuid_only(
     return False
 
 
-def _placeholder_only(node: ast.expr, env: dict[str, ast.expr], depth: int = 0) -> bool:
+def _placeholder_only(
+    node: ast.expr,
+    env: dict[str, ast.expr],
+    depth: int = 0,
+    shadowed: frozenset[str] = frozenset(),
+) -> bool:
     if depth > 12:
         return False
     if isinstance(node, ast.Constant):
@@ -670,44 +738,51 @@ def _placeholder_only(node: ast.expr, env: dict[str, ast.expr], depth: int = 0) 
         target = env.get(node.id)
         if target is None:
             return False
-        return _placeholder_only(target, env, depth + 1) or _placeholder_name(
-            target, env, depth + 1
+        return _placeholder_only(target, env, depth + 1, shadowed) or _placeholder_name(
+            target, env, depth + 1, shadowed
         )
     if isinstance(node, ast.JoinedStr):
         return all(
             isinstance(item, ast.Constant)
             or (
                 isinstance(item, ast.FormattedValue)
-                and _placeholder_only(item.value, env, depth + 1)
+                and _placeholder_only(item.value, env, depth + 1, shadowed)
             )
             for item in node.values
         )
     if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mod)):
-        return _placeholder_only(node.left, env, depth + 1) and _placeholder_only(
-            node.right, env, depth + 1
-        )
+        return _placeholder_only(
+            node.left, env, depth + 1, shadowed
+        ) and _placeholder_only(node.right, env, depth + 1, shadowed)
     return False
 
 
-def _placeholder_name(node: ast.expr, env: dict[str, ast.expr], depth: int) -> bool:
+def _placeholder_name(
+    node: ast.expr,
+    env: dict[str, ast.expr],
+    depth: int,
+    shadowed: frozenset[str] = frozenset(),
+) -> bool:
     """`,`.join(`?` for ...) / `,`.join([...])：只会生成占位符序列。"""
     if not isinstance(node, ast.Call) or len(node.args) != 1:
         return False
     func = node.func
     if not isinstance(func, ast.Attribute) or func.attr != "join":
         return False
-    if _const_str(func.value, env) is None:
+    if _const_str(func.value, env, shadowed=shadowed) is None:
         return False
     iterable = node.args[0]
     if isinstance(iterable, (ast.GeneratorExp, ast.ListComp, ast.SetComp)):
-        return _placeholder_literal(iterable.elt, env)
+        return _placeholder_literal(iterable.elt, env, shadowed)
     if isinstance(iterable, (ast.List, ast.Tuple)):
-        return all(_placeholder_literal(item, env) for item in iterable.elts)
+        return all(_placeholder_literal(item, env, shadowed) for item in iterable.elts)
     return False
 
 
-def _placeholder_literal(node: ast.expr, env: dict[str, ast.expr]) -> bool:
-    value = _const_str(node, env)
+def _placeholder_literal(
+    node: ast.expr, env: dict[str, ast.expr], shadowed: frozenset[str] = frozenset()
+) -> bool:
+    value = _const_str(node, env, shadowed=shadowed)
     return value is not None and value in _PLACEHOLDER_TEXTS
 
 
@@ -716,10 +791,11 @@ def _only_guarded(
     guarded: dict[str, int],
     env: dict[str, ast.expr],
     reassigned,
+    shadowed: frozenset[str] = frozenset(),
 ) -> bool:
     if not guarded:
         return False
-    if _const_str(node, env) is not None:
+    if _const_str(node, env, shadowed=shadowed) is not None:
         return True
     if isinstance(node, ast.Name):
         guard_line = guarded.get(node.id)
@@ -729,15 +805,15 @@ def _only_guarded(
             if isinstance(item, ast.Constant):
                 continue
             if isinstance(item, ast.FormattedValue) and _only_guarded(
-                item.value, guarded, env, reassigned
+                item.value, guarded, env, reassigned, shadowed
             ):
                 continue
             return False
         return True
     if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mod)):
         return _only_guarded(
-            node.left, guarded, env, reassigned
-        ) and _only_guarded(node.right, guarded, env, reassigned)
+            node.left, guarded, env, reassigned, shadowed
+        ) and _only_guarded(node.right, guarded, env, reassigned, shadowed)
     return False
 
 
@@ -781,6 +857,10 @@ def _collect_assignments(stmts: list[ast.stmt | ast.expr]) -> dict[str, ast.expr
             stores[node.name] = stores.get(node.name, 0) + 1
         elif isinstance(node, ast.NamedExpr):
             count(node.target)
+        elif isinstance(node, (ast.Global, ast.Nonlocal)):
+            # 作用域里声明过 global/nonlocal 的名字，赋值改的是外层变量，不是本地常量。
+            for name in node.names:
+                stores[name] = stores.get(name, 0) + 1
         elif isinstance(node, ast.comprehension):
             count(node.target)
         for child in ast.iter_child_nodes(node):
@@ -795,9 +875,12 @@ def _statements(scope: ast.AST) -> list[ast.stmt]:
     return [node for node in ast.walk(scope) if isinstance(node, ast.stmt)]
 
 
-def _bound_names(scope: ast.AST) -> set[str]:
+def _bound_names(scope: ast.AST, include_imports: bool = True) -> set[str]:
     """本作用域内绑定过的所有名字（参数、赋值、def/class、import、for/with/except、
     match 捕获、walrus、global/nonlocal），用于识别被本地覆盖的内建名（int/str）。
+
+    include_imports=False 时不计 import 绑定：导入的 os/uuid/shlex 本身可信，
+    只有被参数/赋值等重绑定后才不能再按导入别名证明安全。
 
     不深入嵌套函数/类/lambda 的函数体，避免内部同名局部变量污染外层判断。
     """
@@ -816,7 +899,8 @@ def _bound_names(scope: ast.AST) -> set[str]:
         elif isinstance(node, ast.arg):
             names.add(node.arg)
         elif isinstance(node, ast.alias):
-            names.add((node.asname or node.name).split(".")[0])
+            if include_imports:
+                names.add((node.asname or node.name).split(".")[0])
         elif isinstance(node, ast.ExceptHandler) and node.name:
             names.add(node.name)
         elif isinstance(node, (ast.Global, ast.Nonlocal)):
@@ -876,10 +960,23 @@ def _plain_config_name(name: str) -> bool:
     return True
 
 
-def _safe_yaml_ctor(call: ast.Call, aliases: dict[str, str]) -> bool:
-    """判断调用是不是 ruamel.yaml 的 YAML(typ="safe")。"""
+def _safe_yaml_ctor(
+    call: ast.Call,
+    aliases: dict[str, str],
+    rebound: frozenset[str] = frozenset(),
+) -> bool:
+    """判断调用是不是 ruamel.yaml 的 YAML(typ="safe")。
+
+    只认真正的 yaml 模块；本地 `class YAML` 或 `from 自定义模块 import YAML`
+    同名冒充时不能证明安全（它的 load 可能仍会执行任意代码）。
+    """
     name = _qualname(call.func, aliases)
-    if name != "YAML" and not name.endswith(".YAML"):
+    if not name.endswith(".YAML"):
+        return False
+    module = name.rsplit(".", 1)[0]
+    if module != "yaml" and module != "ruamel.yaml" and not module.startswith("ruamel.yaml."):
+        return False
+    if not _call_root_trusted(call.func, rebound):
         return False
     for keyword in call.keywords:
         if keyword.arg == "typ":
@@ -888,6 +985,51 @@ def _safe_yaml_ctor(call: ast.Call, aliases: dict[str, str]) -> bool:
                 and keyword.value.value == "safe"
             )
     return False
+
+
+def _root_name(func: ast.expr) -> str:
+    """调用表达式的根标识符：`uuid.UUID` → `uuid`，`quote` → `quote`。"""
+    node = func
+    while isinstance(node, ast.Attribute):
+        node = node.value
+    return node.id if isinstance(node, ast.Name) else ""
+
+
+def _call_root_trusted(func: ast.expr, rebound: frozenset[str]) -> bool:
+    """根名字没有被参数/赋值/def/class 重绑定，才可继续按导入别名判断。"""
+    root = _root_name(func)
+    return bool(root) and root not in rebound
+
+
+def _scope_enclosing(tree: ast.AST) -> dict[ast.AST, tuple[ast.AST, ...]]:
+    """每个作用域节点 → 外层**函数**作用域链。
+
+    类体不构成闭包作用域（内层函数看不到类属性），所以 ClassDef 只作为自身
+    作用域记录，不加入外层链；但它自己仍能读外层函数的局部变量。
+    """
+    result: dict[ast.AST, tuple[ast.AST, ...]] = {}
+
+    def walk(node: ast.AST, funcs: tuple[ast.AST, ...]) -> None:
+        child_funcs = funcs
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            result[node] = funcs
+            child_funcs = funcs + (node,)
+        elif isinstance(node, ast.ClassDef):
+            result[node] = funcs
+        for child in ast.iter_child_nodes(node):
+            walk(child, child_funcs)
+
+    walk(tree, ())
+    return result
+
+
+def _global_declared_names(tree: ast.AST) -> set[str]:
+    """整棵树里所有 `global X` 声明的名字（含嵌套函数），用于作废模块级常量。"""
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Global):
+            names.update(node.names)
+    return names
 
 
 def _qualname(func: ast.expr, aliases: dict[str, str]) -> str:
@@ -967,14 +1109,16 @@ def _raises(body: list[ast.stmt]) -> bool:
     return any(isinstance(stmt, ast.Raise) for stmt in body)
 
 
-def _const_set(node: ast.expr, env: dict[str, ast.expr]) -> set[str] | None:
+def _const_set(
+    node: ast.expr, env: dict[str, ast.expr], shadowed: frozenset[str] = frozenset()
+) -> set[str] | None:
     if isinstance(node, ast.Name):
         target = env.get(node.id)
-        return None if target is None else _const_set(target, env)
+        return None if target is None else _const_set(target, env, shadowed)
     if isinstance(node, (ast.Set, ast.Tuple, ast.List)):
         values: set[str] = set()
         for item in node.elts:
-            text = _const_str(item, env)
+            text = _const_str(item, env, shadowed=shadowed)
             if text is None:
                 return None
             values.add(text)
@@ -1011,11 +1155,18 @@ def _is_literal(text: str) -> bool:
     return all(isinstance(node, _INERT_NODES) for node in ast.walk(tree))
 
 
-def _empty_getenv(node: ast.expr, aliases: dict[str, str]) -> bool:
+def _empty_getenv(
+    node: ast.expr,
+    aliases: dict[str, str],
+    rebound: frozenset[str] = frozenset(),
+    shadowed: frozenset[str] = frozenset(),
+) -> bool:
     if not isinstance(node, ast.Call) or len(node.args) < 2:
         return False
     name = _qualname(node.func, aliases)
     if name not in ("os.getenv", "getenv", "os.environ.get", "environ.get"):
         return False
-    default = _const_str(node.args[1], {})
+    if not _call_root_trusted(node.func, rebound):
+        return False
+    default = _const_str(node.args[1], {}, shadowed=shadowed)
     return default == ""
