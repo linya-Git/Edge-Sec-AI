@@ -398,8 +398,8 @@ class SuppressionTest(unittest.TestCase):
     def test_credential_names_are_never_suppressed(self):
         snippets = [
             (1, 'DB_PASSWORD = "hunter2"\n'),
-            (1, 'authToken = "{{SECRET_j4v0n2oa}}"\n'),
-            (1, 'dbpassword = "{{SECRET_h1n0u1jt}}"\n'),
+            (1, 'authToken = "abc123"\n'),
+            (1, 'dbpassword = "abc123"\n'),
             # 变量名像“名字”，但值不是环境变量/头名，仍交给模型。
             (1, 'TOKEN_ENV = "hunter2"\n'),
             (1, 'TOKEN_HEADER = "hunter2"\n'),

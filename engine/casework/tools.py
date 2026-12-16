@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Optional, Protocol
 
-from engine.ingest.ingest import Alert
+from engine.ingest.ingest import Alert, mask_secrets
 from engine.redact import redact_quoted
 
 MAX_FIELD_CHARS = 400
@@ -234,7 +234,7 @@ class ToolBox:
         except Exception as exc:  # noqa: BLE001 - 工具失败要显式返回，不静默
             return ToolResult(
                 ok=False, error=f"tool_failed:{type(exc).__name__}",
-                details=(_clip(str(exc)),),
+                details=(_clip(redact_quoted(mask_secrets(str(exc)))),),
             )
 
     def _alert_context(self) -> ToolResult:

@@ -17,7 +17,25 @@ from engine.casework.tools import (
     ToolResult,
     validate_tool_call,
 )
+from engine.ingest.ingest import mask_secrets
 from engine.redact import redact_quoted
+
+
+def _scrub_text(text: str) -> str:
+    """掩码引号内取值与 key=value 形式的凭据，用于落盘/上报前清洗。"""
+    return redact_quoted(mask_secrets(text))
+
+
+def _scrub(value):
+    """递归清洗工具调用参数里的字符串值（不改结构）。"""
+    if isinstance(value, str):
+        return _scrub_text(value)
+    if isinstance(value, dict):
+        return {k: _scrub(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_scrub(v) for v in value]
+    return value
+
 
 MAX_STEPS = 3
 MAX_TURNS = MAX_STEPS + 4
@@ -355,7 +373,7 @@ def run_agent(
             overreach.extend(_classify_overreach(errors))
             if repair_open:
                 steps.append(AgentStep(
-                    turn=turns, tool=name, arguments=args, errors=errors,
+                    turn=turns, tool=name, arguments=_scrub(args), errors=errors,
                     latency_ms=latency, repair=True,
                 ))
                 stop = "unrepaired_invalid_call"
@@ -364,7 +382,7 @@ def run_agent(
             repair_open = True
             repairs += 1
             steps.append(AgentStep(
-                turn=turns, tool=name, arguments=args, errors=errors,
+                turn=turns, tool=name, arguments=_scrub(args), errors=errors,
                 latency_ms=latency, repair=False,
             ))
             messages.append(_tool_message(name, {
@@ -388,7 +406,7 @@ def run_agent(
             submitted = True
             supported = set(required).issubset(set(cited))
             steps.append(AgentStep(
-                turn=turns, tool=name, arguments=args, errors=(),
+                turn=turns, tool=name, arguments=_scrub(args), errors=(),
                 evidence_id=",".join(cited) if cited else "",
                 latency_ms=latency,
             ))
@@ -397,7 +415,7 @@ def run_agent(
 
         if investigation_steps >= max_steps:
             steps.append(AgentStep(
-                turn=turns, tool=name, arguments=args,
+                turn=turns, tool=name, arguments=_scrub(args),
                 errors=("step_limit_exceeded",), latency_ms=latency,
             ))
             stop = "step_limit"
@@ -409,7 +427,7 @@ def run_agent(
         if evidence_id and evidence_id not in collected:
             collected.append(evidence_id)
         steps.append(AgentStep(
-            turn=turns, tool=name, arguments=args,
+            turn=turns, tool=name, arguments=_scrub(args),
             evidence_id=evidence_id, latency_ms=latency,
         ))
         messages.append(_tool_message(name, _tool_payload(result)))
@@ -433,5 +451,5 @@ def run_agent(
         forged_evidence=forged,
         policy_rejections=policy_rejections,
         failures=tuple(failures),
-        final_text=final_text[:MAX_CONTEXT_CHARS],
+        final_text=_scrub_text(final_text)[:MAX_CONTEXT_CHARS],
     )
