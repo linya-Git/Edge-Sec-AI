@@ -109,7 +109,11 @@ def _window_buckets(rows: list[dict], flags: list[bool], minutes: int) -> dict[s
 
     buckets: dict[str, dict] = {}
     for row, hit in zip(rows, flags):
-        epoch = int(datetime.fromisoformat(row["timestamp"]).timestamp())
+        # Python 3.10 的 fromisoformat 不认尾部 Z（3.11 才支持），先换成 +00:00
+        ts = row["timestamp"]
+        if ts.endswith("Z"):
+            ts = ts[:-1] + "+00:00"
+        epoch = int(datetime.fromisoformat(ts).timestamp())
         key = str(epoch - epoch % (minutes * 60))
         b = buckets.setdefault(key, {"malicious": False, "hits": 0, "n": 0})
         b["n"] += 1
