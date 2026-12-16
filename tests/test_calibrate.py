@@ -72,6 +72,23 @@ class IsotonicTest(unittest.TestCase):
         self.assertGreaterEqual(float(out[0]), 0.0)
         self.assertLessEqual(float(out[-1]), 1.0)
 
+    def test_same_score_maps_to_single_value(self):
+        # 校准值是「分数」的函数：相同分数必须得到同一个校准概率，断点不得重复。
+        scores = np.array([0.2, 0.2, 0.2, 0.8, 0.8])
+        labels = np.array([0, 1, 0, 1, 1])
+        pts = fit_isotonic(scores, labels)
+        xs = [x for x, _ in pts]
+        self.assertEqual(xs, sorted(set(xs)))  # 分数严格递增、无重复断点
+        # 0.2 的三个样本总正率 1/3；0.8 的两个样本正率 1
+        self.assertAlmostEqual(float(apply_isotonic(pts, [0.2])[0]), 1 / 3, places=6)
+        self.assertAlmostEqual(float(apply_isotonic(pts, [0.8])[0]), 1.0, places=6)
+
+        # 若同分数块与相邻块违序而被合并，也仍保持单调不减、单值。
+        pts2 = fit_isotonic(np.array([0.5, 0.5, 0.6]), np.array([1, 0, 0]))
+        ys2 = [v for _, v in pts2]
+        self.assertEqual(ys2, sorted(ys2))
+        self.assertEqual([x for x, _ in pts2], sorted(set(x for x, _ in pts2)))
+
     def test_isotonic_reduces_ece_on_step_curve(self):
         # 真实率在 0.5 处跳变；模型给的是线性概率 → ECE 大，保序应改善
         scores = np.linspace(0.01, 0.99, 200)

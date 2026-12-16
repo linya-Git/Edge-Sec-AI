@@ -80,7 +80,9 @@ def apply_temperature(scores, temperature: float) -> np.ndarray:
 def fit_isotonic(scores, labels) -> list[tuple[float, float]]:
     """保序回归（PAV）：返回单调不减的分段断点 [(score, calibrated), ...]。
 
-    训练集很小时容易过拟合；对外发布前应在一份未参与拟合的数据上核对 ECE。
+    同一分数的样本必须先归并：校准值是「分数」的函数，相同分数只能对应同一个
+    校准概率；否则会产出重复断点，np.interp 行为未定义。训练集很小时容易过拟合，
+    对外发布前应在一份未参与拟合的数据上核对 ECE。
     """
     s = np.asarray(scores, dtype=float)
     y = np.asarray(labels, dtype=float)
@@ -88,16 +90,33 @@ def fit_isotonic(scores, labels) -> list[tuple[float, float]]:
         raise ValueError("scores 与 labels 必须等长且非空")
     order = np.argsort(s, kind="stable")
     xs, ys = s[order], y[order]
-    # PAV：合并相邻违序块，取块内均值。
-    blocks: list[list[float]] = []  # [weight, mean, min_x, max_x]
+    # 先按相同分数归并成（分数、权重、标签和），保证同一分数只出现一次。
+    uniq: list[float] = []
+    weights: list[float] = []
+    sums: list[float] = []
     for x, val in zip(xs, ys):
-        blocks.append([1.0, float(val), float(x), float(x)])
-        while len(blocks) > 1 and blocks[-2][1] > blocks[-1][1]:
-            w1, m1, lo1, _ = blocks[-2]
-            w2, m2, _, hi2 = blocks[-1]
-            blocks[-2:] = [[w1 + w2, (w1 * m1 + w2 * m2) / (w1 + w2), lo1, hi2]]
-    # 断点取每个块的 (右端分数, 块均值)，保证按分数单调不减。
-    return [(hi, m) for _, m, _, hi in blocks]
+        if uniq and x == uniq[-1]:
+            weights[-1] += 1.0
+            sums[-1] += float(val)
+        else:
+            uniq.append(float(x))
+            weights.append(1.0)
+            sums.append(float(val))
+    # PAV：对（权重、标签和）做保序回归，相邻违序块合并，记录块覆盖的唯一分数区间。
+    blocks: list[list] = []  # [weight, sum, start_idx, end_idx]
+    for i in range(len(uniq)):
+        blocks.append([weights[i], sums[i], i, i])
+        while len(blocks) > 1 and (blocks[-2][1] / blocks[-2][0]) > (blocks[-1][1] / blocks[-1][0]):
+            w1, s1, start, _ = blocks[-2]
+            w2, s2, _, end = blocks[-1]
+            blocks[-2:] = [[w1 + w2, s1 + s2, start, end]]
+    # 展开：每个唯一分数映射到其所在块的均值；分数严格递增、值单调不减。
+    points: list[tuple[float, float]] = []
+    for weight, total, start, end in blocks:
+        mean = total / weight
+        for i in range(int(start), int(end) + 1):
+            points.append((uniq[i], mean))
+    return points
 
 
 def apply_isotonic(points: list[tuple[float, float]], scores) -> np.ndarray:
