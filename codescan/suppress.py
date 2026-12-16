@@ -120,8 +120,11 @@ class _Analysis:
         self.tree = tree
         self.aliases = _import_aliases(tree)
         self.module_env = _collect_assignments(tree.body)
+        # 模块级绑定名（含 def/class/import），用于识别被全局覆盖的内建名（int/str）。
+        self.module_bound = _bound_names(tree)
         self._scope_by_line: list[ast.AST] = [tree] * (len(code.splitlines()) + 2)
         self._env_cache: dict[ast.AST, dict[str, ast.expr]] = {}
+        self._bound_cache: dict[ast.AST, frozenset[str]] = {}
         for node in ast.walk(tree):
             if not isinstance(
                 node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)
@@ -161,6 +164,14 @@ class _Analysis:
         env = {name: node for name, node in env.items() if name not in params}
         self._env_cache[scope] = env
         return env
+
+    def bound_for(self, scope: ast.AST) -> frozenset[str]:
+        """作用域内绑定名（本地 ∪ 模块级），缓存避免同一作用域重复遍历。"""
+        cached = self._bound_cache.get(scope)
+        if cached is None:
+            cached = frozenset(_bound_names(scope) | self.module_bound)
+            self._bound_cache[scope] = cached
+        return cached
 
 
 def _analysis(code: str) -> _Analysis:
@@ -205,6 +216,8 @@ class _Context:
         self.aliases = analysis.aliases
         self.scope = analysis.scope_at(line)
         self.env = analysis.env_for(self.scope)
+        # 名字在函数体内解析到本地→全局(模块)→内建；本地或模块绑定了 int/str 就覆盖了内建。
+        self.shadowed = analysis.bound_for(self.scope)
 
     def _reassigned(self, name: str, after_line: int) -> bool:
         """白名单校验之后、sink 之前，名字是否被重新绑定。"""
@@ -231,7 +244,7 @@ class _Context:
             if name in _COMMAND_SINKS:
                 if not call.args:
                     return None
-                reason = _shell_expr_safe(call.args[0], self.env, self.aliases)
+                reason = _shell_expr_safe(call.args[0], self.env, self.aliases, self.shadowed)
                 if reason is None:
                     return None
                 reasons.append(reason)
@@ -240,7 +253,7 @@ class _Context:
                     continue
                 if not call.args:
                     return None
-                reason = _shell_expr_safe(call.args[0], self.env, self.aliases)
+                reason = _shell_expr_safe(call.args[0], self.env, self.aliases, self.shadowed)
                 if reason is None:
                     return None
                 reasons.append(f"shell=True，但{reason}")
@@ -286,7 +299,7 @@ class _Context:
             # eval(str(int(x))) 只可能是数字，无法构成可执行代码。
             # 只认显式调用表达式；常量名字（可能是后门字符串）仍走上面的字面量检查。
             if isinstance(call.args[0], ast.Call) and _int_only(
-                call.args[0], self.env
+                call.args[0], self.env, self.shadowed
             ):
                 continue
             # 常量不等于安全：`code = "__import__('os')..."; eval(code)` 是后门。
@@ -348,9 +361,9 @@ class _Context:
     def _sql_expr_safe(self, expr: ast.expr, has_params: bool) -> str | None:
         if _const_str(expr, self.env) is not None:
             return "SQL 语句由常量构成，不含外部输入"
-        if _int_only(expr, self.env):
+        if _int_only(expr, self.env, self.shadowed):
             return "动态部分只来自 int() 转换，无法注入 SQL 语法"
-        if _uuid_only(expr, self.env, self.aliases):
+        if _uuid_only(expr, self.env, self.aliases, shadowed=self.shadowed):
             return "动态部分只来自 UUID 解析后的十六进制，无法注入 SQL 语法"
         if _only_guarded(expr, self._guarded_names(), self.env, self._reassigned):
             return "动态部分来自白名单校验过的名字"
@@ -507,24 +520,30 @@ def _const_str(node: ast.expr | None, env: dict[str, ast.expr], depth: int = 0) 
     return None
 
 
-def _int_only(node: ast.expr, env: dict[str, ast.expr]) -> bool:
-    """表达式里的所有动态部分都包在 int() 里：拼出来只能是数字。"""
+def _int_only(
+    node: ast.expr, env: dict[str, ast.expr], shadowed: frozenset[str] = frozenset()
+) -> bool:
+    """表达式里的所有动态部分都包在 int() 里：拼出来只能是数字。
+
+    `shadowed` 是本作用域内被重新绑定的名字；若 `int`/`str` 被本地定义覆盖，
+    就不能再按内建语义证明安全（`def int(x): return x` 会让 eval(int(u)) 变成 eval(u)）。
+    """
     if _const_str(node, env) is not None:
         return True
     if isinstance(node, ast.Call):
         name = _qualname(node.func, {})
         if name == "int" and node.args:
-            return True
+            return "int" not in shadowed
         if name == "str" and len(node.args) == 1:
-            return _int_only(node.args[0], env)
+            return "str" not in shadowed and _int_only(node.args[0], env, shadowed)
         return False
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
-        return _int_only(node.left, env) and _int_only(node.right, env)
+        return _int_only(node.left, env, shadowed) and _int_only(node.right, env, shadowed)
     if isinstance(node, ast.JoinedStr):
         for item in node.values:
             if isinstance(item, ast.Constant):
                 continue
-            if isinstance(item, ast.FormattedValue) and _int_only(item.value, env):
+            if isinstance(item, ast.FormattedValue) and _int_only(item.value, env, shadowed):
                 continue
             return False
         return True
@@ -532,14 +551,17 @@ def _int_only(node: ast.expr, env: dict[str, ast.expr]) -> bool:
 
 
 def _shell_expr_safe(
-    node: ast.expr, env: dict[str, ast.expr], aliases: dict[str, str]
+    node: ast.expr,
+    env: dict[str, ast.expr],
+    aliases: dict[str, str],
+    shadowed: frozenset[str] = frozenset(),
 ) -> str | None:
     """命令参数是否只由常量、int()、shlex.quote 或 IP 解析构成。"""
     if _const_str(node, env) is not None:
         return "命令参数是常量字符串，不含外部输入"
-    if _int_only(node, env):
+    if _int_only(node, env, shadowed):
         return "命令参数中的动态部分只来自 int() 转换"
-    if _shell_safe_part(node, env, aliases):
+    if _shell_safe_part(node, env, aliases, shadowed=shadowed):
         return "命令参数中的动态部分都经过 shlex.quote 或 IP 解析"
     return None
 
@@ -549,35 +571,38 @@ def _shell_safe_part(
     env: dict[str, ast.expr],
     aliases: dict[str, str],
     depth: int = 0,
+    shadowed: frozenset[str] = frozenset(),
 ) -> bool:
     if depth > 12:
         return False
-    if _const_str(node, env) is not None or _int_only(node, env):
+    if _const_str(node, env) is not None or _int_only(node, env, shadowed):
         return True
     if isinstance(node, ast.Name):
         target = env.get(node.id)
         return target is not None and _shell_safe_part(
-            target, env, aliases, depth + 1
+            target, env, aliases, depth + 1, shadowed
         )
     if isinstance(node, ast.Call):
         name = _qualname(node.func, aliases)
         if name in _SHELL_SAFE_CALLS:
             return True
         if name == "str" and len(node.args) == 1:
-            return _shell_safe_part(node.args[0], env, aliases, depth + 1)
+            return "str" not in shadowed and _shell_safe_part(
+                node.args[0], env, aliases, depth + 1, shadowed
+            )
         return False
     if _uuid_hex(node, aliases):
         return True
     if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mod)):
         return _shell_safe_part(
-            node.left, env, aliases, depth + 1
-        ) and _shell_safe_part(node.right, env, aliases, depth + 1)
+            node.left, env, aliases, depth + 1, shadowed
+        ) and _shell_safe_part(node.right, env, aliases, depth + 1, shadowed)
     if isinstance(node, ast.JoinedStr):
         for item in node.values:
             if isinstance(item, ast.Constant):
                 continue
             if isinstance(item, ast.FormattedValue) and _shell_safe_part(
-                item.value, env, aliases, depth + 1
+                item.value, env, aliases, depth + 1, shadowed
             ):
                 continue
             return False
@@ -602,6 +627,7 @@ def _uuid_only(
     env: dict[str, ast.expr],
     aliases: dict[str, str],
     depth: int = 0,
+    shadowed: frozenset[str] = frozenset(),
 ) -> bool:
     """表达式里的动态部分都来自 UUID 解析后的十六进制。"""
     if depth > 12:
@@ -610,23 +636,24 @@ def _uuid_only(
         return True
     if isinstance(node, ast.Name):
         target = env.get(node.id)
-        return target is not None and _uuid_only(target, env, aliases, depth + 1)
+        return target is not None and _uuid_only(target, env, aliases, depth + 1, shadowed)
     if (
         isinstance(node, ast.Call)
         and _qualname(node.func, aliases) == "str"
         and len(node.args) == 1
+        and "str" not in shadowed
     ):
-        return _uuid_only(node.args[0], env, aliases, depth + 1)
+        return _uuid_only(node.args[0], env, aliases, depth + 1, shadowed)
     if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mod)):
         return _uuid_only(
-            node.left, env, aliases, depth + 1
-        ) and _uuid_only(node.right, env, aliases, depth + 1)
+            node.left, env, aliases, depth + 1, shadowed
+        ) and _uuid_only(node.right, env, aliases, depth + 1, shadowed)
     if isinstance(node, ast.JoinedStr):
         for item in node.values:
             if isinstance(item, ast.Constant):
                 continue
             if isinstance(item, ast.FormattedValue) and _uuid_only(
-                item.value, env, aliases, depth + 1
+                item.value, env, aliases, depth + 1, shadowed
             ):
                 continue
             return False
@@ -766,6 +793,49 @@ def _collect_assignments(stmts: list[ast.stmt | ast.expr]) -> dict[str, ast.expr
 
 def _statements(scope: ast.AST) -> list[ast.stmt]:
     return [node for node in ast.walk(scope) if isinstance(node, ast.stmt)]
+
+
+def _bound_names(scope: ast.AST) -> set[str]:
+    """本作用域内绑定过的所有名字（参数、赋值、def/class、import、for/with/except、
+    match 捕获、walrus、global/nonlocal），用于识别被本地覆盖的内建名（int/str）。
+
+    不深入嵌套函数/类/lambda 的函数体，避免内部同名局部变量污染外层判断。
+    """
+    names: set[str] = set()
+    if isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+        names |= _scope_args(scope)
+
+    def visit(node: ast.AST) -> None:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+            if node is not scope:
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    names.add(node.name)
+                return
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            names.add(node.id)
+        elif isinstance(node, ast.arg):
+            names.add(node.arg)
+        elif isinstance(node, ast.alias):
+            names.add((node.asname or node.name).split(".")[0])
+        elif isinstance(node, ast.ExceptHandler) and node.name:
+            names.add(node.name)
+        elif isinstance(node, (ast.Global, ast.Nonlocal)):
+            names.update(node.names)
+        elif isinstance(node, ast.MatchAs) and node.name:
+            names.add(node.name)
+        elif isinstance(node, ast.MatchStar) and node.name:
+            names.add(node.name)
+        elif isinstance(node, ast.MatchMapping) and node.rest:
+            names.add(node.rest)
+        for child in ast.iter_child_nodes(node):
+            visit(child)
+
+    if isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+        for stmt in _scope_body(scope):
+            visit(stmt)
+    else:
+        visit(scope)
+    return names
 
 
 def _import_aliases(tree: ast.Module) -> dict[str, str]:

@@ -426,6 +426,25 @@ class SuppressionTest(unittest.TestCase):
             with self.subTest(code=code.strip()):
                 self.assertIsNone(explain_safe(code, "硬编码凭证", line))
 
+    def test_shadowed_builtins_cannot_prove_safety(self):
+        """本地覆盖 int() 后，eval(int(x)) / "..."+str(int(x)) 不再等价于内建转换，不能判安全。"""
+        snippets = [
+            (
+                "代码执行",
+                6,
+                'def int(x):\n    return x\n\n\ndef f(u):\n    return eval(int(u))\n',
+            ),
+            (
+                "命令注入",
+                7,
+                'def int(x):\n    return x\n\n\ndef f(u):\n    import subprocess\n'
+                '    subprocess.run("ls " + str(int(u)), shell=True)\n',
+            ),
+        ]
+        for vuln_type, line, code in snippets:
+            with self.subTest(code=code.splitlines()[line - 1].strip()):
+                self.assertIsNone(explain_safe(code, vuln_type, line))
+
     def test_unsafe_deserialization_is_never_suppressed(self):
         snippets = [
             (
