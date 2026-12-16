@@ -76,11 +76,20 @@ def parse_ebpf(raw: str) -> tuple[str, dict[str, str]]:
 
 
 def _bucket(value: str, table: tuple[tuple[str, tuple[str, ...]], ...]) -> str:
-    lowered = value.lower()
+    """按「最长命中」归桶。
+
+    comm 名会被内核截断到 15 字符，所以用前缀匹配；但必须取最长匹配，否则
+    `sshd-session` 会被更短的 `sshd` 抢先归桶，导致 comm_sshd_session/pcomm 特征恒为 0。
+    """
+    lowered = (value or "").lower()
+    best = "other"
+    best_len = -1
     for name, members in table:
-        if any(lowered == mm or lowered.startswith(mm) for mm in members):
-            return name
-    return "other"
+        for mm in members:
+            if (lowered == mm or lowered.startswith(mm)) and len(mm) > best_len:
+                best = name
+                best_len = len(mm)
+    return best
 
 
 def _looks_private(ip: str) -> bool:

@@ -109,6 +109,25 @@ class FeatureValueTest(unittest.TestCase):
         self.assertEqual(_at(v, EBPF_NAMES, "path_passwd"), 1.0)
 
 
+class BucketTest(unittest.TestCase):
+    def test_sshd_session_comm_bucketed_separately(self):
+        raw = "2026-03-01T22:46:20Z open pid=1 comm=sshd-session path=/lib/x.so flags=O_RDONLY"
+        v = ebpf_vector(row(raw))
+        self.assertEqual(_at(v, EBPF_NAMES, "comm_sshd_session"), 1.0)
+        self.assertEqual(_at(v, EBPF_NAMES, "comm_sshd"), 0.0)
+
+    def test_sshd_comm_stays_sshd(self):
+        v = ebpf_vector(row(RAW_A))
+        self.assertEqual(_at(v, EBPF_NAMES, "comm_sshd"), 1.0)
+        self.assertEqual(_at(v, EBPF_NAMES, "comm_sshd_session"), 0.0)
+
+    def test_parent_sshd_session_not_swallowed_by_sshd(self):
+        raw = "2026-03-01T22:46:37Z execve pid=1 comm=cat parent_comm=sshd-session args=/bin/cat"
+        v = ebpf_vector(row(raw, "ebpf_process"))
+        self.assertEqual(_at(v, EBPF_NAMES, "pcomm_sshd-session"), 1.0)
+        self.assertEqual(_at(v, EBPF_NAMES, "pcomm_sshd"), 0.0)
+
+
 class ShapeTest(unittest.TestCase):
     def test_vector_length_and_concat(self):
         r = row(RAW_A)
