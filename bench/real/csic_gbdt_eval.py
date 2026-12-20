@@ -101,6 +101,25 @@ def _operating_points(y_true, scores, targets=(0.0, 0.01, 0.02, 0.05, 0.10)) -> 
     return out
 
 
+def _union_at_budget(rule_pred, scores, threshold, y_true) -> dict:
+    """规则 ∪ (GBDT 分数 ≥ threshold) 在给定阈值下的召回/FPR/补回率。"""
+    y = list(y_true)
+    union_pred = [
+        bool(r) or (float(s) >= float(threshold))
+        for r, s in zip(rule_pred, scores)
+    ]
+    mal = [i for i, label in enumerate(y) if label == 1]
+    ben = [i for i, label in enumerate(y) if label == 0]
+    missed = [i for i in mal if not rule_pred[i]]
+    return {
+        "recall": sum(union_pred[i] for i in mal) / len(mal) if mal else 0.0,
+        "fpr": sum(union_pred[i] for i in ben) / len(ben) if ben else 0.0,
+        "recall_on_rule_missed": (
+            sum(union_pred[i] for i in missed) / len(missed) if missed else None
+        ),
+    }
+
+
 def _bucket(key: str, mod: int = 5, salt: str = "") -> int:
     """确定性分桶：sha1(salt + key) mod mod；与文件顺序无关。"""
     digest = hashlib.sha1((salt + "\x00" + key).encode("utf-8")).hexdigest()
@@ -190,6 +209,11 @@ def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test,
         "recall": float(union_pred[mal].mean()),
         "fpr": float(union_pred[ben].mean()),
     }
+    threshold_01 = gbdt["operating_points"]["0.01"]["threshold"]
+    union_01 = _union_at_budget(rule_pred, scores, threshold_01, y_test)
+    union_01["threshold"] = threshold_01
+    union_01["gbdt_recall"] = gbdt["operating_points"]["0.01"]["recall"]
+    union_01["gbdt_fpr"] = gbdt["operating_points"]["0.01"]["fpr"]
 
     rule_hit_mal = mal & rule_pred
     gbdt_miss_on_rule_hit = int((rule_hit_mal & ~pred).sum())
@@ -211,6 +235,7 @@ def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test,
         "rule_only": rule_only,
         "complement": complement,
         "union": union,
+        "union_at_fpr_1pct": union_01,
         "gbdt_miss_on_rule_hit": gbdt_miss_on_rule_hit,
         "permutation_importance": dict(
             sorted(importance.items(), key=lambda kv: -kv[1])[:10]
@@ -288,6 +313,7 @@ def evaluate() -> dict:
             "rule_only": sc["rule_only"],
             "complement": sc["complement"],
             "union": sc["union"],
+            "union_at_fpr_1pct": sc["union_at_fpr_1pct"],
         })
 
     _compact(
@@ -357,6 +383,9 @@ def _scenario_md(sc: dict, n_features: int, rule_count: int) -> str:
   FPR=0 → 召回 {g['operating_points']['0.00']['recall']*100:.1f}%；
   FPR≤1% → {g['operating_points']['0.01']['recall']*100:.1f}%（阈值 {g['operating_points']['0.01']['threshold']:.3f}）；
   FPR≤5% → {g['operating_points']['0.05']['recall']*100:.1f}%（阈值 {g['operating_points']['0.05']['threshold']:.3f}）
+- 并集（规则 ∪ GBDT@FPR≤1%）：召回 {sc['union_at_fpr_1pct']['recall']*100:.1f}% /
+  FPR {sc['union_at_fpr_1pct']['fpr']*100:.2f}%；规则漏检攻击补回
+  {sc['union_at_fpr_1pct']['recall_on_rule_missed']*100:.1f}%
 - 互补性：规则未命中（且非噪音规则）的攻击 {c['attacks_missed_by_rule']} 条里，
   GBDT 补回 **{c['gbdt_caught_on_missed']}** 条（{c['gbdt_recall_on_rule_missed']*100:.1f}%）
 - 规则已命中的攻击里 GBDT 还漏 {sc['gbdt_miss_on_rule_hit']} 条
@@ -376,20 +405,23 @@ def _robustness_md(rows: list[dict]) -> str:
     if not rows:
         return "（未跑跨切分稳健性）"
     lines = [
-        "| 切分 | GBDT 召回 | GBDT FPR | AUC | FPR≤1% 召回 | 规则召回 | 补回率（规则漏检） | 攻击 test | 正常 test |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| 切分 | GBDT 召回 | GBDT FPR | AUC | FPR≤1% 召回 | 规则召回 | 并集召回@FPR≤1% | 补回率（规则漏检） | 攻击 test | 正常 test |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for row in rows:
         comp = row["complement"]["gbdt_recall_on_rule_missed"]
         comp_s = f"{comp*100:.1f}%" if comp is not None else "—"
         op = row["gbdt"].get("operating_points", {}).get("0.01")
         op_s = f"{op['recall']*100:.1f}%" if op else "—"
+        u01 = row.get("union_at_fpr_1pct")
+        u01_s = f"{u01['recall']*100:.1f}%" if u01 else "—"
         lines.append(
             f"| `{row['name']}` | {row['gbdt']['recall']*100:.1f}% "
             f"| {row['gbdt']['fpr']*100:.2f}% "
             f"| {row['gbdt'].get('auc', 0):.3f} "
             f"| {op_s} "
             f"| {row['rule_only']['recall']*100:.1f}% "
+            f"| {u01_s} "
             f"| {comp_s} "
             f"| {row['n_test_attack']} | {row['n_test_benign']} |"
         )
@@ -451,11 +483,13 @@ def main(argv=None) -> int:
     for key in ("raw", "dedup", "dedup_no_generator_fingerprint"):
         sc = report[key]
         print(key, json.dumps({k: sc[k] for k in
-                               ("gbdt", "rule_only", "complement", "union")},
+                               ("gbdt", "rule_only", "complement", "union",
+                                "union_at_fpr_1pct")},
                               ensure_ascii=False))
     for row in report.get("robustness", []):
         print("robustness", row["name"], json.dumps(
-            {k: row[k] for k in ("gbdt", "rule_only", "complement", "union")},
+            {k: row[k] for k in ("gbdt", "rule_only", "complement", "union",
+                                 "union_at_fpr_1pct")},
             ensure_ascii=False))
     print(f"wrote {args.out_json} / {args.out_md}")
     return 0

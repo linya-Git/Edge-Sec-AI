@@ -2,7 +2,12 @@
 import unittest
 from types import SimpleNamespace
 
-from bench.real.csic_gbdt_eval import _bucket, _operating_points, _split_by_key
+from bench.real.csic_gbdt_eval import (
+    _bucket,
+    _operating_points,
+    _split_by_key,
+    _union_at_budget,
+)
 
 
 def _row(text, path="/a"):
@@ -76,6 +81,31 @@ class OperatingPointsTest(unittest.TestCase):
         ops = _operating_points(y, s, targets=(0.0, 0.01, 0.02, 0.05, 0.10))
         for target, row in ops.items():
             self.assertLessEqual(row["fpr"], float(target) + 1e-9)
+
+
+class UnionAtBudgetTest(unittest.TestCase):
+    def test_union_keeps_rule_hits_and_adds_gbdt(self):
+        y = [1, 1, 1, 0, 0]
+        rule = [True, False, False, False, False]
+        scores = [0.1, 0.9, 0.2, 0.1, 0.05]
+        row = _union_at_budget(rule, scores, 0.5, y)
+        self.assertAlmostEqual(row["recall"], 2 / 3)
+        self.assertEqual(row["fpr"], 0.0)
+        # 规则漏检 2 条里，GBDT 补回 1 条
+        self.assertAlmostEqual(row["recall_on_rule_missed"], 0.5)
+
+    def test_union_fpr_counts_benign_gbdt_hits(self):
+        y = [1, 0, 0]
+        rule = [False, False, False]
+        scores = [0.9, 0.8, 0.1]
+        row = _union_at_budget(rule, scores, 0.5, y)
+        self.assertAlmostEqual(row["recall"], 1.0)
+        self.assertAlmostEqual(row["fpr"], 0.5)
+
+    def test_no_rule_missed_returns_none_complement(self):
+        y = [1]
+        row = _union_at_budget([True], [0.1], 0.5, y)
+        self.assertIsNone(row["recall_on_rule_missed"])
 
 
 if __name__ == "__main__":
