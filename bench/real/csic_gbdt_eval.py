@@ -183,6 +183,33 @@ def _select_threshold_quantile(scores, fraction: float) -> float | None:
     return ordered[min(k, len(ordered)) - 1]
 
 
+def _select_threshold_mixture(scores, labels, attack_share: float,
+                              budget: float) -> float | None:
+    """按假设流行率 attack_share 加权后的混合分布取分位阈值。
+
+    部署流中攻击占比 π 远低于评测集；把校准样本按类别重加权成 π 的混合流，
+    取使“告警占总流量比例”≈ budget 的分数阈值。仅用于模拟低流行率下的
+    无监督分位预算；真实部署可直接对未标注流取分位（不需标签）。
+    """
+    if not (0.0 < attack_share < 1.0):
+        raise ValueError("attack_share 必须在 (0, 1) 内")
+    if not (0.0 < budget <= 1.0):
+        raise ValueError("budget 必须在 (0, 1] 内")
+    n_att = sum(1 for y in labels if y == 1)
+    n_ben = len(labels) - n_att
+    if not n_att or not n_ben:
+        return None
+    w_att = attack_share / n_att
+    w_ben = (1.0 - attack_share) / n_ben
+    items = sorted(zip(scores, labels), key=lambda pair: float(pair[0]), reverse=True)
+    cum = 0.0
+    for score, label in items:
+        cum += w_att if label == 1 else w_ben
+        if cum >= budget - 1e-12:
+            return float(score)
+    return float(items[-1][0])
+
+
 def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
                   y_test, target: float = 0.01, salt: str = "val",
                   val_fraction: float | None = None) -> dict | None:
@@ -356,6 +383,33 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
                     "union_recall": row["union_recall"],
                     "union_fpr": row["union_fpr"],
                 })
+            calib_y = y_test[calib_mask]
+            low_prevalence = []
+            for pi in (0.01,):
+                for q in (0.005, 0.01):
+                    thr = _select_threshold_mixture(
+                        calib_scores, calib_y, pi, q)
+                    if thr is None:
+                        continue
+                    row = at(thr, ev_scores, ev_rule, ev_y)
+                    pred = ev_scores >= thr
+                    tp = int(pred[ev_y == 1].sum())
+                    fp = int(pred[ev_y == 0].sum())
+                    rec, fpr_v = row["recall"], row["fpr"]
+                    denom = pi * rec + (1.0 - pi) * fpr_v
+                    low_prevalence.append({
+                        "prevalence": pi,
+                        "budget_fraction": q,
+                        "threshold": round(thr, 6),
+                        "recall": rec,
+                        "fpr": fpr_v,
+                        "recall_ci95": row["recall_ci95"],
+                        "fpr_ci95": row["fpr_ci95"],
+                        "precision_at_prevalence": (
+                            pi * rec / denom if denom > 0 else None),
+                        "union_recall": row["union_recall"],
+                        "union_fpr": row["union_fpr"],
+                    })
             if budgets:
                 n_eval = len(rows_test) - int(calib_mask.sum())
                 n_eval_attack = int((ev_y == 1).sum())
@@ -364,6 +418,7 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
                     "n_eval": n_eval,
                     "attack_share_eval": n_eval_attack / n_eval if n_eval else None,
                     "budgets": budgets,
+                    "low_prevalence": low_prevalence,
                 }
 
     return {
@@ -736,7 +791,9 @@ def evaluate() -> dict:
             "在场景 C 给测试召回 66.3%/FPR 1.02%（95% CI 0.82–1.27，含目标 1%），保守校准 63.2%/0.38%，"
             "说明漂移可由目标域正常基线校准消除，但需要目标域正常样本且召回低于偏乐观的验证阈值；"
             "无监督分位预算（未标注流量 Top 0.5%/1%）在场景 C 召回仅 1.4%/2.3%、FPR 0、精确率 100%，"
-            "受测试集攻击占比 45% 的召回上限 q/π 限制，不能替代低流行率流上的正常基线校准",
+            "受测试集攻击占比 45% 的召回上限 q/π 限制；按假设流行率 π=1% 重加权校准流后，Top 1% 分位"
+            "预算给场景 C 召回 63.8%/FPR 0.57%（Top 0.5% 36.4%/0.14%），接近目标域校准，但前提是"
+            "流行率上界可知，否则 FPR 无保证",
         ],
     }
 
@@ -819,6 +876,21 @@ def _scenario_md(sc: dict, n_features: int, rule_count: int,
             f"\n- 无监督告警预算（未标注流量内 20% 校准分位阈值、80% 评估；"
             f"评估攻击占比 {un['attack_share_eval']*100:.1f}%）：" + "；".join(parts)
         )
+        lowp = un.get("low_prevalence") or []
+        if lowp:
+            lp_parts = []
+            for b in lowp:
+                prec = b.get("precision_at_prevalence")
+                prec_s = f"{prec*100:.1f}%" if prec is not None else "—"
+                lp_parts.append(
+                    f"π={b['prevalence']*100:.0f}% / Top {b['budget_fraction']*100:.1f}% "
+                    f"→ 召回 {_pct_ci(b['recall'], b['recall_ci95'])} / "
+                    f"FPR {_pct_ci(b['fpr'], b['fpr_ci95'], 2)} / 估计精确率 {prec_s}"
+                )
+            val_line += (
+                "\n- 低流行率模拟（按假设流行率重加权校准流分位阈值，同一评估集）："
+                + "；".join(lp_parts)
+            )
     sweep_md = ""
     if show_sweep and vs and vs.get("sweep"):
         rows = "\n".join(

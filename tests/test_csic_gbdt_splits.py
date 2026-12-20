@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 from bench.real.csic_gbdt_eval import (
     _select_threshold_benign,
+    _select_threshold_mixture,
     _select_threshold_quantile,
     _select_threshold_conservative,
     _bucket,
@@ -195,6 +196,29 @@ class QuantileThresholdTest(unittest.TestCase):
             _select_threshold_quantile([0.5], 1.5)
 
 
+class MixtureThresholdTest(unittest.TestCase):
+    def test_low_prevalence_threshold_sits_in_benign_tail(self):
+        # 100 攻击分数 0.9..0.99，900 正常分数 0.0..0.899；π=1%、budget=1%
+        labels = [1] * 100 + [0] * 900
+        scores = [0.99 - i * 0.0009 for i in range(100)] + [
+            0.899 - i * 0.001 for i in range(900)]
+        thr = _select_threshold_mixture(scores, labels, 0.01, 0.01)
+        self.assertIsNotNone(thr)
+        # 告警权重占比应接近 budget：正常权重 0.99，攻击权重 0.01
+        flagged = sum(
+            (0.01 / 100 if y else 0.99 / 900)
+            for sc, y in zip(scores, labels) if sc >= thr
+        )
+        self.assertAlmostEqual(flagged, 0.01, places=2)
+
+    def test_invalid_arguments_and_missing_class(self):
+        with self.assertRaises(ValueError):
+            _select_threshold_mixture([0.5], [1], 0.0, 0.01)
+        with self.assertRaises(ValueError):
+            _select_threshold_mixture([0.5], [1], 0.5, 0.0)
+        self.assertIsNone(_select_threshold_mixture([0.5, 0.4], [0, 0], 0.01, 0.01))
+
+
 class ValProtocolTest(unittest.TestCase):
     def test_smoke_shape(self):
         import numpy as np
@@ -227,6 +251,8 @@ class ValProtocolTest(unittest.TestCase):
         self.assertIn("conservative", row)
         self.assertIn("target_calibrated", row)
         self.assertIn("unsupervised", row)
+        if row["unsupervised"] is not None:
+            self.assertIn("low_prevalence", row["unsupervised"])
         self.assertEqual(row["salt"], "val")
         other = _val_protocol(atk_train, ben_train, atk_test, ben_test,
                               X, rule_pred, y_test, salt="val-2")
