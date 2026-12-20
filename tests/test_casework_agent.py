@@ -107,6 +107,7 @@ class AgentLoopTest(unittest.TestCase):
         self.assertEqual(payload["details"],
                          ["benign_without_detection_evidence"])
         self.assertIn("改提交 unknown", payload["note"])
+        self.assertIn("可引用已取到的证据：ev-det、ev-plan", payload["note"])
 
     def test_empty_evidence_repair_note_lists_evidence(self):
         backend = _QueueBackend([
@@ -121,6 +122,21 @@ class AgentLoopTest(unittest.TestCase):
         payload = json.loads(repair_messages[-1]["content"])
         self.assertIn("empty:evidence_ids", payload["details"])
         self.assertIn("evidence_ids 不能为空", payload["note"])
+        self.assertIn("可引用已取到的证据：ev-det、ev-plan", payload["note"])
+
+    def test_context_maps_required_evidence_to_tools(self):
+        backend = _QueueBackend([
+            _response(_call("get_detection")),
+            _response(_call("get_code_findings", {"path_contains": "vulnerable.py"})),
+            _response(_submit("attack", ["ev-det", "ev-code"])),
+        ])
+        run = run_agent(_box(), backend,
+                        required_evidence=("ev-det", "ev-code"))
+        self.assertTrue(run.submitted)
+        context = backend.seen[0][0][1]["content"]
+        self.assertIn("ev-det 用 get_detection", context)
+        self.assertIn("ev-code 用 get_code_findings", context)
+        self.assertIn("不要调用 get_alert_context", context)
 
     def test_benign_with_detection_is_allowed(self):
         detection = {"rule": "normal_pubkey", "category": "正常公钥登录",
