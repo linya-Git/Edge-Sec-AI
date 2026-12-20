@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T11:36:20-0700",
+  "generated_at": "2026-12-20T11:44:29-0700",
   "evidence_level": "E3-（真实数据，单应用单年代，文件级标签）",
   "n_features": 27,
   "raw": {
@@ -9,23 +9,23 @@
       "n_test_benign": 36000,
       "recall": 0.9111075646345356,
       "fpr": 0.004527777777777778,
-      "fit_s": 1.3454316530041979,
-      "predict_ms_per_row": 0.016002815585640116
+      "fit_s": 1.3228308230027324,
+      "predict_ms_per_row": 0.01733226207456004
     },
     "rule_only": {
-      "recall": 0.20020746887966806,
+      "recall": 0.23284391956591127,
       "fpr": 0.0
     },
     "complement": {
-      "attacks_missed_by_rule": 10023,
-      "gbdt_caught_on_missed": 8917,
-      "gbdt_recall_on_rule_missed": 0.8896537962685822
+      "attacks_missed_by_rule": 9614,
+      "gbdt_caught_on_missed": 8550,
+      "gbdt_recall_on_rule_missed": 0.8893280632411067
     },
     "union": {
-      "recall": 0.9117459304181296,
+      "recall": 0.915097350781998,
       "fpr": 0.004527777777777778
     },
-    "gbdt_miss_on_rule_hit": 8,
+    "gbdt_miss_on_rule_hit": 50,
     "permutation_importance": {
       "param_name_A_suffix": 0.25199489307373124,
       "value_weird_tail": 0.05769230769230771,
@@ -60,23 +60,23 @@
       "n_test_benign": 9622,
       "recall": 0.8797642928786359,
       "fpr": 0.017875701517356058,
-      "fit_s": 0.8418907999948715,
-      "predict_ms_per_row": 0.030455832764745047
+      "fit_s": 0.7549751160040614,
+      "predict_ms_per_row": 0.029278313387833103
     },
     "rule_only": {
-      "recall": 0.2179037111334002,
+      "recall": 0.22530090270812436,
       "fpr": 0.0
     },
     "complement": {
-      "attacks_missed_by_rule": 6238,
-      "gbdt_caught_on_missed": 5285,
-      "gbdt_recall_on_rule_missed": 0.8472266752164155
+      "attacks_missed_by_rule": 6179,
+      "gbdt_caught_on_missed": 5227,
+      "gbdt_recall_on_rule_missed": 0.8459297620974268
     },
     "union": {
-      "recall": 0.8805165496489469,
+      "recall": 0.880641925777332,
       "fpr": 0.017875701517356058
     },
-    "gbdt_miss_on_rule_hit": 6,
+    "gbdt_miss_on_rule_hit": 7,
     "permutation_importance": {
       "param_name_A_suffix": 0.22241725175526583,
       "value_weird_tail": 0.08839017051153464,
@@ -119,23 +119,23 @@
       "n_test_benign": 9622,
       "recall": 0.7374623871614845,
       "fpr": 0.0452088962793598,
-      "fit_s": 0.8750081149992184,
-      "predict_ms_per_row": 0.029241634788115246
+      "fit_s": 0.872821680000925,
+      "predict_ms_per_row": 0.02964888129324172
     },
     "rule_only": {
-      "recall": 0.2179037111334002,
+      "recall": 0.22530090270812436,
       "fpr": 0.0
     },
     "complement": {
-      "attacks_missed_by_rule": 6238,
-      "gbdt_caught_on_missed": 4145,
-      "gbdt_recall_on_rule_missed": 0.6644757935235652
+      "attacks_missed_by_rule": 6179,
+      "gbdt_caught_on_missed": 4087,
+      "gbdt_recall_on_rule_missed": 0.6614338889787992
     },
     "union": {
-      "recall": 0.7375877632898696,
+      "recall": 0.7377131394182548,
       "fpr": 0.0452088962793598
     },
-    "gbdt_miss_on_rule_hit": 1,
+    "gbdt_miss_on_rule_hit": 2,
     "permutation_importance": {
       "body_len": 0.028084252758274864,
       "value_weird_tail": 0.02720661985957873,

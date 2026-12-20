@@ -14,7 +14,7 @@ def _alert(msg, source="waf"):
 
 class DefaultRulesTest(unittest.TestCase):
     def test_default_rule_count(self):
-        self.assertEqual(len(DEFAULT_RULES), 18)  # 16 类底座 + SSI/CRLF 补充（2026-12-20）
+        self.assertEqual(len(DEFAULT_RULES), 19)  # 16 类底座 + SSI/CRLF/管理路径探测补充（2026-12-20）
 
     def test_no_duplicate_names(self):
         names = [rule.name for rule in DEFAULT_RULES]

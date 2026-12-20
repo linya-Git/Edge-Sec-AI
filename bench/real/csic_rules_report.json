@@ -1,12 +1,13 @@
 {
-  "generated_at": "2026-12-20T11:12:07-0700",
+  "generated_at": "2026-12-20T11:43:58-0700",
   "purpose": "CSIC 2010 与引擎 16 类规则的覆盖率对表（非准确率评测）",
-  "rule_count": 18,
+  "rule_count": 19,
   "engine_categories": {
     "brute_force": "暴力破解",
     "sqli": "SQL 注入",
     "ssi_injection": "代码执行",
     "crlf_injection": "代码执行",
+    "admin_path_probe": "路径遍历",
     "webshell": "WebShell",
     "xxe": "XXE",
     "file_inclusion": "文件包含",
@@ -39,20 +40,22 @@
           "PUT": 397
         }
       },
-      "hit_requests": 11154,
-      "hit_rate": 0.44500299222022743,
-      "elapsed_s": 4.333281517028809,
-      "per_request_ms": 0.1728817680841336,
+      "hit_requests": 11994,
+      "hit_rate": 0.47851585876720526,
+      "elapsed_s": 5.033603191375732,
+      "per_request_ms": 0.20082199047978186,
       "by_category": {
         "SQL 注入": 1858,
         "XSS": 1504,
         "凭证暴露": 6136,
+        "路径遍历": 840,
         "代码执行": 1656
       },
       "by_rule": {
         "sqli": 1858,
         "xss": 1504,
         "credentials": 6136,
+        "admin_path_probe": 840,
         "crlf_injection": 932,
         "ssi_injection": 724
       },
@@ -60,6 +63,7 @@
         "SQL 注入": "/tienda1/publico/anadir.jsp?id=2&nombre=Jam�n Ib�rico&precio=85&cantidad='; DROP TABLE usuarios; SELECT * FROM datos WHERE nombre LIKE '%&B1=A�adir al carrito",
         "XSS": "/tienda1/publico/autenticar.jsp?modo=entrar&login=bob@<SCRipt>alert(Paros)</scrIPT>.parosproxy.org&pwd=84m3ri156&remember=on&B1=Entrar",
         "凭证暴露": "/tienda1/publico/autenticar.jsp?modo=entrar&login=grimshaw&pwd=G//lAc,IAr&remember=on&B1=Entrar",
+        "路径遍历": "/IISSamples/sdk/asp/applications/Application_VBScript.asp?",
         "代码执行": "/tienda1/publico/registro.jsp?modo=registro&login=armand&password=prusiato&nombre=any%0D%0ASet-cookie%3A+Tamper%3D5765205567234876235&apellidos=Catalayud Mirabe"
       }
     },
@@ -80,8 +84,8 @@
       },
       "hit_requests": 6000,
       "hit_rate": 0.16666666666666666,
-      "elapsed_s": 4.572694301605225,
-      "per_request_ms": 0.12701928615570068,
+      "elapsed_s": 5.365807294845581,
+      "per_request_ms": 0.14905020263459948,
       "by_category": {
         "凭证暴露": 6000
       },
@@ -109,8 +113,8 @@
       },
       "hit_requests": 6000,
       "hit_rate": 0.16666666666666666,
-      "elapsed_s": 4.568359375,
-      "per_request_ms": 0.1268988715277778,
+      "elapsed_s": 5.382940053939819,
+      "per_request_ms": 0.14952611260943943,
       "by_category": {
         "凭证暴露": 6000
       },
@@ -124,20 +128,22 @@
   ],
   "summary": {
     "attack_requests": 25065,
-    "attack_hit_rate": 0.44500299222022743,
+    "attack_hit_rate": 0.47851585876720526,
     "attack_by_category": {
       "SQL 注入": 1858,
       "XSS": 1504,
       "凭证暴露": 6136,
+      "路径遍历": 840,
       "代码执行": 1656
     },
     "noise_categories": [
       "凭证暴露"
     ],
-    "attack_signal_hit_rate": 0.2001994813484939,
+    "attack_signal_hit_rate": 0.23371234789547177,
     "attack_signal_by_category": {
       "SQL 注入": 1858,
       "XSS": 1504,
+      "路径遍历": 840,
       "代码执行": 1656
     },
     "benign_requests": 72000,
@@ -153,8 +159,7 @@
       "暴力破解",
       "横向移动",
       "正常公钥登录",
-      "端口扫描",
-      "路径遍历"
+      "端口扫描"
     ],
     "uncovered_attack_categories": []
   },
