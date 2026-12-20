@@ -124,6 +124,36 @@ class CliTest(unittest.TestCase):
         self.assertTrue(event["plan"]["dry_run"])
         self.assertIn("budgets", event)
 
+    def test_json_contracts_flag(self):
+        code, out, _ = self.call_main(
+            ["-", "--json", "--contracts"],
+            stdin="Failed password for root from 1.2.3.4",
+        )
+        self.assertEqual(code, 1)
+        event = json.loads(out.strip())
+        contracts = event["contracts"]
+        self.assertEqual(
+            set(contracts),
+            {"asset", "evidence", "verdict", "finding", "plan"},
+        )
+        self.assertEqual(contracts["verdict"]["verdict"], "attack")
+        self.assertIsNotNone(contracts["finding"])
+        self.assertTrue(contracts["plan"]["dry_run"])
+        # 契约层证据同样不落原文/密码
+        self.assertNotIn("hunter2", json.dumps(contracts, ensure_ascii=False))
+
+    def test_json_default_has_no_contracts(self):
+        code, out, _ = self.call_main(
+            ["-", "--json"], stdin="Failed password for root from 1.2.3.4")
+        self.assertEqual(code, 1)
+        self.assertNotIn("contracts", json.loads(out.strip()))
+
+    def test_contracts_requires_json(self):
+        code, _, err = self.call_main(
+            ["-", "--contracts"], stdin="Failed password for root from 1.2.3.4")
+        self.assertEqual(code, 2)
+        self.assertIn("--json", err)
+
     def test_follow_missing_log(self):
         code, _, err = self.call_main(["/nonexistent/app.log", "--follow"], stdin="")
         self.assertEqual(code, 2)

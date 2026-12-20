@@ -35,6 +35,16 @@ class ContractBundle:
     finding: Optional[Finding]
     plan: Optional[Plan]
 
+    def to_dict(self) -> dict:
+        """序列化为纯数据 dict；finding/plan 无结论时为 None。"""
+        return {
+            "asset": self.asset.to_dict(),
+            "evidence": [ev.to_dict() for ev in self.evidence],
+            "verdict": self.verdict.to_dict(),
+            "finding": self.finding.to_dict() if self.finding else None,
+            "plan": self.plan.to_dict() if self.plan else None,
+        }
+
 
 @dataclass
 class Event:
@@ -44,8 +54,8 @@ class Event:
     plan: dict
     budgets: dict[str, dict]  # stage -> {"elapsed_ms": int, "in_budget": bool}
 
-    def to_dict(self) -> dict:
-        return {
+    def to_dict(self, *, include_contracts: bool = False) -> dict:
+        data = {
             "alert": {
                 "index": self.alert.index,
                 "source": self.alert.source,
@@ -59,6 +69,9 @@ class Event:
             "budgets": self.budgets,
             "disclaimer": "研判仅供参考，需人工复核；处置计划为干跑，不执行。",
         }
+        if include_contracts:
+            data["contracts"] = self.contracts().to_dict()
+        return data
 
     def contracts(self) -> "ContractBundle":
         """把本事件映射为 V1.0 契约对象（Asset/Evidence/Verdict/Finding/Plan）。

@@ -61,6 +61,31 @@ class EventContractsTest(unittest.TestCase):
         )
         self.assertTrue(data["plan"]["dry_run"])
 
+    def test_to_dict_with_contracts_keeps_default_unchanged(self):
+        plain = self.attack_event.to_dict()
+        self.assertNotIn("contracts", plain)
+        data = self.attack_event.to_dict(include_contracts=True)
+        self.assertEqual(set(plain) | {"contracts"}, set(data))
+        self.assertEqual(data["alert"], plain["alert"])
+        self.assertEqual(data["contracts"], self.attack_event.contracts().to_dict())
+
+    def test_bundle_to_dict_roundtrips_schema_version(self):
+        data = self.attack_event.contracts().to_dict()
+        self.assertEqual(data["asset"]["schema_version"], SCHEMA_VERSION)
+        self.assertEqual(data["verdict"]["schema_version"], SCHEMA_VERSION)
+        self.assertEqual(len(data["evidence"]), 3)
+        self.assertTrue(all(ev["schema_version"] == SCHEMA_VERSION
+                            for ev in data["evidence"]))
+        self.assertEqual(data["finding"]["schema_version"], SCHEMA_VERSION)
+        self.assertEqual(data["plan"]["schema_version"], SCHEMA_VERSION)
+
+    def test_bundle_to_dict_none_on_benign(self):
+        benign = _pipeline(verdict="benign").process(
+            _alert("Accepted publickey for root from 1.2.3.4"))
+        data = benign.contracts().to_dict()
+        self.assertIsNone(data["finding"])
+        self.assertIsNone(data["plan"])
+
     def test_bundle_shape_on_attack(self):
         bundle = self.attack_event.contracts()
         self.assertEqual(len(bundle.evidence), 3)

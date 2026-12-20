@@ -82,6 +82,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--profile", choices=("dev", "edge", "prod"), help="运行 profile")
     parser.add_argument("--backend", choices=("cpu", "ollama", "rknn", "gbdt"), help="研判后端")
     parser.add_argument("--json", action="store_true", help="输出 NDJSON 事件")
+    parser.add_argument("--contracts", action="store_true",
+                        help="（--json）事件附带 V1.0 契约对象 contracts")
     parser.add_argument("--dedupe-seconds", type=float, default=None, help="窗口内重复告警抑制")
     parser.add_argument("--rules-dir", help="规则目录（*.json）")
     return parser
@@ -176,9 +178,12 @@ def _build_pipeline(config, rules_dir):
     return Pipeline(detector=detector, adjudicator=adjudicator, config=config)
 
 
-def _print_event(event, as_json: bool) -> None:
+def _print_event(event, as_json: bool, include_contracts: bool = False) -> None:
     if as_json:
-        print(json.dumps(event.to_dict(), ensure_ascii=False), flush=True)
+        print(json.dumps(
+            event.to_dict(include_contracts=include_contracts),
+            ensure_ascii=False,
+        ), flush=True)
         return
     print(f"[{event.alert.source}] {event.adjudication['verdict']} "
           f"· {event.adjudication['category'] or '—'} "
@@ -223,7 +228,7 @@ def _run_follow(args, config, pipeline, audit) -> int:
         stats["events"] += len(events)
         stats["suppressed"] += suppressed
         for event in events:
-            _print_event(event, args.json)
+            _print_event(event, args.json, args.contracts)
             if event.adjudication["verdict"] == "attack":
                 stats["attack"] = True
         audit.record(
@@ -474,6 +479,9 @@ def _run_capabilities(argv: list[str]) -> int:
 def _run_alert(argv: list[str]) -> int:
     """防御研判线：告警研判（原有 run() 逻辑，保持既有用法不变）。"""
     args = build_parser().parse_args(argv)
+    if args.contracts and not args.json:
+        print("错误：--contracts 只能与 --json 一起使用", file=sys.stderr)
+        return EXIT_USAGE
 
     overrides: dict[str, str] = {}
     if args.profile:
@@ -510,7 +518,7 @@ def _run_alert(argv: list[str]) -> int:
 
     t_present = time.monotonic()
     for event in events:
-        _print_event(event, args.json)
+        _print_event(event, args.json, args.contracts)
     present_ms = int((time.monotonic() - t_present) * 1000)
     if not in_budget("present", present_ms):
         print(f"警告：present 阶段超预算：{present_ms}ms", file=sys.stderr)

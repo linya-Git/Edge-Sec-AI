@@ -153,6 +153,7 @@ EDGE_PROFILE=edge python3 -m engine.main /var/log/app.log --follow
   版本化 JSONL trace 与回放；默认不接模型，不进入研判热路径。
 
 审计 `engine/audit.py` 只落元数据，不记录告警或日志原文。
+NDJSON 事件加 `--contracts`（配合 `--json`）会附带 V1.0 契约对象（Asset/Evidence/Verdict/Finding/Plan），默认输出不变。
 
 ## 硬约束
 
