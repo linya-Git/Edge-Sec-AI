@@ -147,7 +147,8 @@ def _select_threshold_conservative(y_true, scores, target: float = 0.01) -> floa
 
 
 def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
-                  y_test, target: float = 0.01, salt: str = "val") -> dict | None:
+                  y_test, target: float = 0.01, salt: str = "val",
+                  val_fraction: float | None = None) -> dict | None:
     """验证折选定阈值协议：训练集再切 20% 作验证，选阈值后只在测试集评估。
 
     现有 operating_points 用测试集标签选阈值（oracle，乐观上界）；这里给出
@@ -157,10 +158,16 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
     import numpy as np
     from sklearn.ensemble import HistGradientBoostingClassifier
 
-    atk_fit, atk_val = _split_by_key(
-        atk_train, lambda r: r.decoded_text, salt=salt)
-    ben_fit, ben_val = _split_by_key(
-        norm_train, lambda r: r.decoded_text, salt=salt)
+    if val_fraction is None:
+        atk_fit, atk_val = _split_by_key(
+            atk_train, lambda r: r.decoded_text, salt=salt)
+        ben_fit, ben_val = _split_by_key(
+            norm_train, lambda r: r.decoded_text, salt=salt)
+    else:
+        atk_fit, atk_val = _split_by_fraction(
+            atk_train, lambda r: r.decoded_text, val_fraction, salt)
+        ben_fit, ben_val = _split_by_fraction(
+            norm_train, lambda r: r.decoded_text, val_fraction, salt)
     if not atk_val or not ben_val:
         return None
 
@@ -238,6 +245,7 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
 
     return {
         "salt": salt,
+        "val_fraction": val_fraction,
         "target_fpr": target,
         "n_train_attack": len(atk_fit),
         "n_train_benign": len(ben_fit),
@@ -298,10 +306,24 @@ def _split_by_key(rows: list, key_fn, mod: int = 5, test_bucket: int = 0,
     return train, test
 
 
+def _split_by_fraction(rows: list, key_fn, fraction: float, salt: str) -> tuple[list, list]:
+    """按 key 哈希把 fraction 比例划为验证折，返回 (fit, val)。"""
+    if not (0.0 < fraction < 1.0):
+        raise ValueError("fraction 必须在 (0, 1) 内")
+    cut = int(round(fraction * 100))
+    fit, val = [], []
+    for r in rows:
+        if _bucket(key_fn(r), 100, salt) < cut:
+            val.append(r)
+        else:
+            fit.append(r)
+    return fit, val
+
+
 def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test,
                        drop_features: tuple[str, ...] = (),
                        with_importance: bool = True,
-                       val_salts: tuple[str, ...] = ()) -> dict:
+                       val_study: tuple[tuple[str, float | None], ...] = ()) -> dict:
     """在给定切分上训练 HistGBDT、算 GBDT/规则/并集指标与互补性。
 
     drop_features：从特征向量中剔除的列（消融用，如生成器指纹特征）。
@@ -393,12 +415,13 @@ def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test,
     )
 
     val_stability: list[dict] = []
-    if val_salts:
-        def _stab_row(salt: str, row: dict) -> dict:
+    if val_study:
+        def _stab_row(salt: str, fraction: float | None, row: dict) -> dict:
             cons = row.get("conservative") or {}
             ct = cons.get("test") or {}
             return {
                 "salt": salt,
+                "val_fraction": 0.2 if fraction is None else fraction,
                 "threshold": row["threshold"],
                 "val_fpr": row["val_fpr"],
                 "test_recall": row["test"]["recall"],
@@ -412,14 +435,14 @@ def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test,
             }
 
         if val_selected:
-            val_stability.append(_stab_row("val", val_selected))
-        for salt in val_salts:
+            val_stability.append(_stab_row("val", None, val_selected))
+        for salt, fraction in val_study:
             row = _val_protocol(
                 atk_train, norm_train, atk_test, norm_test, X, rule_pred,
-                y_test, salt=salt,
+                y_test, salt=salt, val_fraction=fraction,
             )
             if row is not None:
-                val_stability.append(_stab_row(salt, row))
+                val_stability.append(_stab_row(salt, fraction, row))
 
     rng = np.random.default_rng(42)
     base = gbdt["recall"]
@@ -488,7 +511,11 @@ def evaluate() -> dict:
     dedup_no_fp = _evaluate_scenario(
         atk_train_d, atk_test_d, norm_train_d, norm_test_d,
         drop_features=("param_name_A_suffix",),
-        val_salts=("val-2", "val-3", "val-4"),
+        val_study=(
+            ("val-2", None), ("val-3", None), ("val-4", None),
+            ("val", 0.4), ("val-2", 0.4), ("val-3", 0.4),
+            ("val", 0.6), ("val-2", 0.6),
+        ),
     )
     dedup_no_fp["dropped_features"] = ["param_name_A_suffix"]
     dedup_no_fp["n_features_used"] = len(feature_names()) - 1
@@ -578,7 +605,9 @@ def evaluate() -> dict:
             "FPR 从 1.54% 降到 1.21%（召回 69.0%→67.3%），区间 [1.01–1.44] 仍整体高于 1%，"
             "说明单次验证折选阈值不能保证测试 FPR 落进目标，需要更大验证集或按域重新校准；"
             "换 4 个验证折划分重选阈值（场景 C）：普通阈值测试 FPR 1.24–1.94% 全部超 1%，"
-            "保守阈值 0.76–1.21%（2/4 ≤1%，召回 63.9–67.3%）",
+            "保守阈值 0.76–1.21%（2/4 ≤1%，召回 63.9–67.3%）；把验证比例加到 40%/60% 后普通阈值测试 "
+            "FPR 仍 1.10–1.51% 全部超 1%、保守阈值 0.83–1.20%，说明漂移主要来自训练/验证正常流量"
+            "与测试正常流量的分布差，而不是验证折样本量不足",
         ],
     }
 
@@ -644,22 +673,22 @@ def _scenario_md(sc: dict, n_features: int, rule_count: int,
     stability_md = ""
     if sc.get("val_stability"):
         srows = "\n".join(
-            f"| `{row['salt']}` | {row['threshold']:.3f} | {row['val_fpr']*100:.2f}% "
+            f"| `{row['salt']}` | {row['val_fraction']*100:.0f}% "
+            f"| {row['threshold']:.3f} | {row['val_fpr']*100:.2f}% "
             f"| {_pct_ci(row['test_recall'], row['test_recall_ci95'])} / "
             f"{_pct_ci(row['test_fpr'], row['test_fpr_ci95'], 2)} "
             + (
                 f"| {row['conservative_threshold']:.3f} | "
-                f"{row['conservative_val_fpr']*100:.2f}% | "
                 f"{row['conservative_test_recall']*100:.1f}% / "
                 f"{row['conservative_test_fpr']*100:.2f}% |"
-                if row.get("conservative_threshold") is not None else "| — | — | — |"
+                if row.get("conservative_threshold") is not None else "| — | — |"
             )
             for row in sc["val_stability"]
         )
         stability_md = (
-            "\n\n验证折稳定性（换验证折划分重选阈值，同一模型切分与同一测试集）：\n\n"
-            "| 验证折 | 普通阈值 | 验证 FPR | 测试召回/FPR（95% CI） "
-            "| 保守阈值 | 保守验证 FPR | 保守测试召回/FPR |\n"
+            "\n\n验证折稳定性（换验证折划分与比例重选阈值，同一模型切分与同一测试集）：\n\n"
+            "| 验证折 | 验证比例 | 普通阈值 | 验证 FPR | 测试召回/FPR（95% CI） "
+            "| 保守阈值 | 保守测试召回/FPR |\n"
             "| --- | --- | --- | --- | --- | --- | --- |\n" + srows
         )
     return f"""| 方案 | 召回（攻击） | 误报率（正常） |

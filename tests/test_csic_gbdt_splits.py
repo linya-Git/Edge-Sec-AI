@@ -185,6 +185,14 @@ class ValProtocolTest(unittest.TestCase):
         other = _val_protocol(atk_train, ben_train, atk_test, ben_test,
                               X, rule_pred, y_test, salt="val-2")
         self.assertEqual(other["salt"], "val-2")
+        bigger = _val_protocol(atk_train, ben_train, atk_test, ben_test,
+                               X, rule_pred, y_test, salt="val", val_fraction=0.5)
+        self.assertIsNotNone(bigger)
+        self.assertGreater(bigger["n_val_benign"], row["n_val_benign"])
+        self.assertEqual(bigger["val_fraction"], 0.5)
+        with self.assertRaises(ValueError):
+            _val_protocol(atk_train, ben_train, atk_test, ben_test,
+                          X, rule_pred, y_test, val_fraction=1.5)
         sweep = row["sweep"]
         self.assertTrue(sweep)
         targets = [r["target_fpr"] for r in sweep]
