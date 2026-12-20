@@ -186,7 +186,7 @@ docs/       技术报告、蓝图、里程碑、复盘、数据源调研、能�
 - **真实 CVE 集**（[bench/real/README.md](bench/real/README.md)）：OSV 公告 + 修复提交的
   弱标签集。当前 1.5B 判定不伤召回，但在这批真实代码上不降噪，准确率仍取决于规则。
 - **Security-Gym 真实评估**（[bench/real/security-gym-report.md](bench/real/security-gym-report.md)）：7 天流、24.9 万事件；规则层与 GBDT（去泄漏文本 + eBPF 结构化特征，留一小时交叉验证 7 折）的真实数字，E3-。
-- **CSIC 2010 文本告警评测**（[bench/real/csic_rules_report.md](bench/real/csic_rules_report.md)、[csic_miss_analysis.md](bench/real/csic_miss_analysis.md)、[csic_gbdt_report.md](bench/real/csic_gbdt_report.md)）：request-level 文本形态；规则层信号命中率 23.4%（排除凭证暴露噪音）→ 未命中失败模式分桶 → 研判层结构特征 GBDT 去重口径召回 73.7%/FPR 4.5%（去数据集生成器指纹消融；含指纹口径 88.0%/1.79% 不代表可泛化），补回规则漏检 66.1%，E3-（单应用单年代，不可外推）。
+- **CSIC 2010 文本告警评测**（[bench/real/csic_rules_report.md](bench/real/csic_rules_report.md)、[csic_miss_analysis.md](bench/real/csic_miss_analysis.md)、[csic_gbdt_report.md](bench/real/csic_gbdt_report.md)）：request-level 文本形态；规则层信号命中率 23.4%（排除凭证暴露噪音）→ 未命中失败模式分桶 → 研判层结构特征 GBDT 去重口径召回 73.7%/FPR 4.5%（去数据集生成器指纹消融；含指纹口径 88.0%/1.79% 不代表可泛化），补回规则漏检 66.1%；奇偶对调与 hash 80/20 切分接近，按路径分组（未见端点）塌掉（FPR 100%），E3-（单应用单年代，不可外推）。
 - **阶段零指标**（`python3 -m bench.metrics bench/real/ids_report.json`）：从评测报告取Recall / FPR / P95；抑制率与升级比例需逐条分数（报告只有聚合值）。
 - **CIC-IDS2018 研判层基准**（[bench/real/ids-manifest.json](bench/real/ids-manifest.json)）：
   同一测试集、同 FPR 口径下 GBDT 明显强于零样本 0.5B LLM（LLM AUC 0.616）；覆盖限制与切分

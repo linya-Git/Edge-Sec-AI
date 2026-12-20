@@ -25,6 +25,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import time
 from collections import Counter
@@ -70,8 +71,27 @@ def _dedup(rows: list) -> list:
     return out
 
 
+def _bucket(key: str, mod: int = 5, salt: str = "") -> int:
+    """确定性分桶：sha1(salt + key) mod mod；与文件顺序无关。"""
+    digest = hashlib.sha1((salt + "\x00" + key).encode("utf-8")).hexdigest()
+    return int(digest, 16) % mod
+
+
+def _split_by_key(rows: list, key_fn, mod: int = 5, test_bucket: int = 0,
+                  salt: str = "") -> tuple[list, list]:
+    """按 key 的哈希分桶切分，返回 (train, test)；同一 key 只会落在一侧。"""
+    train, test = [], []
+    for r in rows:
+        if _bucket(key_fn(r), mod, salt) == test_bucket:
+            test.append(r)
+        else:
+            train.append(r)
+    return train, test
+
+
 def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test,
-                       drop_features: tuple[str, ...] = ()) -> dict:
+                       drop_features: tuple[str, ...] = (),
+                       with_importance: bool = True) -> dict:
     """在给定切分上训练 HistGBDT、算 GBDT/规则/并集指标与互补性。
 
     drop_features：从特征向量中剔除的列（消融用，如生成器指纹特征）。
@@ -146,11 +166,12 @@ def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test,
     Xt = X(test)
     used_names = [names_all[i] for i in keep]
     importance = {}
-    for j, name in enumerate(used_names):
-        Xp = Xt.copy()
-        rng.shuffle(Xp[:, j])
-        s = model.predict_proba(Xp)[:, 1]
-        importance[name] = float(base - (s >= 0.5)[mal].mean())
+    if with_importance:
+        for j, name in enumerate(used_names):
+            Xp = Xt.copy()
+            rng.shuffle(Xp[:, j])
+            s = model.predict_proba(Xp)[:, 1]
+            importance[name] = float(base - (s >= 0.5)[mal].mean())
 
     return {
         "gbdt": gbdt,
@@ -209,13 +230,63 @@ def evaluate() -> dict:
     dedup_no_fp["n_features_used"] = len(feature_names()) - 1
     dedup_no_fp["leakage_probe"] = dedup["leakage_probe"]
 
+    # 跨切分稳健性：去指纹口径下换三种确定性切分，看 73.7%/4.5% 是否只是切分巧合
+    norm_all_d = _dedup(norm_train + norm_test)
+    robustness = []
+
+    def _compact(name: str, desc: str, atk_tr, atk_te, ben_tr, ben_te):
+        sc = _evaluate_scenario(
+            atk_tr, atk_te, ben_tr, ben_te,
+            drop_features=("param_name_A_suffix",), with_importance=False,
+        )
+        robustness.append({
+            "name": name,
+            "description": desc,
+            "n_train_attack": len(atk_tr),
+            "n_test_attack": len(atk_te),
+            "n_train_benign": len(ben_tr),
+            "n_test_benign": len(ben_te),
+            "gbdt": {"recall": sc["gbdt"]["recall"], "fpr": sc["gbdt"]["fpr"]},
+            "rule_only": sc["rule_only"],
+            "complement": sc["complement"],
+            "union": sc["union"],
+        })
+
+    _compact(
+        "parity_swapped",
+        "攻击奇偶切分对调（train 奇数 / test 偶数），正常仍为 Training/Test",
+        atk_test_d, atk_train_d, norm_train_d, norm_test_d,
+    )
+    atk_tr_h, atk_te_h = _split_by_key(
+        anom_d, lambda r: r.decoded_text, salt="attack")
+    ben_tr_h, ben_te_h = _split_by_key(
+        norm_all_d, lambda r: r.decoded_text, salt="benign")
+    _compact(
+        "hash_80_20",
+        "按 decoded_text 哈希分桶 80/20（与文件顺序无关），正常侧合并后同法切分",
+        atk_tr_h, atk_te_h, ben_tr_h, ben_te_h,
+    )
+    atk_tr_p, atk_te_p = _split_by_key(
+        anom_d, lambda r: r.path, salt="attack-path")
+    ben_tr_p, ben_te_p = _split_by_key(
+        norm_all_d, lambda r: r.path, salt="benign-path")
+    _compact(
+        "path_grouped",
+        "按 URL 路径哈希分桶 80/20（同一路径不跨 train/test）；"
+        "本集正常流量集中在少数端点，test 退化成一个未见端点"
+        "（registro.jsp，约 13 个参数 vs 训练端点约 6.6 个），只说明端点外推失效",
+        atk_tr_p, atk_te_p, ben_tr_p, ben_te_p,
+    )
+
     return {
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "evidence_level": "E3-（真实数据，单应用单年代，文件级标签）",
         "n_features": len(feature_names()),
+        "rule_count": Detector().count,
         "raw": raw,
         "dedup": dedup,
         "dedup_no_generator_fingerprint": dedup_no_fp,
+        "robustness": robustness,
         "caveats": [
             "CSIC 2010 单应用单年代靶机流量，正常侧非真实分布；本结果只回答该集上的互补性",
             "攻击文件无官方训练划分，按奇偶索引交替切分；原始口径有 39% 逐字节重复泄漏，"
@@ -223,12 +294,15 @@ def evaluate() -> dict:
             "param_name_A_suffix 是 CSIC 攻击生成器指纹（攻击侧 7130、正常侧 0），"
             "含它的 88% 召回不代表可泛化能力；去指纹消融口径才是形态特征的真实水平",
             "特征仅含请求结构统计，不含字面词表；但单应用数据集上的结构分布不可外推",
+            "跨切分稳健性：奇偶对调与 hash 80/20 与主结论接近，说明不依赖奇偶切分；"
+            "path_grouped 退化成未见端点外推（正常流量集中少数端点，test 只有一个未见端点），"
+            "指标塌掉，说明结构特征学到的含端点表单形态，不能外推到新端点",
             "模型在正常侧仅用 normalTrafficTraining 训练，未使用正常测试集",
         ],
     }
 
 
-def _scenario_md(sc: dict, n_features: int) -> str:
+def _scenario_md(sc: dict, n_features: int, rule_count: int) -> str:
     g, ro, c, u = sc["gbdt"], sc["rule_only"], sc["complement"], sc["union"]
     imp_rows = "\n".join(
         f"| `{k}` | {v:+.3f} |" for k, v in sc["permutation_importance"].items()
@@ -236,7 +310,7 @@ def _scenario_md(sc: dict, n_features: int) -> str:
     lp = sc["leakage_probe"]
     return f"""| 方案 | 召回（攻击） | 误报率（正常） |
 | --- | --- | --- |
-| 规则层（默认 18 条，排除凭证暴露噪音） | {ro['recall']*100:.1f}% | {ro['fpr']*100:.2f}% |
+| 规则层（默认 {rule_count} 条，排除凭证暴露噪音） | {ro['recall']*100:.1f}% | {ro['fpr']*100:.2f}% |
 | GBDT（{n_features} 维结构特征） | {g['recall']*100:.1f}% | {g['fpr']*100:.2f}% |
 | 规则 ∪ GBDT | {u['recall']*100:.1f}% | {u['fpr']*100:.2f}% |
 
@@ -256,10 +330,34 @@ def _scenario_md(sc: dict, n_features: int) -> str:
 {imp_rows}"""
 
 
+def _robustness_md(rows: list[dict]) -> str:
+    if not rows:
+        return "（未跑跨切分稳健性）"
+    lines = [
+        "| 切分 | GBDT 召回 | GBDT FPR | 规则召回 | 补回率（规则漏检） | 攻击 test | 正常 test |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for row in rows:
+        comp = row["complement"]["gbdt_recall_on_rule_missed"]
+        comp_s = f"{comp*100:.1f}%" if comp is not None else "—"
+        lines.append(
+            f"| `{row['name']}` | {row['gbdt']['recall']*100:.1f}% "
+            f"| {row['gbdt']['fpr']*100:.2f}% "
+            f"| {row['rule_only']['recall']*100:.1f}% "
+            f"| {comp_s} "
+            f"| {row['n_test_attack']} | {row['n_test_benign']} |"
+        )
+    lines.append("")
+    for row in rows:
+        lines.append(f"- `{row['name']}`：{row['description']}")
+    return "\n".join(lines)
+
+
 def render_md(r: dict) -> str:
     d = r["dedup"]
     nd = d["n_after_dedup"]
     ab = r["dedup_no_generator_fingerprint"]
+    rc = r["rule_count"]
     return f"""# CSIC 2010 × 研判层 GBDT 结构性特征评测
 
 > 自动生成于 {r['generated_at']}。证据级别：{r['evidence_level']}。
@@ -270,7 +368,13 @@ def render_md(r: dict) -> str:
 在场景 B 基础上剔除 `param_name_A_suffix`（CSIC 攻击生成器给参数名加 A 后缀：
 攻击 7130 条、正常 0 条，是数据集生成痕迹而非可泛化攻击形态）：
 
-{_scenario_md(ab, ab['n_features_used'])}
+{_scenario_md(ab, ab['n_features_used'], rc)}
+
+## 跨切分稳健性（去指纹口径）
+
+换三种确定性切分复跑，检验 73.7%/4.5% 是否依赖奇偶切分：
+
+{_robustness_md(r.get('robustness', []))}
 
 ## 场景 B：去重口径（含生成器指纹）
 
@@ -278,11 +382,11 @@ def render_md(r: dict) -> str:
 {nd['benign_train_before']}→{nd['benign_train']}、正常测试
 {nd['benign_test_before']}→{nd['benign_test']}），再奇偶切分攻击：
 
-{_scenario_md(d, r['n_features'])}
+{_scenario_md(d, r['n_features'], rc)}
 
 ## 场景 A：原始口径（对照，有重复泄漏）
 
-{_scenario_md(r['raw'], r['n_features'])}
+{_scenario_md(r['raw'], r['n_features'], rc)}
 
 ## 结论边界
 
@@ -303,6 +407,10 @@ def main(argv=None) -> int:
         print(key, json.dumps({k: sc[k] for k in
                                ("gbdt", "rule_only", "complement", "union")},
                               ensure_ascii=False))
+    for row in report.get("robustness", []):
+        print("robustness", row["name"], json.dumps(
+            {k: row[k] for k in ("gbdt", "rule_only", "complement", "union")},
+            ensure_ascii=False))
     print(f"wrote {args.out_json} / {args.out_md}")
     return 0
 
