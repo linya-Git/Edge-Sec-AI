@@ -14,7 +14,7 @@ def _alert(msg, source="waf"):
 
 class DefaultRulesTest(unittest.TestCase):
     def test_default_rule_count(self):
-        self.assertEqual(len(DEFAULT_RULES), 20)  # 16 类底座 + SSI/CRLF/管理路径/路径变体探测补充（2026-12-20）
+        self.assertEqual(len(DEFAULT_RULES), 21)  # 16 类底座 + SSI/CRLF/管理路径/路径变体/备份文件探测补充（2026-12-20）
 
     def test_no_duplicate_names(self):
         names = [rule.name for rule in DEFAULT_RULES]
@@ -83,6 +83,18 @@ class DetectTest(unittest.TestCase):
         # 普通 .jsp 路径不命中
         self.assertIsNone(self.detector.detect(
             _alert("GET /tienda1/publico/registro.jsp?provincia=barcelona")))
+
+    def test_backup_file_probe(self):
+        for text in ("GET /static/app.js.bak HTTP/1.1",
+                     "/tienda1/miembros/index.jsp.INC?",
+                     "/tienda1/publico/caracteristicas.jsp.Old?"):
+            hit = self.detector.detect(_alert(text))
+            self.assertEqual(hit.rule, "backup_file_probe")
+            self.assertEqual(hit.category, "路径遍历")
+        # 正常静态资源与普通页面不命中
+        for text in ("GET /tienda1/imagenes/logo.gif HTTP/1.1",
+                     "GET /tienda1/publico/registro.jsp HTTP/1.1"):
+            self.assertIsNone(self.detector.detect(_alert(text)))
 
 
 class DirLoadTest(unittest.TestCase):

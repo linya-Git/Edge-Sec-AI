@@ -196,30 +196,31 @@ python3 -m bench.real.scan_cases --manifest bench/real/cvefixes-manifest.json \
 结论：不从这 5 个案例新增 SQL 正则规则。能修的只有 rtx 案例的标签/窗口口径，
 不是规则覆盖；SQL 规则在 CSIC 上的增量（2026-12-07）仍是独立证据，两者不互相外推。
 
-## CSIC 2010 检测层覆盖对表（2026-12-05，2026-12-07 复核）
+## CSIC 2010 检测层覆盖对表（2026-12-05，2026-12-20 复核）
 
 > 检测层（文本规则）的真实 request-level 数据。`csic_eval.py` 只解析请求；
 > `csic_rules_eval.py` 把 **URL 解码后的 path?query + body** 喂默认 Detector，
 > 统计类别命中与误报。数据来自 CSIC 2010 HTTP DATASET（Torrano-Giménez et al.）的
 > `msudol` 镜像，三份原始文件约 56 MB（LF）；许可未声明，只作学术引用，语料在
 > `.cache/csic-2010/`，不入库。证据等级 E3-（真实数据、单应用单年代），不可外推生产。
+> 失败模式分桶见 [csic_miss_analysis.md](csic_miss_analysis.md)，研判层评测见
+> [csic_gbdt_report.md](csic_gbdt_report.md)，逐桶复核见
+> [csic_bucket_report.md](csic_bucket_report.md)。
 
 | 口径 | 攻击命中 | 命中率 | 正常命中 | 误报率 |
 | --- | ---: | ---: | ---: | ---: |
-| 全部规则 | 9,236/25,065 | 36.8% | 12,000/72,000 | 16.7% |
-| 其中 `凭证暴露` | 7,334 | 29.3% | 12,000（两文件各 6,000） | 16.7% |
-| 其余规则 | 1,902 | 7.6% | 0 | 0 |
+| 全部规则（21 条，指纹 `a0481a4f5580968b`） | 15,209/25,065 | 60.7% | 12,000/72,000 | 16.7% |
+| 其中 `凭证暴露` | 6,136 | 24.5% | 12,000（两文件各 6,000） | 16.7% |
+| 其余规则 | 9,073 | 36.2% | 0 | 0 |
 
-- 攻击侧类别分布：凭证暴露 7,334、XSS 1,504、SQL 注入 204、路径遍历 194；
-  其余 12 类 0 命中。
+- 攻击侧类别分布：凭证暴露 6,136、路径遍历 4,055、SQL 注入 1,858、代码执行 1,656、
+  XSS 1,504；其余类别 0 命中。
 - `凭证暴露` 匹配登录表单的 `pwd=` / `password=`，在 Web 请求里是正常参数而不是凭据
-  外泄。**不能把 36.8% 当检测召回**：排除该规则后有效命中 1,902/25,065（7.6%），
+  外泄。**不能把 60.7% 当检测召回**：排除该规则后有效信号命中 9,073/25,065（36.2%），
   正常侧 FPR 0。
-- `SQL 注入` 规则原先 0 命中：CSIC 的 SQLi 是堆叠查询（`'; DROP TABLE ...; SELECT`），
-  旧规则只覆盖 `union select` / `or 1=1` / `sqlmap` / `information_schema`。
-  2026-12-07 补了引号后的堆叠查询模式（`['"]\s*;\s*(SELECT|DROP|INSERT|UPDATE|DELETE|ALTER|CREATE)`），
-  在 CSIC 上新增 204 命中、正常侧 0 误报；`test_stacked_query_requires_quote`
-  保证普通日志里的 `; select` 不误报。
+- 规则演进：初始 16 条信号命中 7.6%（2026-12-07）；2026-12-20 按失败模式分析补
+  sqli 变体/SSI/CRLF、`admin_path_probe`、`path_probe_variant`、`backup_file_probe`，
+  逐次复跑数字与正常侧零新增误报记在 [csic_miss_analysis.md](csic_miss_analysis.md)。
 - 请求数 25,065 与镜像 README 一致（15,088 GET + 9,580 POST + 397 PUT）。
 - 复现：`python3 -m bench.real.csic_rules_eval`（语料放 `.cache/csic-2010/`），
   产物 `csic_rules_report.md/.json`。

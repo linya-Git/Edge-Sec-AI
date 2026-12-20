@@ -9,7 +9,7 @@ from pathlib import Path
 from engine.detect.detector import Detector, Rule
 from engine.ingest.ingest import Alert
 
-DEFAULT_RULE_COUNT = 20
+DEFAULT_RULE_COUNT = 21
 
 
 def _alert(msg):

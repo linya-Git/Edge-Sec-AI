@@ -32,3 +32,5 @@
 {"text": "GET /images/logo.png 200", "expect_rule": null}
 {"text": "Connection closed by 10.0.0.2", "expect_rule": null}
 {"text": "session opened for user deploy", "expect_rule": null}
+{"text": "GET /static/app.js.bak HTTP/1.1", "expect_rule": "backup_file_probe"}
+{"text": "GET /tienda1/imagenes/logo.gif HTTP/1.1", "expect_rule": null}

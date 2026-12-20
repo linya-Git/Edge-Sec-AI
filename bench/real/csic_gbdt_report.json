@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-20T12:29:56-0700",
+  "generated_at": "2026-12-20T12:54:17-0700",
   "evidence_level": "E3-（真实数据，单应用单年代，文件级标签）",
   "n_features": 27,
-  "rule_count": 20,
-  "rules_fingerprint": "32bac0a0a0dab3b8",
+  "rule_count": 21,
+  "rules_fingerprint": "a0481a4f5580968b",
   "raw": {
     "gbdt": {
       "n_test": 48532,
@@ -39,17 +39,17 @@
           "fpr": 0.1
         }
       },
-      "fit_s": 1.3306943290008348,
-      "predict_ms_per_row": 0.017639619117308054
+      "fit_s": 1.3217220599981374,
+      "predict_ms_per_row": 0.016651595648315518
     },
     "rule_only": {
-      "recall": 0.30777210341525696,
+      "recall": 0.3622725821895946,
       "fpr": 0.0
     },
     "complement": {
-      "attacks_missed_by_rule": 8675,
-      "gbdt_caught_on_missed": 7611,
-      "gbdt_recall_on_rule_missed": 0.8773487031700288
+      "attacks_missed_by_rule": 7992,
+      "gbdt_caught_on_missed": 6928,
+      "gbdt_recall_on_rule_missed": 0.8668668668668669
     },
     "union": {
       "recall": 0.915097350781998,
@@ -58,7 +58,7 @@
     "union_at_fpr_1pct": {
       "recall": 0.9239546760293649,
       "fpr": 0.01,
-      "recall_on_rule_missed": 0.8901440922190201,
+      "recall_on_rule_missed": 0.8807557557557557,
       "threshold": 0.331,
       "gbdt_recall": 0.92020427705075,
       "gbdt_fpr": 0.01
@@ -126,17 +126,17 @@
           "fpr": 0.09997921430056121
         }
       },
-      "fit_s": 0.7774047179991612,
-      "predict_ms_per_row": 0.03334673070827546
+      "fit_s": 0.7586753589930595,
+      "predict_ms_per_row": 0.029348727526085746
     },
     "rule_only": {
-      "recall": 0.2790872617853561,
+      "recall": 0.3071715145436309,
       "fpr": 0.0
     },
     "complement": {
-      "attacks_missed_by_rule": 5750,
-      "gbdt_caught_on_missed": 4798,
-      "gbdt_recall_on_rule_missed": 0.8344347826086956
+      "attacks_missed_by_rule": 5526,
+      "gbdt_caught_on_missed": 4574,
+      "gbdt_recall_on_rule_missed": 0.827723488961274
     },
     "union": {
       "recall": 0.880641925777332,
@@ -145,7 +145,7 @@
     "union_at_fpr_1pct": {
       "recall": 0.8653460381143431,
       "fpr": 0.009977135730617336,
-      "recall_on_rule_missed": 0.8132173913043478,
+      "recall_on_rule_missed": 0.8056460369163952,
       "threshold": 0.708668,
       "gbdt_recall": 0.8610832497492478,
       "gbdt_fpr": 0.009977135730617336
@@ -221,17 +221,17 @@
           "fpr": 0.09945957181459156
         }
       },
-      "fit_s": 1.0160772839954006,
-      "predict_ms_per_row": 0.03650526525726671
+      "fit_s": 0.910382223999477,
+      "predict_ms_per_row": 0.03078919377215846
     },
     "rule_only": {
-      "recall": 0.2790872617853561,
+      "recall": 0.3071715145436309,
       "fpr": 0.0
     },
     "complement": {
-      "attacks_missed_by_rule": 5750,
-      "gbdt_caught_on_missed": 3658,
-      "gbdt_recall_on_rule_missed": 0.6361739130434783
+      "attacks_missed_by_rule": 5526,
+      "gbdt_caught_on_missed": 3434,
+      "gbdt_recall_on_rule_missed": 0.6214259862468332
     },
     "union": {
       "recall": 0.7377131394182548,
@@ -240,7 +240,7 @@
     "union_at_fpr_1pct": {
       "recall": 0.6829237713139418,
       "fpr": 0.010081064227811265,
-      "recall_on_rule_missed": 0.5601739130434783,
+      "recall_on_rule_missed": 0.5423452768729642,
       "threshold": 0.764598,
       "gbdt_recall": 0.6786609829488466,
       "gbdt_fpr": 0.009977135730617336
@@ -318,13 +318,13 @@
         }
       },
       "rule_only": {
-        "recall": 0.2784254732355522,
+        "recall": 0.3048765199949856,
         "fpr": 0.0
       },
       "complement": {
-        "attacks_missed_by_rule": 5756,
-        "gbdt_caught_on_missed": 3749,
-        "gbdt_recall_on_rule_missed": 0.651320361362057
+        "attacks_missed_by_rule": 5545,
+        "gbdt_caught_on_missed": 3538,
+        "gbdt_recall_on_rule_missed": 0.6380522993688007
       },
       "union": {
         "recall": 0.7484016547574276,
@@ -333,7 +333,7 @@
       "union_at_fpr_1pct": {
         "recall": 0.6873511345117213,
         "fpr": 0.010081064227811265,
-        "recall_on_rule_missed": 0.5667129951355108,
+        "recall_on_rule_missed": 0.5502254283137962,
         "threshold": 0.779175,
         "gbdt_recall": 0.6825874388867995,
         "gbdt_fpr": 0.009977135730617336
@@ -379,13 +379,13 @@
         }
       },
       "rule_only": {
-        "recall": 0.2678515746803867,
+        "recall": 0.2949797318366074,
         "fpr": 0.0
       },
       "complement": {
-        "attacks_missed_by_rule": 2348,
-        "gbdt_caught_on_missed": 1510,
-        "gbdt_recall_on_rule_missed": 0.6431005110732538
+        "attacks_missed_by_rule": 2261,
+        "gbdt_caught_on_missed": 1423,
+        "gbdt_recall_on_rule_missed": 0.6293675364882795
       },
       "union": {
         "recall": 0.738696601184908,
@@ -394,7 +394,7 @@
       "union_at_fpr_1pct": {
         "recall": 0.7118802619270346,
         "fpr": 0.009882478632478632,
-        "recall_on_rule_missed": 0.606473594548552,
+        "recall_on_rule_missed": 0.5913312693498453,
         "threshold": 0.648045,
         "gbdt_recall": 0.7087620829435609,
         "gbdt_fpr": 0.009882478632478632
@@ -440,22 +440,22 @@
         }
       },
       "rule_only": {
-        "recall": 0.25457627118644066,
+        "recall": 0.28203389830508474,
         "fpr": 0.0
       },
       "complement": {
-        "attacks_missed_by_rule": 2199,
-        "gbdt_caught_on_missed": 117,
-        "gbdt_recall_on_rule_missed": 0.05320600272851296
+        "attacks_missed_by_rule": 2118,
+        "gbdt_caught_on_missed": 36,
+        "gbdt_recall_on_rule_missed": 0.0169971671388102
       },
       "union": {
         "recall": 0.29423728813559324,
         "fpr": 1.0
       },
       "union_at_fpr_1pct": {
-        "recall": 0.2705084745762712,
+        "recall": 0.28372881355932206,
         "fpr": 0.010232093835787373,
-        "recall_on_rule_missed": 0.021373351523419737,
+        "recall_on_rule_missed": 0.002360717658168083,
         "threshold": 0.999864,
         "gbdt_recall": 0.05084745762711865,
         "gbdt_fpr": 0.009982530571499875
