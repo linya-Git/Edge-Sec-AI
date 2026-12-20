@@ -33,6 +33,8 @@ from .detect.detector import Detector
 from .ingest.ingest import Deduper
 from .ingest.tailer import LogFollower
 from .pipeline import Pipeline
+from .providers.base import ProviderError
+from .providers.logfile import LogFileProvider
 
 EXIT_OK = 0
 EXIT_FINDINGS = 1
@@ -168,14 +170,31 @@ def build_report_parser() -> argparse.ArgumentParser:
     return parser
 
 
+MAX_INPUT_LINES = 20_000
+
+
 def _load_input(arg: str | None) -> str:
+    """读取告警输入：stdin 直读，文件经 LogFileProvider 有界只读读取。"""
     if arg is None or arg == "-":
         return sys.stdin.read()
     path = Path(arg)
-    if not path.is_file():
-        print(f"错误：文件不存在：{path}", file=sys.stderr)
+    provider = LogFileProvider(path, max_lines=MAX_INPUT_LINES + 1)
+    health = provider.health()
+    if health.status != "ready":
+        print(f"错误：{health.detail}", file=sys.stderr)
         raise _InputError(str(path))
-    return path.read_text(encoding="utf-8", errors="replace")
+    try:
+        lines = provider.read()
+    except ProviderError as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        raise _InputError(str(path))
+    if len(lines) > MAX_INPUT_LINES:
+        print(
+            f"警告：输入超过 {MAX_INPUT_LINES} 行，仅读取前 {MAX_INPUT_LINES} 行",
+            file=sys.stderr,
+        )
+        lines = lines[:MAX_INPUT_LINES]
+    return "\n".join(lines)
 
 
 class _InputError(Exception):

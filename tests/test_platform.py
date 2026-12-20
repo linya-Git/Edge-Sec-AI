@@ -129,6 +129,39 @@ class LogFileProviderTest(unittest.TestCase):
             LogFileProvider().read()
 
 
+class MainInputProviderTest(unittest.TestCase):
+    def test_load_input_reads_file_via_provider(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "alerts.jsonl"
+            path.write_text('{"message": "a"}\n{"message": "b"}\n', encoding="utf-8")
+            self.assertEqual(
+                engine_main._load_input(str(path)),
+                '{"message": "a"}\n{"message": "b"}',
+            )
+
+    def test_load_input_missing_file_reports_error(self):
+        with tempfile.TemporaryDirectory() as td:
+            missing = Path(td) / "nope.jsonl"
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                with self.assertRaises(engine_main._InputError):
+                    engine_main._load_input(str(missing))
+            self.assertIn("文件不存在", err.getvalue())
+
+    def test_load_input_warns_and_caps_at_provider_limit(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "big.log"
+            path.write_text(
+                "\n".join(f"line-{i}" for i in range(engine_main.MAX_INPUT_LINES + 2)),
+                encoding="utf-8",
+            )
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                payload = engine_main._load_input(str(path))
+            self.assertEqual(len(payload.splitlines()), engine_main.MAX_INPUT_LINES)
+            self.assertIn("仅读取前", err.getvalue())
+
+
 class CodeTreeProviderTest(unittest.TestCase):
     def test_lists_supported_files_and_skips_hidden_dirs(self):
         with tempfile.TemporaryDirectory() as td:

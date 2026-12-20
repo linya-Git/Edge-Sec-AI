@@ -151,7 +151,7 @@ EDGE_PROFILE=edge python3 -m engine.main /var/log/app.log --follow
 
 防御研判线四阶段串成一条流水线（见上图）：
 
-- **采集** `engine/ingest/`：流式读取、去重、脱敏、日志尾随；
+- **采集** `engine/ingest/`：流式读取、去重、脱敏、日志尾随；单批文件输入经 `LogFileProvider` 有界读取（默认 20,000 行）；
 - **检测** `engine/detect/`：规则引擎，跑 CPU，毫秒级，规则可热载；
 - **研判** `engine/adjudicate/`：注册表装配后端（Ollama / RKNN / GBDT / cpu），路由层规则优先、可选置信带升级（默认关）；默认 `cpu` 后端对规则未命中的告警返回 unknown，不猜 benign；GBDT/LLM 仅在显式选后端时启用。路由规则见 [设计参考](docs/本机适配支线-设计参考.md)；
 - **处置** `engine/respond/`：目标校验、干跑命令、L1 审批状态机。
