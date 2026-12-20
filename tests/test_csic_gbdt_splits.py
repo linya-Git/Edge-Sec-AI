@@ -146,6 +146,11 @@ class ValProtocolTest(unittest.TestCase):
         self.assertGreater(row["n_val_benign"], 0)
         self.assertIn("recall", row["test"])
         self.assertIn("union_fpr", row["test"])
+        for key in ("recall_ci95", "fpr_ci95", "union_recall_ci95", "union_fpr_ci95"):
+            lo, hi = row["test"][key]
+            self.assertGreaterEqual(lo, 0.0)
+            self.assertLessEqual(hi, 1.0)
+            self.assertLessEqual(lo, hi)
         self.assertLessEqual(row["val_fpr"], 0.2)
         self.assertIsNotNone(row["oracle_on_same_model"])
         sweep = row["sweep"]
@@ -156,6 +161,7 @@ class ValProtocolTest(unittest.TestCase):
         for r in sweep:
             self.assertIn("test_fpr", r)
             self.assertIn("union_recall", r)
+            self.assertEqual(len(r["test_fpr_ci95"]), 2)
 
 
 if __name__ == "__main__":

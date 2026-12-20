@@ -33,6 +33,7 @@ from pathlib import Path
 
 from bench.real.csic_eval import parse_requests
 from bench.real.csic_features import feature_names, feature_vector
+from bench.stats import ci_bounds
 from engine.detect.detector import Detector
 from engine.ingest.ingest import Alert
 
@@ -157,11 +158,16 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
     def at(thr: float) -> dict:
         pred = test_scores >= thr
         union = _union_at_budget(rule_pred, test_scores, thr, y_test)
+        tp, fp = int(pred[mal].sum()), int(pred[ben].sum())
         return {
             "recall": float(pred[mal].mean()),
             "fpr": float(pred[ben].mean()),
+            "recall_ci95": ci_bounds(tp, int(mal.sum())),
+            "fpr_ci95": ci_bounds(fp, int(ben.sum())),
             "union_recall": union["recall"],
             "union_fpr": union["fpr"],
+            "union_recall_ci95": ci_bounds(union["tp"], union["n_attack"]),
+            "union_fpr_ci95": ci_bounds(union["fp"], union["n_benign"]),
             "union_recall_on_rule_missed": union["recall_on_rule_missed"],
         }
 
@@ -184,6 +190,8 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
             "val_fpr": float(vp[y_val == 0].mean()),
             "test_recall": row["recall"],
             "test_fpr": row["fpr"],
+            "test_recall_ci95": row["recall_ci95"],
+            "test_fpr_ci95": row["fpr_ci95"],
             "union_recall": row["union_recall"],
             "union_fpr": row["union_fpr"],
         })
@@ -215,9 +223,15 @@ def _union_at_budget(rule_pred, scores, threshold, y_true) -> dict:
     mal = [i for i, label in enumerate(y) if label == 1]
     ben = [i for i, label in enumerate(y) if label == 0]
     missed = [i for i in mal if not rule_pred[i]]
+    tp = sum(union_pred[i] for i in mal)
+    fp = sum(union_pred[i] for i in ben)
     return {
-        "recall": sum(union_pred[i] for i in mal) / len(mal) if mal else 0.0,
-        "fpr": sum(union_pred[i] for i in ben) / len(ben) if ben else 0.0,
+        "recall": tp / len(mal) if mal else 0.0,
+        "fpr": fp / len(ben) if ben else 0.0,
+        "tp": tp,
+        "fp": fp,
+        "n_attack": len(mal),
+        "n_benign": len(ben),
         "recall_on_rule_missed": (
             sum(union_pred[i] for i in missed) / len(missed) if missed else None
         ),
@@ -278,12 +292,16 @@ def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test,
     pred = scores >= 0.5
 
     mal, ben = y_test == 1, y_test == 0
+    n_mal, n_ben = int(mal.sum()), int(ben.sum())
+    gbdt_tp, gbdt_fp = int(pred[mal].sum()), int(pred[ben].sum())
     gbdt = {
         "n_test": int(len(y_test)),
-        "n_test_attack": int(mal.sum()),
-        "n_test_benign": int(ben.sum()),
+        "n_test_attack": n_mal,
+        "n_test_benign": n_ben,
         "recall": float(pred[mal].mean()),
         "fpr": float(pred[ben].mean()),
+        "recall_ci95": ci_bounds(gbdt_tp, n_mal),
+        "fpr_ci95": ci_bounds(gbdt_fp, n_ben),
         "auc": float(roc_auc_score(y_test, scores)),
         "operating_points": _operating_points(y_test, scores),
         "fit_s": fit_s,
@@ -294,9 +312,12 @@ def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test,
     rule_pred = np.array([
         (h is not None and h != NOISE_RULE) for h in (_rule_hit(det, r) for r in test)
     ])
+    rule_tp, rule_fp = int(rule_pred[mal].sum()), int(rule_pred[ben].sum())
     rule_only = {
         "recall": float(rule_pred[mal].mean()),
         "fpr": float(rule_pred[ben].mean()),
+        "recall_ci95": ci_bounds(rule_tp, n_mal),
+        "fpr_ci95": ci_bounds(rule_fp, n_ben),
     }
 
     missed_by_rule = mal & ~rule_pred
@@ -312,6 +333,8 @@ def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test,
     union = {
         "recall": float(union_pred[mal].mean()),
         "fpr": float(union_pred[ben].mean()),
+        "recall_ci95": ci_bounds(int(union_pred[mal].sum()), n_mal),
+        "fpr_ci95": ci_bounds(int(union_pred[ben].sum()), n_ben),
     }
     threshold_01 = gbdt["operating_points"]["0.01"]["threshold"]
     union_01 = _union_at_budget(rule_pred, scores, threshold_01, y_test)
@@ -475,8 +498,15 @@ def evaluate() -> dict:
             "模型在正常侧仅用 normalTrafficTraining 训练，未使用正常测试集",
             "固定 FPR 上限工作点的阈值按测试集标签选定，属于乐观上界；"
             "val_selected 为训练集内再切 20% 验证折选阈值、只在测试集评估的无泄漏协议",
+            "表内方括号为 95% Wilson 区间，只反映测试集抽样波动，不含数据集选择与切分不确定性；"
+            "验证目标 1% 时测试 FPR 区间 [1.31–1.80] 整体高于 1%，目标 0% 时 [0.21–0.43] "
+            "也整体高于 0%，单次验证折选阈值不能保证测试 FPR 落在目标内",
         ],
     }
+
+
+def _pct_ci(rate: float, ci: list[float], digits: int = 1) -> str:
+    return f"{rate*100:.{digits}f}% [{ci[0]*100:.{digits}f}–{ci[1]*100:.{digits}f}]"
 
 
 def _scenario_md(sc: dict, n_features: int, rule_count: int,
@@ -498,10 +528,10 @@ def _scenario_md(sc: dict, n_features: int, rule_count: int,
         val_line = (
             f"- 验证折选定阈值（无泄漏）：训练内切 20% 验证（攻击 {vs['n_val_attack']}、"
             f"正常 {vs['n_val_benign']}），验证 FPR {vs['val_fpr']*100:.2f}% 处阈值 "
-            f"{vs['threshold']:.3f} → 测试召回 {t['recall']*100:.1f}% / "
-            f"FPR {t['fpr']*100:.2f}%（{oracle_s}）\n"
-            f"- 并集@验证阈值：召回 {t['union_recall']*100:.1f}% / "
-            f"FPR {t['union_fpr']*100:.2f}%；补回规则漏检 "
+            f"{vs['threshold']:.3f} → 测试召回 {_pct_ci(t['recall'], t['recall_ci95'])} / "
+            f"FPR {_pct_ci(t['fpr'], t['fpr_ci95'], 2)}（{oracle_s}）\n"
+            f"- 并集@验证阈值：召回 {_pct_ci(t['union_recall'], t['union_recall_ci95'])} / "
+            f"FPR {_pct_ci(t['union_fpr'], t['union_fpr_ci95'], 2)}；补回规则漏检 "
             f"{t['union_recall_on_rule_missed']*100:.1f}%"
         )
     else:
@@ -511,7 +541,8 @@ def _scenario_md(sc: dict, n_features: int, rule_count: int,
         rows = "\n".join(
             f"| {row['target_fpr']*100:.1f}% | {row['threshold']:.3f} "
             f"| {row['val_recall']*100:.1f}% / {row['val_fpr']*100:.2f}% "
-            f"| {row['test_recall']*100:.1f}% / {row['test_fpr']*100:.2f}% "
+            f"| {_pct_ci(row['test_recall'], row['test_recall_ci95'])} / "
+            f"{_pct_ci(row['test_fpr'], row['test_fpr_ci95'], 2)} "
             f"| {row['union_recall']*100:.1f}% / {row['union_fpr']*100:.2f}% |"
             for row in vs["sweep"]
         )
@@ -522,11 +553,11 @@ def _scenario_md(sc: dict, n_features: int, rule_count: int,
         )
     return f"""| 方案 | 召回（攻击） | 误报率（正常） |
 | --- | --- | --- |
-| 规则层（默认 {rule_count} 条，排除凭证暴露噪音） | {ro['recall']*100:.1f}% | {ro['fpr']*100:.2f}% |
-| GBDT（{n_features} 维结构特征） | {g['recall']*100:.1f}% | {g['fpr']*100:.2f}% |
-| 规则 ∪ GBDT | {u['recall']*100:.1f}% | {u['fpr']*100:.2f}% |
+| 规则层（默认 {rule_count} 条，排除凭证暴露噪音） | {_pct_ci(ro['recall'], ro['recall_ci95'])} | {_pct_ci(ro['fpr'], ro['fpr_ci95'], 2)} |
+| GBDT（{n_features} 维结构特征） | {_pct_ci(g['recall'], g['recall_ci95'])} | {_pct_ci(g['fpr'], g['fpr_ci95'], 2)} |
+| 规则 ∪ GBDT | {_pct_ci(u['recall'], u['recall_ci95'])} | {_pct_ci(u['fpr'], u['fpr_ci95'], 2)} |
 
-- 测试集：攻击 {g['n_test_attack']}、正常 {g['n_test_benign']}
+- 测试集：攻击 {g['n_test_attack']}、正常 {g['n_test_benign']}；括号内为 95% Wilson 区间
 - AUC：{g['auc']:.3f}；固定 FPR 上限工作点（GBDT 阈值）：
   FPR=0 → 召回 {g['operating_points']['0.00']['recall']*100:.1f}%；
   FPR≤1% → {g['operating_points']['0.01']['recall']*100:.1f}%（阈值 {g['operating_points']['0.01']['threshold']:.3f}）；
