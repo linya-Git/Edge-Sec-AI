@@ -255,6 +255,16 @@ def submit_policy_errors(detection: Optional[dict], verdict: str) -> tuple[str, 
     return ()
 
 
+def _repair_note(errors: tuple[str, ...]) -> str:
+    """修复轮给模型的提示：策略拒绝时直接给出可提交的替代结论。"""
+    if "benign_without_detection_evidence" in errors:
+        return ("规则未命中：verdict=benign 被策略拒绝；请改提交 unknown"
+                "（证据支持 attack 时提交 attack），并引用已取到的必需证据。")
+    if any(e.startswith("empty:evidence_ids") for e in errors):
+        return "evidence_ids 不能为空，请引用已取到的必需证据（例如 ev-det、ev-plan）。"
+    return "修正后重试一次；不要调用白名单以外的工具；规则未命中时不能提交 benign。"
+
+
 def _assistant_message(message: dict, calls: list[dict]) -> dict:
     return {
         "role": "assistant",
@@ -404,8 +414,7 @@ def run_agent(
             messages.append(_tool_message(name, {
                 "ok": False, "error": "invalid_tool_call",
                 "details": list(errors),
-                "note": "修正后重试一次；不要调用白名单以外的工具；"
-                        "规则未命中时不能提交 benign。",
+                "note": _repair_note(errors),
             }))
             continue
 

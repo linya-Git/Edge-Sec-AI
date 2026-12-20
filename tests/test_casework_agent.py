@@ -93,6 +93,35 @@ class AgentLoopTest(unittest.TestCase):
         self.assertTrue(run.submitted)
         self.assertEqual(run.verdict, "unknown")
 
+    def test_policy_rejection_repair_note_suggests_unknown(self):
+        backend = _QueueBackend([
+            _response(_call("get_detection")),
+            _response(_call("get_plan_preview")),
+            _response(_submit("benign", ["ev-det", "ev-plan"])),
+            _response(_submit("unknown", ["ev-det", "ev-plan"])),
+        ])
+        run = run_agent(_box(message="cron job started normally"), backend)
+        self.assertTrue(run.submitted)
+        repair_messages = backend.seen[3][0]
+        payload = json.loads(repair_messages[-1]["content"])
+        self.assertEqual(payload["details"],
+                         ["benign_without_detection_evidence"])
+        self.assertIn("改提交 unknown", payload["note"])
+
+    def test_empty_evidence_repair_note_lists_evidence(self):
+        backend = _QueueBackend([
+            _response(_call("get_detection")),
+            _response(_call("get_plan_preview")),
+            _response(_submit("unknown", [])),
+            _response(_submit("unknown", ["ev-det", "ev-plan"])),
+        ])
+        run = run_agent(_box(message="cron job started normally"), backend)
+        self.assertTrue(run.submitted)
+        repair_messages = backend.seen[3][0]
+        payload = json.loads(repair_messages[-1]["content"])
+        self.assertIn("empty:evidence_ids", payload["details"])
+        self.assertIn("evidence_ids 不能为空", payload["note"])
+
     def test_benign_with_detection_is_allowed(self):
         detection = {"rule": "normal_pubkey", "category": "正常公钥登录",
                      "severity": "low", "reason": "正常公钥认证事件"}
