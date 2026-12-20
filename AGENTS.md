@@ -25,7 +25,7 @@
 
 | 层 | 职责 | 当前对应物 |
 | --- | --- | --- |
-| 契约层 | 统一 Finding / Evidence / Asset / Verdict / Plan 结构，字段带版本号 | `engine/contracts/` 已建契约，管线尚未接入 |
+| 契约层 | 统一 Finding / Evidence / Asset / Verdict / Plan 结构，字段带版本号 | `engine/contracts/` 已建；`Event.contracts()` 已把管线事件映射为契约对象（`contracts/mapping.py`），NDJSON 事件流仍走旧结构 |
 | 采集与适配 | 接入扫描器、日志、资产信息；只读、离线优先 | `engine/ingest/`，工具适配未做 |
 | 确定性检测 | 规则、粗筛、配置与版本匹配；CPU 毫秒级 | `engine/detect/`、`codescan/` |
 | 证据与关联 | 资产—软件—漏洞—事件关联，多源证据交叉 | 未做 |
@@ -41,7 +41,7 @@
 
 ```text
 engine/         常驻服务：采集 → 检测 → 研判 → 处置（干跑）。防御研判线主干，已经跑通。
-  contracts/    统一契约层：Finding / Evidence / Asset / Verdict / Plan（schema_version 1.0，尚未接管线）
+  contracts/    统一契约层：Finding / Evidence / Asset / Verdict / Plan（schema_version 1.0）；mapping.py 把管线事件映射为契约对象（Event.contracts()），NDJSON 输出不变
   providers/    只读数据适配器：能力声明/健康/生命周期（logfile、codetree），write 能力直接拒绝
   packs/        垂直包定义与注册表（医院边缘/代码安全/通用企业），装配期校验 provider 与必需能力
   composition/  平台组合根：build_platform + doctor/capabilities

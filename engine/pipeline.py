@@ -11,9 +11,29 @@ from typing import Optional
 
 from engine.adjudicate.adjudicator import RuleFirstAdjudicator
 from engine.config import Config, in_budget
+from engine.contracts.asset import Asset
+from engine.contracts.evidence import Evidence
+from engine.contracts.finding import Finding
+from engine.contracts.plan import Plan
+from engine.contracts.verdict import Verdict
 from engine.detect.detector import Detector
 from engine.ingest.ingest import Alert, Deduper, mask_secrets, parse_payload
 from engine.respond.response import plan_for_alert
+
+
+@dataclass(frozen=True)
+class ContractBundle:
+    """一条事件对应的 V1.0 契约对象集合。
+
+    finding 与 plan 在非攻击/无证据时为 None：没有确认的结论就没有 Plan 对象
+    （Plan 契约要求挂 finding_id）。
+    """
+
+    asset: Asset
+    evidence: tuple[Evidence, ...]
+    verdict: Verdict
+    finding: Optional[Finding]
+    plan: Optional[Plan]
 
 
 @dataclass
@@ -39,6 +59,51 @@ class Event:
             "budgets": self.budgets,
             "disclaimer": "研判仅供参考，需人工复核；处置计划为干跑，不执行。",
         }
+
+    def contracts(self) -> "ContractBundle":
+        """把本事件映射为 V1.0 契约对象（Asset/Evidence/Verdict/Finding/Plan）。
+
+        惰性调用，不影响 to_dict() 的 NDJSON 输出；映射本身是纯函数。
+        alert 侧 message 在映射内做脱敏（与 to_dict 同口径）。
+        """
+        from engine.contracts.mapping import (
+            alert_asset,
+            alert_evidence,
+            detection_evidence,
+            finding_from,
+            plan_evidence,
+            plan_from,
+            verdict_from,
+        )
+
+        alert_dict = {
+            "index": self.alert.index,
+            "source": self.alert.source,
+            "severity": self.alert.severity,
+            "timestamp": self.alert.timestamp,
+            "message": mask_secrets(self.alert.message),
+        }
+        asset = alert_asset(alert_dict["source"], alert_dict["message"])
+        evidences = (
+            alert_evidence(alert_dict),
+            detection_evidence(self.detection),
+            plan_evidence(self.plan),
+        )
+        adjudication = self.adjudication
+        verdict = verdict_from(adjudication)
+        finding = finding_from(
+            asset=asset,
+            adjudication=adjudication,
+            evidence_ids=tuple(ev.evidence_id for ev in evidences),
+        )
+        plan = plan_from(self.plan, finding.finding_id if finding else "")
+        return ContractBundle(
+            asset=asset,
+            evidence=evidences,
+            verdict=verdict,
+            finding=finding,
+            plan=plan,
+        )
 
 
 class Pipeline:
@@ -122,4 +187,4 @@ class Pipeline:
         return {"elapsed_ms": elapsed, "in_budget": in_budget(stage, elapsed)}
 
 
-__all__ = ["Event", "Pipeline"]
+__all__ = ["ContractBundle", "Event", "Pipeline"]
