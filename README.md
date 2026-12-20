@@ -102,7 +102,7 @@ python3 -m engine.main doctor --log-file examples/sample-alerts.jsonl --code-roo
 
 `capabilities` 末尾输出检测规则条数与规则指纹，报告/审计引用规则批次时用同一个指纹。
 
-生成元数据报告（JSON/HTML，只含元数据与契约证据摘要，不含告警原文）：
+生成元数据报告（JSON/HTML/Markdown，只含元数据与契约证据摘要，不含告警原文）：
 
 ```bash
 python3 -m engine.main report examples/sample-alerts.jsonl --out-html /tmp/report.html

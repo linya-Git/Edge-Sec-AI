@@ -156,7 +156,7 @@ def build_report_parser() -> argparse.ArgumentParser:
     """元数据报告子命令：默认 cpu 后端，只输出元数据与契约证据摘要。"""
     parser = argparse.ArgumentParser(
         prog="edge-secai report",
-        description="告警研判元数据报告：JSON/HTML，只含元数据与契约证据摘要（干跑，不执行）。",
+        description="告警研判元数据报告：JSON/HTML/Markdown，只含元数据与契约证据摘要（干跑，不执行）。",
     )
     parser.add_argument(REPORT_SUBCOMMAND, help="子命令字面量（report）")
     parser.add_argument("input", nargs="?", help="告警文件（JSON/JSONL/文本），- 表示 stdin")
@@ -167,6 +167,7 @@ def build_report_parser() -> argparse.ArgumentParser:
     parser.add_argument("--dedupe-seconds", type=float, default=None, help="窗口内重复告警抑制")
     parser.add_argument("--out-json", metavar="PATH", help="JSON 报告输出路径（默认打印到 stdout）")
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
+    parser.add_argument("--out-md", metavar="PATH", help="Markdown 报告输出路径")
     return parser
 
 
@@ -545,7 +546,7 @@ def _run_capabilities(argv: list[str]) -> int:
 
 def _run_report(argv: list[str]) -> int:
     """元数据报告：告警→管线→契约对象→JSON/HTML（只含元数据与契约证据摘要）。"""
-    from engine.reporting import build_report, render_html
+    from engine.reporting import build_report, render_html, render_markdown
 
     args = build_report_parser().parse_args(argv)
     if not args.input:
@@ -577,7 +578,9 @@ def _run_report(argv: list[str]) -> int:
         Path(args.out_json).write_text(text + "\n", encoding="utf-8")
     if args.out_html:
         Path(args.out_html).write_text(render_html(report), encoding="utf-8")
-    if not args.out_json and not args.out_html:
+    if args.out_md:
+        Path(args.out_md).write_text(render_markdown(report), encoding="utf-8")
+    if not args.out_json and not args.out_html and not args.out_md:
         print(text, flush=True)
     if suppressed:
         print(f"抑制重复告警：{suppressed} 条", file=sys.stderr)

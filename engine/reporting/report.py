@@ -213,3 +213,94 @@ th {{ background: #f6f8fa; }}
 </body>
 </html>
 """
+
+
+def _md(value) -> str:
+    """Markdown 表格单元格转义：去掉换行、转义竖线与 HTML 标签括号。"""
+    text = "" if value is None else str(value)
+    text = " ".join(text.split())
+    return (
+        text.replace("|", "\\|")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+    )
+
+
+def render_markdown(report: dict) -> str:
+    """把报告 dict 渲染成 Markdown（表格转义，不含告警原文）。"""
+    summary = report.get("summary") or {}
+    verdicts = summary.get("verdicts") or {}
+    plans = summary.get("plans") or {}
+    detector = summary.get("detector") or {}
+    lines = [
+        "# Sec-AI 研判报告",
+        "",
+        f"生成时间：{_md(report.get('generated_at'))} · "
+        f"报告 schema {_md(report.get('report_schema_version'))}",
+        "",
+    ]
+    if detector:
+        lines.append(
+            f"检测规则：{_md(detector.get('rule_count'))} 条 · "
+            f"指纹 {_md(detector.get('rules_fingerprint'))}"
+        )
+        lines.append("")
+    lines.extend([
+        "## 汇总",
+        "",
+        f"- 事件总数：{_md(summary.get('total', 0))}",
+        f"- attack：{_md(verdicts.get('attack', 0))} · "
+        f"benign：{_md(verdicts.get('benign', 0))} · "
+        f"unknown：{_md(verdicts.get('unknown', 0))}",
+        f"- Finding：{_md(summary.get('findings', 0))} · "
+        f"处置计划（干跑）：{_md(plans.get('count', 0))}",
+        "",
+        "## 事件",
+        "",
+        "| # | 来源 | 资产 | 级别 | 结论 | 类别 | 后端 | Finding | 验证状态 | "
+        "Plan | 审批 | 干跑动作 | 证据 ID |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    ])
+    rows = report.get("events") or []
+    for row in rows:
+        alert = row.get("alert") or {}
+        asset = row.get("asset") or {}
+        verdict = row.get("verdict") or {}
+        finding = row.get("finding")
+        plan = row.get("plan")
+        evidence = row.get("evidence") or []
+        verification = (
+            (finding or {}).get("verification_status")
+            or verdict.get("verification_status")
+            or "—"
+        )
+        action_text = "、".join(
+            f"{a.get('action')} → {a.get('target') or '—'}"
+            for a in (plan or {}).get("actions", [])
+        ) or "—"
+        ev_ids = ", ".join(ev.get("evidence_id", "") for ev in evidence)
+        cells = [
+            alert.get("index"),
+            alert.get("source"),
+            asset.get("asset_id") or "—",
+            alert.get("severity"),
+            verdict.get("verdict"),
+            verdict.get("category") or "—",
+            verdict.get("backend"),
+            finding.get("finding_id") if finding else "—",
+            verification,
+            plan.get("plan_id") if plan else "—",
+            (plan or {}).get("approval_level") or "—",
+            action_text,
+            ev_ids,
+        ]
+        lines.append("| " + " | ".join(_md(cell) for cell in cells) + " |")
+    if not rows:
+        lines.append("| 无事件 |  |  |  |  |  |  |  |  |  |  |  |  |")
+    lines.extend([
+        "",
+        f"> {_md(report.get('disclaimer'))} "
+        "报告只含元数据与契约证据摘要，不含告警原文。",
+        "",
+    ])
+    return "\n".join(lines)

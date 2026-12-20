@@ -12,7 +12,7 @@ from engine.config import load
 from engine.detect.detector import Detector
 from engine.ingest.ingest import Alert
 from engine.pipeline import Pipeline
-from engine.reporting import build_report, render_html
+from engine.reporting import build_report, render_html, render_markdown
 
 
 class _Backend:
@@ -131,6 +131,39 @@ class RenderHtmlTest(unittest.TestCase):
         self.assertIn("资产", page)
 
 
+class RenderMarkdownTest(unittest.TestCase):
+    def test_markdown_contains_summary_table_and_contract_fields(self):
+        pipeline = _pipeline("attack")
+        report = build_report(
+            [_event(pipeline, "Failed password for root from 1.2.3.4")],
+            detector=pipeline.detector,
+        )
+        page = render_markdown(report)
+        self.assertIn("# Sec-AI 研判报告", page)
+        self.assertIn("## 汇总", page)
+        self.assertIn("| # | 来源 | 资产 |", page)
+        self.assertIn(report["events"][0]["asset"]["asset_id"], page)
+        self.assertIn("UNCONFIRMED", page)
+        self.assertIn("attack", page)
+        self.assertIn(pipeline.detector.fingerprint, page)
+        self.assertIn("干跑", page)
+        self.assertNotIn("hunter2", page)
+
+    def test_markdown_escapes_pipe_and_html(self):
+        pipeline = _pipeline("attack")
+        report = build_report([_event(pipeline, "password=hunter2 failed")])
+        report["events"][0]["alert"]["source"] = "<script>alert(1)</script>|x"
+        page = render_markdown(report)
+        self.assertNotIn("<script>alert(1)</script>", page)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)
+        self.assertIn("\\|", page)
+        self.assertNotIn("hunter2", page)
+
+    def test_empty_report_markdown(self):
+        page = render_markdown(build_report([]))
+        self.assertIn("无事件", page)
+
+
 class ReportCliTest(unittest.TestCase):
     def _run(self, argv, stdin=""):
         from unittest import mock
@@ -175,6 +208,25 @@ class ReportCliTest(unittest.TestCase):
         code, _, err = self._run(["report", "/nonexistent/alerts.jsonl"])
         self.assertEqual(code, 2)
         self.assertIn("错误", err)
+
+    def test_report_cli_writes_markdown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            alerts = Path(tmp) / "alerts.jsonl"
+            alerts.write_text(
+                '{"source": "auth", "severity": "high", '
+                '"message": "Failed password for root from 1.2.3.4"}\n',
+                encoding="utf-8",
+            )
+            out_md = Path(tmp) / "report.md"
+            code, out, _ = self._run([
+                "report", str(alerts), "--backend", "cpu",
+                "--out-md", str(out_md),
+            ])
+            self.assertEqual(code, 1)
+            self.assertEqual(out, "")
+            page = out_md.read_text(encoding="utf-8")
+            self.assertIn("# Sec-AI 研判报告", page)
+            self.assertIn("attack", page)
 
 
 if __name__ == "__main__":
