@@ -1,10 +1,12 @@
 {
-  "generated_at": "2026-12-20T10:51:45-0700",
+  "generated_at": "2026-12-20T11:12:07-0700",
   "purpose": "CSIC 2010 与引擎 16 类规则的覆盖率对表（非准确率评测）",
-  "rule_count": 16,
+  "rule_count": 18,
   "engine_categories": {
     "brute_force": "暴力破解",
     "sqli": "SQL 注入",
+    "ssi_injection": "代码执行",
+    "crlf_injection": "代码执行",
     "webshell": "WebShell",
     "xxe": "XXE",
     "file_inclusion": "文件包含",
@@ -37,27 +39,28 @@
           "PUT": 397
         }
       },
-      "hit_requests": 9236,
-      "hit_rate": 0.3684819469379613,
-      "elapsed_s": 4.694191932678223,
-      "per_request_ms": 0.18728074736398256,
+      "hit_requests": 11154,
+      "hit_rate": 0.44500299222022743,
+      "elapsed_s": 4.333281517028809,
+      "per_request_ms": 0.1728817680841336,
       "by_category": {
-        "SQL 注入": 204,
+        "SQL 注入": 1858,
         "XSS": 1504,
-        "凭证暴露": 7334,
-        "路径遍历": 194
+        "凭证暴露": 6136,
+        "代码执行": 1656
       },
       "by_rule": {
-        "sqli": 204,
+        "sqli": 1858,
         "xss": 1504,
-        "credentials": 7334,
-        "path_traversal": 194
+        "credentials": 6136,
+        "crlf_injection": 932,
+        "ssi_injection": 724
       },
       "examples": {
         "SQL 注入": "/tienda1/publico/anadir.jsp?id=2&nombre=Jam�n Ib�rico&precio=85&cantidad='; DROP TABLE usuarios; SELECT * FROM datos WHERE nombre LIKE '%&B1=A�adir al carrito",
         "XSS": "/tienda1/publico/autenticar.jsp?modo=entrar&login=bob@<SCRipt>alert(Paros)</scrIPT>.parosproxy.org&pwd=84m3ri156&remember=on&B1=Entrar",
         "凭证暴露": "/tienda1/publico/autenticar.jsp?modo=entrar&login=grimshaw&pwd=G//lAc,IAr&remember=on&B1=Entrar",
-        "路径遍历": "/tienda1/publico/vaciar.jsp?B2=Vaciar carrito<!--#exec cmd=\"rm -rf /;cat /etc/passwd\" -->"
+        "代码执行": "/tienda1/publico/registro.jsp?modo=registro&login=armand&password=prusiato&nombre=any%0D%0ASet-cookie%3A+Tamper%3D5765205567234876235&apellidos=Catalayud Mirabe"
       }
     },
     {
@@ -77,8 +80,8 @@
       },
       "hit_requests": 6000,
       "hit_rate": 0.16666666666666666,
-      "elapsed_s": 4.3095691204071045,
-      "per_request_ms": 0.11971025334464179,
+      "elapsed_s": 4.572694301605225,
+      "per_request_ms": 0.12701928615570068,
       "by_category": {
         "凭证暴露": 6000
       },
@@ -106,8 +109,8 @@
       },
       "hit_requests": 6000,
       "hit_rate": 0.16666666666666666,
-      "elapsed_s": 4.307236194610596,
-      "per_request_ms": 0.11964544985029432,
+      "elapsed_s": 4.568359375,
+      "per_request_ms": 0.1268988715277778,
       "by_category": {
         "凭证暴露": 6000
       },
@@ -121,21 +124,21 @@
   ],
   "summary": {
     "attack_requests": 25065,
-    "attack_hit_rate": 0.3684819469379613,
+    "attack_hit_rate": 0.44500299222022743,
     "attack_by_category": {
-      "SQL 注入": 204,
+      "SQL 注入": 1858,
       "XSS": 1504,
-      "凭证暴露": 7334,
-      "路径遍历": 194
+      "凭证暴露": 6136,
+      "代码执行": 1656
     },
     "noise_categories": [
       "凭证暴露"
     ],
-    "attack_signal_hit_rate": 0.07588270496708557,
+    "attack_signal_hit_rate": 0.2001994813484939,
     "attack_signal_by_category": {
-      "SQL 注入": 204,
+      "SQL 注入": 1858,
       "XSS": 1504,
-      "路径遍历": 194
+      "代码执行": 1656
     },
     "benign_requests": 72000,
     "benign_false_positive_rate": 0.16666666666666666,
@@ -143,7 +146,6 @@
       "SSRF",
       "WebShell",
       "XXE",
-      "代码执行",
       "恶意软件",
       "持久化/提权",
       "数据外传",
@@ -151,7 +153,8 @@
       "暴力破解",
       "横向移动",
       "正常公钥登录",
-      "端口扫描"
+      "端口扫描",
+      "路径遍历"
     ],
     "uncovered_attack_categories": []
   },

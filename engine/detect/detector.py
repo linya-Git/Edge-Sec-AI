@@ -154,17 +154,29 @@ class Rule:
         }
 
 
-# 内置 16 类规则（与旧项目候选资产一致，可被 rules/*.json 覆盖）
+# 内置规则（与旧项目候选资产一致，可被 rules/*.json 覆盖）。
+# 16 类正则底座 + Web 载荷变体补充规则（2026-12-20，CSIC 未命中失败模式分析，
+# 见 bench/real/csic_miss_analysis.md：waitfor 盲注/SSI/CRLF/tautology 变体在
+# 72,000 正常请求上误报 0）。
 _DEFAULT_RULES: list[dict] = [
     {"name": "brute_force", "category": "暴力破解",
      "pattern": r"failed password|authentication failure|invalid user|failed login|failed sudo|brute force|credential stuffing",
      "reason": "多次失败认证"},
     {"name": "sqli", "category": "SQL 注入",
      "pattern": r"union\s+select|or\s+1\s*=\s*1|sqlmap|sql injection|information_schema"
-                r"|['\"]\s*;\s*(?:select|drop|insert|update|delete|alter|create)\b",
-     "reason": "SQL 注入特征（含引号后的堆叠查询）"},
+                r"|['\"]\s*;\s*(?:select|drop|insert|update|delete|alter|create)\b"
+                r"|waitfor\s+delay"
+                r"|['\"]\s*(?:or|and)\s*['\"]?\w+['\"]?\s*=\s*['\"]?\w+['\"]?"
+                r"|\d\s*(?:and|or)\s*['\"]?\d['\"]?\s*=\s*['\"]?\d",
+     "reason": "SQL 注入特征（含堆叠查询/时间盲注/tautology 变体）"},
     # Web 攻击规则放在通用命令/路径规则之前：WebShell、XXE 样本同时含 eval(/etc/passwd
     # 等通用特征，先匹配更具体的类别才不会误判成「代码执行/路径遍历」。
+    {"name": "ssi_injection", "category": "代码执行",
+     "pattern": r"<!--\s*#\s*(?:include|exec|echo|fsize|flastmod|config)\b",
+     "reason": "SSI 服务器端包含注入"},
+    {"name": "crlf_injection", "category": "代码执行",
+     "pattern": r"(?:\r\n|%0d%0a|%250d%250a|\n)\s*(?:set[-\s]?cookie|location\s*:|content-length\s*:|last-modified\s*:)",
+     "reason": "CRLF/HTTP 响应拆分注入"},
     {"name": "webshell", "category": "WebShell",
      "pattern": r"(?:eval|assert|system|passthru|shell_exec)\s*\(\s*\$_(?:GET|POST|REQUEST|COOKIE)|\\x[0-9a-f]{2}|%0a\s*(?:cat|ls|id|whoami|uname)\b|cmd=whoami|cmd=id\b|cmd=uname",
      "reason": "WebShell 命令执行特征"},

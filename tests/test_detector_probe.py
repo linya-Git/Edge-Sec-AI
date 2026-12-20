@@ -85,7 +85,7 @@ class ProbeWorkerTest(unittest.TestCase):
                 detector = Detector.from_dir(Path(tmp))
             self.assertTrue(any("隔离探测失败" in message for message in captured.output))
             # 拒绝以文件为单位，不能因为坏规则导致同组正常规则误加载。
-            self.assertEqual(detector.count, 16)  # 整组拒载，回退内置规则
+            self.assertEqual(detector.count, 18)  # 整组拒载，回退内置规则
 
     def test_safe_rule_is_not_false_positive_rejected(self):
         from engine.detect.detector import Detector
