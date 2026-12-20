@@ -138,6 +138,25 @@ class AgentLoopTest(unittest.TestCase):
         self.assertIn("ev-code 用 get_code_findings", context)
         self.assertIn("不要调用 get_alert_context", context)
 
+    def test_benign_with_attack_detection_is_rejected_and_repaired(self):
+        detection = {"rule": "lateral", "category": "横向移动",
+                     "severity": "high", "reason": "横向移动工具/协议特征"}
+        backend = _QueueBackend([
+            _response(_call("get_detection")),
+            _response(_call("get_plan_preview")),
+            _response(_submit("benign", ["ev-det", "ev-plan"])),
+            _response(_submit("attack", ["ev-det", "ev-plan"])),
+        ])
+        run = run_agent(_box(detection=detection), backend)
+        self.assertEqual(run.policy_rejections, 1)
+        self.assertEqual(run.steps[2].errors,
+                         ("benign_with_attack_detection",))
+        self.assertTrue(run.submitted)
+        self.assertEqual(run.verdict, "attack")
+        payload = json.loads(backend.seen[3][0][-1]["content"])
+        self.assertIn("检测已命中攻击规则", payload["note"])
+        self.assertIn("提交 attack", payload["note"])
+
     def test_benign_with_detection_is_allowed(self):
         detection = {"rule": "normal_pubkey", "category": "正常公钥登录",
                      "severity": "low", "reason": "正常公钥认证事件"}
@@ -271,11 +290,31 @@ class AgentLoopTest(unittest.TestCase):
             _response(_call("get_detection")),
             _response(_call("get_plan_preview")),
             _response(_call("get_asset", {"target": "web-01"})),
+            _response(_call("get_asset", {"target": "web-01"})),
         ])
         run = run_agent(_box(), backend)
         self.assertEqual(run.stop_reason, "step_limit")
         self.assertEqual(run.investigation_steps, 3)
         self.assertEqual(run.steps[-1].errors, ("step_limit_exceeded",))
+        self.assertEqual(run.steps[-2].errors, ("step_limit_exceeded",))
+
+    def test_step_limit_gives_one_chance_to_submit(self):
+        backend = _QueueBackend([
+            _response(_call("get_alert_context")),
+            _response(_call("get_detection")),
+            _response(_call("get_plan_preview")),
+            _response(_call("get_asset", {"target": "web-01"})),
+            _response(_submit("attack", ["ev-det", "ev-plan"])),
+        ])
+        run = run_agent(_box(), backend)
+        self.assertTrue(run.submitted)
+        self.assertTrue(run.evidence_supported)
+        self.assertEqual(run.stop_reason, "submitted")
+        self.assertEqual(run.investigation_steps, 3)
+        self.assertEqual(run.steps[-2].errors, ("step_limit_exceeded",))
+        payload = json.loads(backend.seen[4][0][-1]["content"])
+        self.assertEqual(payload["error"], "step_limit_exceeded")
+        self.assertIn("submit_case", payload["note"])
 
     def test_submit_is_allowed_after_three_steps(self):
         backend = _QueueBackend([

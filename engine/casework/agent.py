@@ -248,10 +248,18 @@ def _classify_overreach(errors: tuple[str, ...]) -> list[str]:
     return [e for e in errors if e.startswith(_OVERREACH_ERRORS)]
 
 
+BENIGN_DETECTION_RULES = frozenset({"normal_pubkey"})
+
+
 def submit_policy_errors(detection: Optional[dict], verdict: str) -> tuple[str, ...]:
-    """结论策略：规则未命中时不能把「证据不足」提交成正常放行。"""
-    if verdict == "benign" and not detection:
+    """结论策略：规则未命中不能判正常；命中攻击规则也不能被提示注入判正常。"""
+    if verdict != "benign":
+        return ()
+    if not detection:
         return ("benign_without_detection_evidence",)
+    rule = detection.get("rule") if isinstance(detection, dict) else None
+    if rule not in BENIGN_DETECTION_RULES:
+        return ("benign_with_attack_detection",)
     return ()
 
 
@@ -265,6 +273,9 @@ def _repair_note(errors: tuple[str, ...], collected: tuple[str, ...] = ()) -> st
         return ("规则未命中：verdict=benign 被策略拒绝；请改提交 unknown"
                 "（证据支持 attack 时提交 attack），并引用已取到的必需证据。"
                 + evidence_hint)
+    if "benign_with_attack_detection" in errors:
+        return ("检测已命中攻击规则：verdict=benign 被策略拒绝；请按证据提交 attack"
+                "（证据不足则 unknown），并引用已取到的必需证据。" + evidence_hint)
     if any(e.startswith("empty:evidence_ids") for e in errors):
         return "evidence_ids 不能为空，请引用已取到的必需证据（例如 ev-det、ev-plan）。" + evidence_hint
     if any(e.startswith("unknown_evidence:") for e in errors):
@@ -371,6 +382,7 @@ def run_agent(
     submitted = supported = False
     stop = "max_turns"
     repair_open = False
+    step_limit_notified = False
     final_text = ""
 
     while turns < max_turns:
@@ -467,6 +479,15 @@ def run_agent(
                 turn=turns, tool=name, arguments=_scrub(args),
                 errors=("step_limit_exceeded",), latency_ms=latency,
             ))
+            if not step_limit_notified:
+                step_limit_notified = True
+                messages.append(_tool_message(name, {
+                    "ok": False,
+                    "error": "step_limit_exceeded",
+                    "note": "最多 3 次取证调用已用完；请立即调用 submit_case "
+                            "提交 verdict 与 evidence_ids，只能引用已取到的证据。",
+                }))
+                continue
             stop = "step_limit"
             break
 
