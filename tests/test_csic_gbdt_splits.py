@@ -181,6 +181,10 @@ class ValProtocolTest(unittest.TestCase):
         self.assertLessEqual(row["val_fpr"], 0.2)
         self.assertIsNotNone(row["oracle_on_same_model"])
         self.assertIn("conservative", row)
+        self.assertEqual(row["salt"], "val")
+        other = _val_protocol(atk_train, ben_train, atk_test, ben_test,
+                              X, rule_pred, y_test, salt="val-2")
+        self.assertEqual(other["salt"], "val-2")
         sweep = row["sweep"]
         self.assertTrue(sweep)
         targets = [r["target_fpr"] for r in sweep]

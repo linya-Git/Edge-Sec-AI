@@ -147,7 +147,7 @@ def _select_threshold_conservative(y_true, scores, target: float = 0.01) -> floa
 
 
 def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
-                  y_test, target: float = 0.01) -> dict | None:
+                  y_test, target: float = 0.01, salt: str = "val") -> dict | None:
     """验证折选定阈值协议：训练集再切 20% 作验证，选阈值后只在测试集评估。
 
     现有 operating_points 用测试集标签选阈值（oracle，乐观上界）；这里给出
@@ -158,9 +158,9 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
     from sklearn.ensemble import HistGradientBoostingClassifier
 
     atk_fit, atk_val = _split_by_key(
-        atk_train, lambda r: r.decoded_text, salt="val")
+        atk_train, lambda r: r.decoded_text, salt=salt)
     ben_fit, ben_val = _split_by_key(
-        norm_train, lambda r: r.decoded_text, salt="val")
+        norm_train, lambda r: r.decoded_text, salt=salt)
     if not atk_val or not ben_val:
         return None
 
@@ -237,6 +237,7 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
         })
 
     return {
+        "salt": salt,
         "target_fpr": target,
         "n_train_attack": len(atk_fit),
         "n_train_benign": len(ben_fit),
@@ -299,7 +300,8 @@ def _split_by_key(rows: list, key_fn, mod: int = 5, test_bucket: int = 0,
 
 def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test,
                        drop_features: tuple[str, ...] = (),
-                       with_importance: bool = True) -> dict:
+                       with_importance: bool = True,
+                       val_salts: tuple[str, ...] = ()) -> dict:
     """在给定切分上训练 HistGBDT、算 GBDT/规则/并集指标与互补性。
 
     drop_features：从特征向量中剔除的列（消融用，如生成器指纹特征）。
@@ -390,6 +392,35 @@ def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test,
         atk_train, norm_train, atk_test, norm_test, X, rule_pred, y_test,
     )
 
+    val_stability: list[dict] = []
+    if val_salts:
+        def _stab_row(salt: str, row: dict) -> dict:
+            cons = row.get("conservative") or {}
+            ct = cons.get("test") or {}
+            return {
+                "salt": salt,
+                "threshold": row["threshold"],
+                "val_fpr": row["val_fpr"],
+                "test_recall": row["test"]["recall"],
+                "test_fpr": row["test"]["fpr"],
+                "test_recall_ci95": row["test"]["recall_ci95"],
+                "test_fpr_ci95": row["test"]["fpr_ci95"],
+                "conservative_threshold": cons.get("threshold"),
+                "conservative_val_fpr": cons.get("val_fpr"),
+                "conservative_test_recall": ct.get("recall"),
+                "conservative_test_fpr": ct.get("fpr"),
+            }
+
+        if val_selected:
+            val_stability.append(_stab_row("val", val_selected))
+        for salt in val_salts:
+            row = _val_protocol(
+                atk_train, norm_train, atk_test, norm_test, X, rule_pred,
+                y_test, salt=salt,
+            )
+            if row is not None:
+                val_stability.append(_stab_row(salt, row))
+
     rng = np.random.default_rng(42)
     base = gbdt["recall"]
     Xt = X(test)
@@ -409,6 +440,7 @@ def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test,
         "union": union,
         "union_at_fpr_1pct": union_01,
         "val_selected": val_selected,
+        "val_stability": val_stability,
         "gbdt_miss_on_rule_hit": gbdt_miss_on_rule_hit,
         "permutation_importance": dict(
             sorted(importance.items(), key=lambda kv: -kv[1])[:10]
@@ -456,6 +488,7 @@ def evaluate() -> dict:
     dedup_no_fp = _evaluate_scenario(
         atk_train_d, atk_test_d, norm_train_d, norm_test_d,
         drop_features=("param_name_A_suffix",),
+        val_salts=("val-2", "val-3", "val-4"),
     )
     dedup_no_fp["dropped_features"] = ["param_name_A_suffix"]
     dedup_no_fp["n_features_used"] = len(feature_names()) - 1
@@ -543,7 +576,9 @@ def evaluate() -> dict:
             "验证目标 1% 时测试 FPR 区间 [1.31–1.80] 整体高于 1%，目标 0% 时 [0.21–0.43] "
             "也整体高于 0%；保守阈值（要求验证折误报数 Wilson 95% 上界 ≤ 目标）在场景 C 把测试 "
             "FPR 从 1.54% 降到 1.21%（召回 69.0%→67.3%），区间 [1.01–1.44] 仍整体高于 1%，"
-            "说明单次验证折选阈值不能保证测试 FPR 落进目标，需要更大验证集或按域重新校准",
+            "说明单次验证折选阈值不能保证测试 FPR 落进目标，需要更大验证集或按域重新校准；"
+            "换 4 个验证折划分重选阈值（场景 C）：普通阈值测试 FPR 1.24–1.94% 全部超 1%，"
+            "保守阈值 0.76–1.21%（2/4 ≤1%，召回 63.9–67.3%）",
         ],
     }
 
@@ -606,6 +641,27 @@ def _scenario_md(sc: dict, n_features: int, rule_count: int,
             "| 验证目标 FPR | 阈值 | 验证召回/FPR | 测试召回/FPR | 测试并集召回/FPR |\n"
             "| --- | --- | --- | --- | --- |\n" + rows
         )
+    stability_md = ""
+    if sc.get("val_stability"):
+        srows = "\n".join(
+            f"| `{row['salt']}` | {row['threshold']:.3f} | {row['val_fpr']*100:.2f}% "
+            f"| {_pct_ci(row['test_recall'], row['test_recall_ci95'])} / "
+            f"{_pct_ci(row['test_fpr'], row['test_fpr_ci95'], 2)} "
+            + (
+                f"| {row['conservative_threshold']:.3f} | "
+                f"{row['conservative_val_fpr']*100:.2f}% | "
+                f"{row['conservative_test_recall']*100:.1f}% / "
+                f"{row['conservative_test_fpr']*100:.2f}% |"
+                if row.get("conservative_threshold") is not None else "| — | — | — |"
+            )
+            for row in sc["val_stability"]
+        )
+        stability_md = (
+            "\n\n验证折稳定性（换验证折划分重选阈值，同一模型切分与同一测试集）：\n\n"
+            "| 验证折 | 普通阈值 | 验证 FPR | 测试召回/FPR（95% CI） "
+            "| 保守阈值 | 保守验证 FPR | 保守测试召回/FPR |\n"
+            "| --- | --- | --- | --- | --- | --- | --- |\n" + srows
+        )
     return f"""| 方案 | 召回（攻击） | 误报率（正常） |
 | --- | --- | --- |
 | 规则层（默认 {rule_count} 条，排除凭证暴露噪音） | {_pct_ci(ro['recall'], ro['recall_ci95'])} | {_pct_ci(ro['fpr'], ro['fpr_ci95'], 2)} |
@@ -633,7 +689,7 @@ def _scenario_md(sc: dict, n_features: int, rule_count: int,
 
 | 特征 | 召回下降 |
 | --- | --- |
-{imp_rows}{sweep_md}"""
+{imp_rows}{sweep_md}{stability_md}"""
 
 
 def _robustness_md(rows: list[dict]) -> str:

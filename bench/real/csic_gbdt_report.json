@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T14:00:42-0700",
+  "generated_at": "2026-12-20T14:08:56-0700",
   "evidence_level": "E3-（真实数据，单应用单年代，文件级标签）",
   "n_features": 27,
   "rule_count": 21,
@@ -47,8 +47,8 @@
           "fpr": 0.1
         }
       },
-      "fit_s": 1.3571704080022755,
-      "predict_ms_per_row": 0.019628774890802496
+      "fit_s": 1.328916049998952,
+      "predict_ms_per_row": 0.017311011167975367
     },
     "rule_only": {
       "recall": 0.3622725821895946,
@@ -92,6 +92,7 @@
       "gbdt_fpr": 0.01
     },
     "val_selected": {
+      "salt": "val",
       "target_fpr": 0.01,
       "n_train_attack": 9686,
       "n_train_benign": 33484,
@@ -273,6 +274,7 @@
         }
       ]
     },
+    "val_stability": [],
     "gbdt_miss_on_rule_hit": 50,
     "permutation_importance": {
       "param_name_A_suffix": 0.25199489307373124,
@@ -344,8 +346,8 @@
           "fpr": 0.09997921430056121
         }
       },
-      "fit_s": 0.7528744340015692,
-      "predict_ms_per_row": 0.02921279730657741
+      "fit_s": 0.8299570429953746,
+      "predict_ms_per_row": 0.029265044834437797
     },
     "rule_only": {
       "recall": 0.3071715145436309,
@@ -389,6 +391,7 @@
       "gbdt_fpr": 0.009977135730617336
     },
     "val_selected": {
+      "salt": "val",
       "target_fpr": 0.01,
       "n_train_attack": 6353,
       "n_train_benign": 7717,
@@ -570,6 +573,7 @@
         }
       ]
     },
+    "val_stability": [],
     "gbdt_miss_on_rule_hit": 7,
     "permutation_importance": {
       "param_name_A_suffix": 0.22241725175526583,
@@ -649,8 +653,8 @@
           "fpr": 0.09945957181459156
         }
       },
-      "fit_s": 0.9172213769998052,
-      "predict_ms_per_row": 0.035645895215429005
+      "fit_s": 0.969105131996912,
+      "predict_ms_per_row": 0.03042818831699096
     },
     "rule_only": {
       "recall": 0.3071715145436309,
@@ -694,6 +698,7 @@
       "gbdt_fpr": 0.009977135730617336
     },
     "val_selected": {
+      "salt": "val",
       "target_fpr": 0.01,
       "n_train_attack": 6353,
       "n_train_benign": 7717,
@@ -875,6 +880,84 @@
         }
       ]
     },
+    "val_stability": [
+      {
+        "salt": "val",
+        "threshold": 0.67241,
+        "val_fpr": 0.009859885832900882,
+        "test_recall": 0.6904463390170511,
+        "test_fpr": 0.015381417584701726,
+        "test_recall_ci95": [
+          0.6802108366507867,
+          0.7004984814073908
+        ],
+        "test_fpr_ci95": [
+          0.01310877513076706,
+          0.018040860992310025
+        ],
+        "conservative_threshold": 0.721845,
+        "conservative_val_fpr": 0.005189413596263622,
+        "conservative_test_recall": 0.6726429287863591,
+        "conservative_test_fpr": 0.012055705674495947
+      },
+      {
+        "salt": "val-2",
+        "threshold": 0.613593,
+        "val_fpr": 0.00993723849372385,
+        "test_recall": 0.6982196589769308,
+        "test_fpr": 0.019434628975265017,
+        "test_recall_ci95": [
+          0.6880523240842278,
+          0.7081961498130593
+        ],
+        "test_fpr_ci95": [
+          0.01686199976961769,
+          0.022390824041900306
+        ],
+        "conservative_threshold": 0.729525,
+        "conservative_val_fpr": 0.005230125523012552,
+        "conservative_test_recall": 0.667753259779338,
+        "conservative_test_fpr": 0.01091249220536271
+      },
+      {
+        "salt": "val-3",
+        "threshold": 0.679046,
+        "val_fpr": 0.009508716323296355,
+        "test_recall": 0.6716399197592778,
+        "test_fpr": 0.012367491166077738,
+        "test_recall_ci95": [
+          0.6612532337792733,
+          0.6818613524100917
+        ],
+        "test_fpr_ci95": [
+          0.010345696525564517,
+          0.01477849234200522
+        ],
+        "conservative_threshold": 0.806255,
+        "conservative_val_fpr": 0.005282620179609086,
+        "conservative_test_recall": 0.6385406218655968,
+        "conservative_test_fpr": 0.008418208272708377
+      },
+      {
+        "salt": "val-4",
+        "threshold": 0.739445,
+        "val_fpr": 0.009488666315234581,
+        "test_recall": 0.688691073219659,
+        "test_fpr": 0.014134275618374558,
+        "test_recall_ci95": [
+          0.6784406446853276,
+          0.6987598317317608
+        ],
+        "test_fpr_ci95": [
+          0.011962049526765318,
+          0.016694298076791483
+        ],
+        "conservative_threshold": 0.860093,
+        "conservative_val_fpr": 0.005271481286241434,
+        "conservative_test_recall": 0.6534603811434303,
+        "conservative_test_fpr": 0.007586780295156932
+      }
+    ],
     "gbdt_miss_on_rule_hit": 2,
     "permutation_importance": {
       "body_len": 0.028084252758274864,
@@ -989,6 +1072,7 @@
         "gbdt_fpr": 0.009977135730617336
       },
       "val_selected": {
+        "salt": "val",
         "target_fpr": 0.01,
         "n_train_attack": 6364,
         "n_train_benign": 7717,
@@ -1252,6 +1336,7 @@
         "gbdt_fpr": 0.009882478632478632
       },
       "val_selected": {
+        "salt": "val",
         "target_fpr": 0.01,
         "n_train_attack": 10154,
         "n_train_benign": 11930,
@@ -1515,6 +1600,7 @@
         "gbdt_fpr": 0.009982530571499875
       },
       "val_selected": {
+        "salt": "val",
         "target_fpr": 0.01,
         "n_train_attack": 10364,
         "n_train_benign": 11674,
@@ -1706,6 +1792,6 @@
     "跨切分稳健性：奇偶对调与 hash 80/20 与主结论接近，说明不依赖奇偶切分；path_grouped 退化成未见端点外推（正常流量集中少数端点，test 只有一个未见端点），指标塌掉，说明结构特征学到的含端点表单形态，不能外推到新端点",
     "模型在正常侧仅用 normalTrafficTraining 训练，未使用正常测试集",
     "固定 FPR 上限工作点的阈值按测试集标签选定，属于乐观上界；val_selected 为训练集内再切 20% 验证折选阈值、只在测试集评估的无泄漏协议",
-    "表内方括号为 95% Wilson 区间，只反映测试集抽样波动，不含数据集选择与切分不确定性；验证目标 1% 时测试 FPR 区间 [1.31–1.80] 整体高于 1%，目标 0% 时 [0.21–0.43] 也整体高于 0%；保守阈值（要求验证折误报数 Wilson 95% 上界 ≤ 目标）在场景 C 把测试 FPR 从 1.54% 降到 1.21%（召回 69.0%→67.3%），区间 [1.01–1.44] 仍整体高于 1%，说明单次验证折选阈值不能保证测试 FPR 落进目标，需要更大验证集或按域重新校准"
+    "表内方括号为 95% Wilson 区间，只反映测试集抽样波动，不含数据集选择与切分不确定性；验证目标 1% 时测试 FPR 区间 [1.31–1.80] 整体高于 1%，目标 0% 时 [0.21–0.43] 也整体高于 0%；保守阈值（要求验证折误报数 Wilson 95% 上界 ≤ 目标）在场景 C 把测试 FPR 从 1.54% 降到 1.21%（召回 69.0%→67.3%），区间 [1.01–1.44] 仍整体高于 1%，说明单次验证折选阈值不能保证测试 FPR 落进目标，需要更大验证集或按域重新校准；换 4 个验证折划分重选阈值（场景 C）：普通阈值测试 FPR 1.24–1.94% 全部超 1%，保守阈值 0.76–1.21%（2/4 ≤1%，召回 63.9–67.3%）"
   ]
 }
