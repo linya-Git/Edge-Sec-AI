@@ -19,6 +19,8 @@ import argparse
 import json
 from pathlib import Path
 
+from bench.stats import ci_bounds
+
 # 门控带宽（暂定值，训练集/验证集上校准后再定稿；见 docs/数据源调研.md 的阈值口径）
 DEFAULT_LOW = 0.35   # 低于它视为噪声，自动抑制（记录但不进入后续判定）
 DEFAULT_HIGH = 0.85  # 高于它视为高置信，自动打标；中间带升级复核
@@ -69,6 +71,15 @@ def stage_zero_from_report(path, *, low: float = DEFAULT_LOW, high: float = DEFA
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     metrics = data.get("metrics_test") or {}
     timing = (data.get("timing") or {}).get("single_row") or {}
+    recall_ci = fpr_ci = None
+    confusion = metrics.get("confusion") or {}
+    tp, fn = confusion.get("tp"), confusion.get("fn")
+    fp, tn = confusion.get("fp"), confusion.get("tn")
+    if all(isinstance(v, int) and v >= 0 for v in (tp, fn, fp, tn)):
+        if tp + fn > 0:
+            recall_ci = ci_bounds(tp, tp + fn)
+        if fp + tn > 0:
+            fpr_ci = ci_bounds(fp, fp + tn)
     out = {
         "source": str(path),
         "data_scope": data.get("data_scope") or "",
@@ -77,8 +88,10 @@ def stage_zero_from_report(path, *, low: float = DEFAULT_LOW, high: float = DEFA
         "threshold": (data.get("model") or {}).get("threshold"),
         "bands": {"low": low, "high": high},
         "recall": metrics.get("recall"),
+        "recall_ci95": recall_ci,
         "f1": metrics.get("f1"),
         "false_positive_rate": metrics.get("false_positive_rate"),
+        "fpr_ci95": fpr_ci,
         "accuracy": metrics.get("accuracy"),
         "p50_ms": timing.get("p50_ms"),
         "p95_ms": timing.get("p95_ms"),
@@ -98,6 +111,12 @@ def render_markdown(row: dict) -> str:
             return "—"
         return f"{v * 100:.2f}%" if pct else f"{v:.4g}"
 
+    def fmt_ci(v, ci, pct=False):
+        text = fmt(v, pct)
+        if ci is None or v is None:
+            return text
+        return f"{text}（95% CI {ci[0]*100:.2f}–{ci[1]*100:.2f}%）"
+
     lines = [
         "# 阶段零指标",
         "",
@@ -108,9 +127,9 @@ def render_markdown(row: dict) -> str:
         "",
         "| 指标 | 值 |",
         "| --- | --- |",
-        f"| 召回（Recall） | {fmt(row['recall'], True)} |",
+        f"| 召回（Recall） | {fmt_ci(row['recall'], row.get('recall_ci95'), True)} |",
         f"| F1 | {fmt(row['f1'])} |",
-        f"| 误报率（FPR） | {fmt(row['false_positive_rate'], True)} |",
+        f"| 误报率（FPR） | {fmt_ci(row['false_positive_rate'], row.get('fpr_ci95'), True)} |",
         f"| P50 延迟 | {fmt(row['p50_ms'])} ms |",
         f"| P95 延迟 | {fmt(row['p95_ms'])} ms |",
         f"| 初筛抑制率 | {fmt(row['suppressed_rate'], True)} |",

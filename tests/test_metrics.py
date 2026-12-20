@@ -65,7 +65,22 @@ class ReportReaderTest(unittest.TestCase):
         row = stage_zero_from_report(self._write({}))
         self.assertIsNone(row["recall"])
         self.assertIsNone(row["p95_ms"])
+        self.assertIsNone(row["recall_ci95"])
         self.assertIn("—", render_markdown(row))
+
+    def test_confusion_adds_wilson_ci(self):
+        path = self._write({
+            "metrics_test": {
+                "recall": 0.5, "false_positive_rate": 0.02,
+                "confusion": {"tp": 50, "fn": 50, "fp": 20, "tn": 980},
+            },
+        })
+        row = stage_zero_from_report(path)
+        self.assertAlmostEqual(row["recall_ci95"][0], 0.4038, places=3)
+        self.assertAlmostEqual(row["fpr_ci95"][1], 0.0305, places=3)
+        md = render_markdown(row)
+        self.assertIn("95% CI", md)
+        self.assertIn("50.00%", md)
 
 
 if __name__ == "__main__":
