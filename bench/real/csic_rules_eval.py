@@ -85,6 +85,15 @@ def main(argv=None):
     benign_n = sum(r["requests"] for r in results[1:])
     benign_hit = sum(r["hit_requests"] for r in results[1:])
 
+    # “凭证暴露”规则是为日志场景设计的通用字段名正则（password/token/pwd=...），
+    # 在 request-level Web 流量里对登录表单字段无差别命中（攻击/正常文件命中率均含它），
+    # 不代表真实攻击特征命中——与“攻击命中率”分开统计，避免把表单噪音算作检出能力。
+    NOISE_CATEGORIES = {"凭证暴露"}
+    signal_by_category = {
+        cat: n for cat, n in attack["by_category"].items() if cat not in NOISE_CATEGORIES
+    }
+    signal_hit = sum(signal_by_category.values())
+
     report = {
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "purpose": "CSIC 2010 与引擎 16 类规则的覆盖率对表（非准确率评测）",
@@ -95,6 +104,9 @@ def main(argv=None):
             "attack_requests": attack["requests"],
             "attack_hit_rate": attack["hit_rate"],
             "attack_by_category": attack["by_category"],
+            "noise_categories": sorted(NOISE_CATEGORIES),
+            "attack_signal_hit_rate": signal_hit / attack["requests"] if attack["requests"] else 0,
+            "attack_signal_by_category": signal_by_category,
             "benign_requests": benign_n,
             "benign_false_positive_rate": benign_hit / benign_n if benign_n else 0,
             "uncovered_engine_categories": sorted(
@@ -113,6 +125,9 @@ def main(argv=None):
             "Cookie 占位符 {{SECRET_*}} 各镜像相同，上游是否匿名化未能核实",
             "匹配文本是 URL 解码后的 path?query+body；引擎规则在告警原文上匹配，"
             "生产入口形态可能不同",
+            "“凭证暴露”规则（字段名含 password/token/pwd=）设计初衷是日志里不该出现明文凭据，"
+            "不是区分 Web 请求攻击/正常的信号；它在正常文件上同样命中 16.7%，说明命中的是"
+            "登录表单结构本身。attack_signal_hit_rate 排除该类别后才是规则层真实信号覆盖率",
         ],
         "evidence_level": "E3-（真实数据，单应用单年代）",
     }
@@ -164,6 +179,15 @@ def render_md(r):
 - 正常文件误报率：**{s['benign_false_positive_rate']*100:.1f}%**（{s['benign_requests']} 请求）
 - 引擎类别中未被 CSIC 覆盖：{', '.join(s['uncovered_engine_categories']) or '无'}
 - CSIC 命中但引擎没有的类别：{', '.join(s['uncovered_attack_categories']) or '无'}
+
+## 信号命中率（排除噪音规则）
+
+"凭证暴露"规则命中的是登录表单的 `pwd=` 字段本身，攻击/正常文件命中率都含它（见上），
+不代表攻击特征检出。排除该类别后：
+
+- **真实信号命中率：{s['attack_signal_hit_rate']*100:.1f}%**（{s['attack_requests']} 请求，
+  排除类别：{', '.join(s['noise_categories'])}）
+- 信号分布：{', '.join(f"{cat} {n}" for cat, n in sorted(s['attack_signal_by_category'].items(), key=lambda kv: -kv[1])) or '无'}
 
 ## 结论边界
 
