@@ -70,13 +70,21 @@ def _dedup(rows: list) -> list:
     return out
 
 
-def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test) -> dict:
-    """在给定切分上训练 HistGBDT、算 GBDT/规则/并集指标与互补性。"""
+def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test,
+                       drop_features: tuple[str, ...] = ()) -> dict:
+    """在给定切分上训练 HistGBDT、算 GBDT/规则/并集指标与互补性。
+
+    drop_features：从特征向量中剔除的列（消融用，如生成器指纹特征）。
+    """
     import numpy as np
     from sklearn.ensemble import HistGradientBoostingClassifier
 
+    names_all = list(feature_names())
+    keep = [i for i, n in enumerate(names_all) if n not in drop_features]
+
     def X(rows):
-        return np.array([feature_vector(r) for r in rows], dtype=float)
+        a = np.array([feature_vector(r) for r in rows], dtype=float)
+        return a[:, keep] if drop_features else a
 
     train = atk_train + norm_train
     y_train = np.array([1] * len(atk_train) + [0] * len(norm_train), dtype=int)
@@ -136,8 +144,9 @@ def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test) -> dict:
     rng = np.random.default_rng(42)
     base = gbdt["recall"]
     Xt = X(test)
+    used_names = [names_all[i] for i in keep]
     importance = {}
-    for j, name in enumerate(feature_names()):
+    for j, name in enumerate(used_names):
         Xp = Xt.copy()
         rng.shuffle(Xp[:, j])
         s = model.predict_proba(Xp)[:, 1]
@@ -189,16 +198,30 @@ def evaluate() -> dict:
         "benign_test": len(norm_test_d), "benign_test_before": len(norm_test),
     }
 
+    # 消融：去掉生成器指纹特征 param_name_A_suffix
+    # （CSIC 攻击生成器给参数名加 A 后缀：攻击 7130 条、正常 0 条，属于数据集
+    #  生成痕迹而非可泛化攻击形态；2026-12-20 复核发现）
+    dedup_no_fp = _evaluate_scenario(
+        atk_train_d, atk_test_d, norm_train_d, norm_test_d,
+        drop_features=("param_name_A_suffix",),
+    )
+    dedup_no_fp["dropped_features"] = ["param_name_A_suffix"]
+    dedup_no_fp["n_features_used"] = len(feature_names()) - 1
+    dedup_no_fp["leakage_probe"] = dedup["leakage_probe"]
+
     return {
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "evidence_level": "E3-（真实数据，单应用单年代，文件级标签）",
         "n_features": len(feature_names()),
         "raw": raw,
         "dedup": dedup,
+        "dedup_no_generator_fingerprint": dedup_no_fp,
         "caveats": [
             "CSIC 2010 单应用单年代靶机流量，正常侧非真实分布；本结果只回答该集上的互补性",
             "攻击文件无官方训练划分，按奇偶索引交替切分；原始口径有 39% 逐字节重复泄漏，"
             "以去重口径为主要结论",
+            "param_name_A_suffix 是 CSIC 攻击生成器指纹（攻击侧 7130、正常侧 0），"
+            "含它的 88% 召回不代表可泛化能力；去指纹消融口径才是形态特征的真实水平",
             "特征仅含请求结构统计，不含字面词表；但单应用数据集上的结构分布不可外推",
             "模型在正常侧仅用 normalTrafficTraining 训练，未使用正常测试集",
         ],
@@ -236,12 +259,20 @@ def _scenario_md(sc: dict, n_features: int) -> str:
 def render_md(r: dict) -> str:
     d = r["dedup"]
     nd = d["n_after_dedup"]
+    ab = r["dedup_no_generator_fingerprint"]
     return f"""# CSIC 2010 × 研判层 GBDT 结构性特征评测
 
 > 自动生成于 {r['generated_at']}。证据级别：{r['evidence_level']}。
 > 检验：把失败模式分析里的结构性桶做成结构化特征喂 HistGBDT，能补多少规则漏检。
 
-## 场景 B：去重口径（主要结论）
+## 场景 C：去重 + 去生成器指纹消融（真实形态特征水平，主要结论）
+
+在场景 B 基础上剔除 `param_name_A_suffix`（CSIC 攻击生成器给参数名加 A 后缀：
+攻击 7130 条、正常 0 条，是数据集生成痕迹而非可泛化攻击形态）：
+
+{_scenario_md(ab, ab['n_features_used'])}
+
+## 场景 B：去重口径（含生成器指纹）
 
 先按 decoded_text 去重（攻击 {nd['attack_before']}→{nd['attack']}、正常训练
 {nd['benign_train_before']}→{nd['benign_train']}、正常测试
@@ -267,7 +298,7 @@ def main(argv=None) -> int:
     Path(args.out_json).write_text(
         json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     Path(args.out_md).write_text(render_md(report), encoding="utf-8")
-    for key in ("raw", "dedup"):
+    for key in ("raw", "dedup", "dedup_no_generator_fingerprint"):
         sc = report[key]
         print(key, json.dumps({k: sc[k] for k in
                                ("gbdt", "rule_only", "complement", "union")},

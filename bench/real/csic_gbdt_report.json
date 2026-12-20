@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T11:23:51-0700",
+  "generated_at": "2026-12-20T11:36:20-0700",
   "evidence_level": "E3-（真实数据，单应用单年代，文件级标签）",
   "n_features": 27,
   "raw": {
@@ -9,8 +9,8 @@
       "n_test_benign": 36000,
       "recall": 0.9111075646345356,
       "fpr": 0.004527777777777778,
-      "fit_s": 1.3107291840060498,
-      "predict_ms_per_row": 0.016414244065640092
+      "fit_s": 1.3454316530041979,
+      "predict_ms_per_row": 0.016002815585640116
     },
     "rule_only": {
       "recall": 0.20020746887966806,
@@ -60,8 +60,8 @@
       "n_test_benign": 9622,
       "recall": 0.8797642928786359,
       "fpr": 0.017875701517356058,
-      "fit_s": 0.7617151779995766,
-      "predict_ms_per_row": 0.031484009092029336
+      "fit_s": 0.8418907999948715,
+      "predict_ms_per_row": 0.030455832764745047
     },
     "rule_only": {
       "recall": 0.2179037111334002,
@@ -112,9 +112,65 @@
       "benign_test_before": 36000
     }
   },
+  "dedup_no_generator_fingerprint": {
+    "gbdt": {
+      "n_test": 17598,
+      "n_test_attack": 7976,
+      "n_test_benign": 9622,
+      "recall": 0.7374623871614845,
+      "fpr": 0.0452088962793598,
+      "fit_s": 0.8750081149992184,
+      "predict_ms_per_row": 0.029241634788115246
+    },
+    "rule_only": {
+      "recall": 0.2179037111334002,
+      "fpr": 0.0
+    },
+    "complement": {
+      "attacks_missed_by_rule": 6238,
+      "gbdt_caught_on_missed": 4145,
+      "gbdt_recall_on_rule_missed": 0.6644757935235652
+    },
+    "union": {
+      "recall": 0.7375877632898696,
+      "fpr": 0.0452088962793598
+    },
+    "gbdt_miss_on_rule_hit": 1,
+    "permutation_importance": {
+      "body_len": 0.028084252758274864,
+      "value_weird_tail": 0.02720661985957873,
+      "query_len": 0.022567703109327986,
+      "method_other": 0.012537612838515622,
+      "value_has_quote": 0.00576730190571717,
+      "method_get": 0.0,
+      "has_query": 0.0,
+      "has_body": 0.0,
+      "param_distinct": 0.0,
+      "precio_out_of_range": 0.0
+    },
+    "dropped_features": [
+      "param_name_A_suffix"
+    ],
+    "n_features_used": 26,
+    "leakage_probe": {
+      "attack_split": {
+        "train_n": 7977,
+        "test_n": 7976,
+        "exact_dup_in_test": 0,
+        "exact_dup_rate": 0.0
+      },
+      "benign_split": {
+        "train_n": 9644,
+        "test_n": 9622,
+        "exact_dup_in_test": 626,
+        "exact_dup_rate": 0.06505923924340054
+      }
+    }
+  },
   "caveats": [
     "CSIC 2010 单应用单年代靶机流量，正常侧非真实分布；本结果只回答该集上的互补性",
     "攻击文件无官方训练划分，按奇偶索引交替切分；原始口径有 39% 逐字节重复泄漏，以去重口径为主要结论",
+    "param_name_A_suffix 是 CSIC 攻击生成器指纹（攻击侧 7130、正常侧 0），含它的 88% 召回不代表可泛化能力；去指纹消融口径才是形态特征的真实水平",
     "特征仅含请求结构统计，不含字面词表；但单应用数据集上的结构分布不可外推",
     "模型在正常侧仅用 normalTrafficTraining 训练，未使用正常测试集"
   ]
