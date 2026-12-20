@@ -169,6 +169,25 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
     selected = at(threshold)
     oracle_thr = _select_threshold(y_test, test_scores, target)
     oracle = at(oracle_thr) if oracle_thr is not None else None
+
+    sweep = []
+    for t in (0.0, 0.005, 0.01, 0.02, 0.05):
+        thr = _select_threshold(y_val, val_scores, t)
+        if thr is None:
+            continue
+        vp = val_scores >= thr
+        row = at(thr)
+        sweep.append({
+            "target_fpr": t,
+            "threshold": round(thr, 6),
+            "val_recall": float(vp[y_val == 1].mean()),
+            "val_fpr": float(vp[y_val == 0].mean()),
+            "test_recall": row["recall"],
+            "test_fpr": row["fpr"],
+            "union_recall": row["union_recall"],
+            "union_fpr": row["union_fpr"],
+        })
+
     return {
         "target_fpr": target,
         "n_train_attack": len(atk_fit),
@@ -182,6 +201,7 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
         "oracle_on_same_model": (
             {"threshold": round(oracle_thr, 6), **oracle} if oracle else None
         ),
+        "sweep": sweep,
     }
 
 
@@ -459,7 +479,8 @@ def evaluate() -> dict:
     }
 
 
-def _scenario_md(sc: dict, n_features: int, rule_count: int) -> str:
+def _scenario_md(sc: dict, n_features: int, rule_count: int,
+                 show_sweep: bool = False) -> str:
     g, ro, c, u = sc["gbdt"], sc["rule_only"], sc["complement"], sc["union"]
     imp_rows = "\n".join(
         f"| `{k}` | {v:+.3f} |" for k, v in sc["permutation_importance"].items()
@@ -485,6 +506,20 @@ def _scenario_md(sc: dict, n_features: int, rule_count: int) -> str:
         )
     else:
         val_line = "- 验证折选定阈值：验证折缺一类样本，未计算"
+    sweep_md = ""
+    if show_sweep and vs and vs.get("sweep"):
+        rows = "\n".join(
+            f"| {row['target_fpr']*100:.1f}% | {row['threshold']:.3f} "
+            f"| {row['val_recall']*100:.1f}% / {row['val_fpr']*100:.2f}% "
+            f"| {row['test_recall']*100:.1f}% / {row['test_fpr']*100:.2f}% "
+            f"| {row['union_recall']*100:.1f}% / {row['union_fpr']*100:.2f}% |"
+            for row in vs["sweep"]
+        )
+        sweep_md = (
+            "\n\n验证折阈值目标扫描（阈值只在验证折选，测试集只看结果）：\n\n"
+            "| 验证目标 FPR | 阈值 | 验证召回/FPR | 测试召回/FPR | 测试并集召回/FPR |\n"
+            "| --- | --- | --- | --- | --- |\n" + rows
+        )
     return f"""| 方案 | 召回（攻击） | 误报率（正常） |
 | --- | --- | --- |
 | 规则层（默认 {rule_count} 条，排除凭证暴露噪音） | {ro['recall']*100:.1f}% | {ro['fpr']*100:.2f}% |
@@ -512,7 +547,7 @@ def _scenario_md(sc: dict, n_features: int, rule_count: int) -> str:
 
 | 特征 | 召回下降 |
 | --- | --- |
-{imp_rows}"""
+{imp_rows}{sweep_md}"""
 
 
 def _robustness_md(rows: list[dict]) -> str:
@@ -566,7 +601,7 @@ def render_md(r: dict) -> str:
 在场景 B 基础上剔除 `param_name_A_suffix`（CSIC 攻击生成器给参数名加 A 后缀：
 攻击 7130 条、正常 0 条，是数据集生成痕迹而非可泛化攻击形态）：
 
-{_scenario_md(ab, ab['n_features_used'], rc)}
+{_scenario_md(ab, ab['n_features_used'], rc, show_sweep=True)}
 
 ## 跨切分稳健性（去指纹口径）
 

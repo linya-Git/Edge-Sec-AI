@@ -148,6 +148,14 @@ class ValProtocolTest(unittest.TestCase):
         self.assertIn("union_fpr", row["test"])
         self.assertLessEqual(row["val_fpr"], 0.2)
         self.assertIsNotNone(row["oracle_on_same_model"])
+        sweep = row["sweep"]
+        self.assertTrue(sweep)
+        targets = [r["target_fpr"] for r in sweep]
+        self.assertEqual(targets, sorted(targets))
+        self.assertIn(0.01, targets)
+        for r in sweep:
+            self.assertIn("test_fpr", r)
+            self.assertIn("union_recall", r)
 
 
 if __name__ == "__main__":
