@@ -1,0 +1,111 @@
+"""覆盖评测台测试：纯数据聚合 + 无门禁 CLI 冒烟。"""
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from bench.coverage import (
+    cic_domain,
+    code_domain,
+    csic_domain,
+    evaluate,
+    gym_domain,
+    main,
+    render_md,
+)
+
+
+class DomainTest(unittest.TestCase):
+    def test_csic_takes_numbers_from_reports(self):
+        rules = {
+            "rule_count": 21,
+            "rules_fingerprint": "abc",
+            "evidence_level": "E3-",
+            "summary": {
+                "attack_signal_hit_rate": 0.36,
+                "benign_false_positive_rate": 0.17,
+            },
+        }
+        gbdt = {
+            "dedup_no_generator_fingerprint": {
+                "rule_only": {"recall": 0.31},
+                "gbdt": {"recall": 0.74, "fpr": 0.045, "auc": 0.93},
+                "val_selected": {"test": {"recall": 0.69, "fpr": 0.015}},
+            }
+        }
+        d = csic_domain(rules, gbdt)
+        self.assertEqual(d["rule_count"], 21)
+        self.assertEqual(d["metrics"]["rule_signal_hit_rate"], 0.36)
+        self.assertEqual(d["metrics"]["rule_benign_fpr"], 0.17)
+        self.assertEqual(d["metrics"]["gbdt_recall"], 0.74)
+        self.assertEqual(d["metrics"]["gbdt_val_selected_recall"], 0.69)
+        self.assertEqual(d["evidence_level"], "E3-")
+
+    def test_csic_missing_scenario_is_none(self):
+        d = csic_domain({"rule_count": 1, "summary": {}}, {})
+        self.assertIsNone(d["metrics"]["gbdt_recall"])
+
+    def test_gym_reads_rule_and_hybrid(self):
+        report = {
+            "slice": {"n": 100},
+            "rule": {"recall": 0.05, "false_positive_rate": 0.02},
+            "summary": {"modes": {"hybrid": {"recall": 0.84, "fpr": 0.01}}},
+        }
+        d = gym_domain(report)
+        self.assertEqual(d["metrics"]["rule_recall"], 0.05)
+        self.assertEqual(d["metrics"]["gbdt_hybrid_recall"], 0.84)
+        self.assertEqual(d["metrics"]["n_events"], 100)
+
+    def test_cic_reads_test_metrics(self):
+        report = {
+            "evidence_level": "E3-",
+            "metrics_test": {"recall": 0.48, "false_positive_rate": 0.03,
+                             "accuracy": 0.89},
+        }
+        d = cic_domain(report)
+        self.assertEqual(d["metrics"]["recall"], 0.48)
+        self.assertEqual(d["metrics"]["fpr"], 0.03)
+
+    def test_code_domain_without_gate(self):
+        d = code_domain(None, True)
+        self.assertIsNone(d["rule_count"])
+        self.assertTrue(d["metrics"]["cve_report_present"])
+        self.assertIsNone(d["metrics"]["gate_ok"])
+
+    def test_code_domain_with_gate(self):
+        gate = {"ok": True, "case_count": 27, "passed": 27,
+                "rule_count": 19, "fingerprint": "f"}
+        d = code_domain(gate, True)
+        self.assertTrue(d["metrics"]["gate_ok"])
+        self.assertEqual(d["rule_count"], 19)
+
+
+class ReportTest(unittest.TestCase):
+    def test_render_md_escapes_nothing_and_lists_domains(self):
+        report = evaluate(with_gates=False)
+        md = render_md(report)
+        self.assertIn("Web/日志", md)
+        self.assertIn("读表提示", md)
+        self.assertIn("docs/能力覆盖矩阵.md", md)
+
+    def test_evaluate_no_gates_skips_gate_results(self):
+        report = evaluate(with_gates=False)
+        self.assertIsNone(report["gates"]["detect_rules"])
+        self.assertIsNone(report["gates"]["codescan_rules"])
+        self.assertGreaterEqual(len(report["domains"]), 4)
+
+    def test_cli_writes_files_without_gates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            md = Path(tmp) / "cov.md"
+            js = Path(tmp) / "cov.json"
+            rc = main(["--no-gates", "--out-md", str(md), "--out-json", str(js)])
+            self.assertEqual(rc, 0)
+            data = json.loads(js.read_text(encoding="utf-8"))
+            self.assertIn("domains", data)
+            self.assertIn("覆盖评测台", md.read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,102 @@
+{
+  "generated_at": "2026-12-20T13:36:08-07:00",
+  "note": "域覆盖状态与五件套判定见 docs/能力覆盖矩阵.md；本报告只汇总评测证据与门禁结果。",
+  "gates": {
+    "detect_rules": {
+      "fingerprint": "a0481a4f5580968b",
+      "rule_count": 21,
+      "case_count": 36,
+      "passed": 36,
+      "failed": 0,
+      "ok": true,
+      "mismatches": []
+    },
+    "codescan_rules": {
+      "fingerprint": "1532c30295900fbd",
+      "rule_count": 19,
+      "case_count": 27,
+      "passed": 27,
+      "failed": 0,
+      "uncovered": [],
+      "ok": true,
+      "mismatches": []
+    }
+  },
+  "domains": [
+    {
+      "domain": "Web/日志（请求文本）",
+      "dataset": "CSIC 2010",
+      "evidence_level": "E3-（真实数据，单应用单年代）",
+      "sources": [
+        "bench/real/csic_rules_report.md",
+        "bench/real/csic_gbdt_report.md",
+        "bench/real/csic_bucket_report.md"
+      ],
+      "rule_count": 21,
+      "rules_fingerprint": "a0481a4f5580968b",
+      "metrics": {
+        "rule_signal_hit_rate": 0.36197885497705967,
+        "rule_benign_fpr": 0.16666666666666666,
+        "rule_recall_dedup": 0.3071715145436309,
+        "gbdt_recall": 0.7374623871614845,
+        "gbdt_fpr": 0.0452088962793598,
+        "gbdt_auc": 0.9262600079390114,
+        "gbdt_val_selected_recall": 0.6904463390170511,
+        "gbdt_val_selected_fpr": 0.015381417584701726
+      },
+      "caveat": "单应用单年代；规则误报来自凭证暴露噪音类；不可外推生产"
+    },
+    {
+      "domain": "主机/端点（日志 + eBPF）",
+      "dataset": "Security-Gym 7 天流（留一小时交叉验证 7 折）",
+      "evidence_level": "E3-",
+      "sources": [
+        "bench/real/security-gym-report.md"
+      ],
+      "rule_count": null,
+      "rules_fingerprint": null,
+      "metrics": {
+        "n_events": 248697,
+        "rule_recall": 0.04772902232486528,
+        "rule_fpr": 0.024165196190681446,
+        "gbdt_hybrid_recall": 0.8446112394149345,
+        "gbdt_hybrid_fpr": 0.010102506768679536
+      },
+      "caveat": "标签非人工复核；跨小时校准不迁移"
+    },
+    {
+      "domain": "网络（flow 数值特征）",
+      "dataset": "CSE-CIC-IDS2018（首日文件）",
+      "evidence_level": "E3-",
+      "sources": [
+        "bench/real/ids_report.md"
+      ],
+      "rule_count": null,
+      "rules_fingerprint": null,
+      "metrics": {
+        "recall": 0.47806283695854246,
+        "fpr": 0.034239659586744076,
+        "accuracy": 0.886529749320447
+      },
+      "caveat": "数值 flow 形态，不是文本检测层；覆盖的攻击类有限"
+    },
+    {
+      "domain": "代码/供应链（SAST 粗筛）",
+      "dataset": "真实 CVE 修复对（弱标签）+ 规则固定集",
+      "evidence_level": "E2/E3-（弱标签）",
+      "sources": [
+        "bench/real/report.md",
+        "bench/codescan_gate.py"
+      ],
+      "rule_count": 19,
+      "rules_fingerprint": "1532c30295900fbd",
+      "metrics": {
+        "gate_ok": true,
+        "gate_cases": 27,
+        "gate_passed": 27,
+        "cve_report_present": true
+      },
+      "caveat": "真实 CVE 集为候选级弱标签，未逐条人工复核；模型降噪未验证"
+    }
+  ]
+}

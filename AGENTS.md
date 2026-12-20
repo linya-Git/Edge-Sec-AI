@@ -85,6 +85,7 @@ python3 -m engine.main doctor --log-file examples/sample-alerts.jsonl --code-roo
 
 python3 -m bench.rule_gate                            # 检测规则固定集回归门禁（改规则后必跑）
 python3 -m bench.codescan_gate                        # Semgrep 规则固定集回归门禁（改规则后必跑）
+python3 -m bench.coverage                              # 覆盖评测台：汇总各域评测证据与门禁（只读报告，重写 bench/coverage_report.*）
 python3 -m unittest discover -s tests -v            # 全量单测；数量以实际输出为准
 ```
 
