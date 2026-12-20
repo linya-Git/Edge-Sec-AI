@@ -133,7 +133,7 @@ EDGE_PROFILE=edge python3 -m engine.main /var/log/app.log --follow
 | 线 | 做什么 | 现状 | 证据 | 不能声称 |
 | --- | --- | --- | --- | --- |
 | 防御研判线 | 采集 → 规则检测 → 小模型研判 → 干跑处置 → 人工确认 | `engine/` 主干在开发机跑通 | E1/E2（单测 + 示例告警） | 真实告警上的效果、板端延迟 |
-| 代码漏洞线 | semgrep、bandit 粗筛 → 小模型判候选 | 已接统一 CLI（`engine/main scan`） | E1/E2；真实 CVE 集 E3-（弱标签） | 真实项目上的准确率、已人工复核 |
+| 代码漏洞线 | semgrep、bandit 粗筛 → 小模型判候选（**模型环节实验性：当前在真实 CVE 集上不降噪**，见技术报告 §5.3；推荐用法 `--no-llm`） | 已接统一 CLI（`engine/main scan`） | E1/E2；真实 CVE 集 E3-（弱标签） | 真实项目上的准确率、已人工复核、模型降噪 |
 | 智能体案件工作流（阶段 A） | 单条告警装配 case、只读工具、模板摘要、trace 回放 | `engine/casework/` + `engine/main case`；不接模型 | E1/E2（单测 + 示例告警） | 真实告警上的价值、模型 agent-lite 效果、板端 |
 | 智能体案件工作流（阶段 B） | 受约束工具循环：Ollama 对话适配器、最多 3 步取证、引用证据提交结论、固定集回放 | `engine/casework/agent.py`、`ollama.py`、`bench/agent_lite/` | E2（12 条固定样例 × 3 次） | 真实告警上的效果、1.7B 结论（未安装）、板端延迟 |
 | 模型底座线 | 1–2B 安全微调 + int8/NPU + 离线包 + 评测台 | 数据管道通了；微调/量化/实板未做 | E2（合成与探针） | 板端性能、量化后精度 |
@@ -182,6 +182,7 @@ docs/       技术报告、蓝图、里程碑、复盘、数据源调研、能�
 - **真实 CVE 集**（[bench/real/README.md](bench/real/README.md)）：OSV 公告 + 修复提交的
   弱标签集。当前 1.5B 判定不伤召回，但在这批真实代码上不降噪，准确率仍取决于规则。
 - **Security-Gym 真实评估**（[bench/real/security-gym-report.md](bench/real/security-gym-report.md)）：7 天流、24.9 万事件；规则层与 GBDT（去泄漏文本 + eBPF 结构化特征，留一小时交叉验证 7 折）的真实数字，E3-。
+- **CSIC 2010 文本告警评测**（[bench/real/csic_rules_report.md](bench/real/csic_rules_report.md)、[csic_miss_analysis.md](bench/real/csic_miss_analysis.md)、[csic_gbdt_report.md](bench/real/csic_gbdt_report.md)）：request-level 文本形态；规则层信号命中率 20.0%（排除凭证暴露噪音）→ 未命中失败模式分桶 → 研判层 27 维结构特征 GBDT 去重口径召回 88.0%/FPR 1.79%、补回规则漏检 84.7%，E3-（单应用单年代，不可外推）。
 - **阶段零指标**（`python3 -m bench.metrics bench/real/ids_report.json`）：从评测报告取Recall / FPR / P95；抑制率与升级比例需逐条分数（报告只有聚合值）。
 - **CIC-IDS2018 研判层基准**（[bench/real/ids-manifest.json](bench/real/ids-manifest.json)）：
   同一测试集、同 FPR 口径下 GBDT 明显强于零样本 0.5B LLM（LLM AUC 0.616）；覆盖限制与切分
