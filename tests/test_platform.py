@@ -322,6 +322,102 @@ class PlatformTest(unittest.TestCase):
         self.assertEqual(report["detector"]["rules_fingerprint"], detector.fingerprint)
 
 
+class PolicyIntegrationTest(unittest.TestCase):
+    def _active_platform(self, scopes=()):
+        from engine.composition.platform import Platform
+        from engine.policy import AuthorizationRegistry, PolicyGate
+
+        auth = AuthorizationRegistry()
+        for scope in scopes:
+            auth.register(scope)
+        registry = ProviderRegistry()
+        registry.register(
+            FakeProvider(
+                "probe",
+                caps=(
+                    Capability(
+                        "probe.active",
+                        ("OT/医疗设备",),
+                        side_effect="active",
+                        requires_authorization=True,
+                    ),
+                ),
+            )
+        )
+        return Platform(providers=registry, packs=PackRegistry(), policy=PolicyGate(auth))
+
+    def _scope(self):
+        from engine.policy import AuthorizationScope
+
+        return AuthorizationScope(
+            scope_id="scope-probe",
+            asset_ids=("probe",),
+            side_effects=("active",),
+            granted_by="test",
+            valid_from="2026-01-01T00:00:00Z",
+            valid_until="2027-01-01T00:00:00Z",
+        )
+
+    def test_doctor_checks_policy_for_read_only_capabilities(self):
+        platform = build_platform()
+        try:
+            report = platform.doctor()
+        finally:
+            platform.close()
+        self.assertTrue(report["ready"])
+        self.assertEqual(
+            report["policy"]["tiers"],
+            ["read-only", "active-non-destructive", "exploitation"],
+        )
+        self.assertEqual(report["policy"]["authorization_scopes"], 0)
+        for entry in report["providers"]:
+            self.assertTrue(entry["policy"])
+            self.assertTrue(all(item["allowed"] for item in entry["policy"]))
+            self.assertTrue(
+                all(item["tier"] == "read-only" for item in entry["policy"])
+            )
+
+    def test_active_capability_without_authorization_is_issue(self):
+        platform = self._active_platform()
+        report = platform.doctor()
+        self.assertFalse(report["ready"])
+        self.assertTrue(any("策略拒绝" in issue for issue in report["issues"]))
+        entry = report["providers"][0]
+        self.assertFalse(entry["policy"][0]["allowed"])
+        self.assertEqual(entry["policy"][0]["tier"], "active-non-destructive")
+
+    def test_active_capability_with_authorization_passes(self):
+        platform = self._active_platform([self._scope()])
+        report = platform.doctor()
+        self.assertTrue(report["ready"])
+        self.assertEqual(report["policy"]["authorization_scopes"], 1)
+        self.assertTrue(report["providers"][0]["policy"][0]["allowed"])
+
+    def test_policy_check_exploitation_requires_isolated_environment(self):
+        platform = self._active_platform([self._scope()])
+        denied = platform.policy_check(
+            asset_id="probe", side_effect="active", tier="exploitation"
+        )
+        self.assertFalse(denied.allowed)
+        self.assertIn("隔离环境", denied.reason)
+        allowed = platform.policy_check(
+            asset_id="probe",
+            side_effect="active",
+            tier="exploitation",
+            isolated_environment=True,
+        )
+        self.assertTrue(allowed.allowed)
+
+    def test_capabilities_reports_policy_summary(self):
+        platform = build_platform()
+        try:
+            report = platform.capabilities()
+        finally:
+            platform.close()
+        self.assertEqual(report["policy"]["authorization_scopes"], 0)
+        self.assertIn("exploitation", report["policy"]["tiers"])
+
+
 class PlatformCliTest(unittest.TestCase):
     def _run(self, argv):
         out = io.StringIO()
@@ -346,6 +442,7 @@ class PlatformCliTest(unittest.TestCase):
         self.assertIn("logfile: ready", out)
         self.assertIn("codetree: ready", out)
         self.assertIn("connector schema 1.0 校验 1 条", out)
+        self.assertIn("策略门：分级=read-only/active-non-destructive/exploitation", out)
 
     def test_doctor_probes_log_connector(self):
         with tempfile.TemporaryDirectory() as td:

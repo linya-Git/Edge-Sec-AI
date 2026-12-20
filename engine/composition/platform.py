@@ -10,6 +10,12 @@ from pathlib import Path
 
 from engine.packs.base import DomainPack, PackRegistry
 from engine.packs.builtin import BUILTIN_PACKS
+from engine.policy import (
+    TIERS,
+    AuthorizationRegistry,
+    PolicyGate,
+    PolicyRequest,
+)
 from engine.providers.base import Capability
 from engine.providers.codetree import CodeTreeProvider
 from engine.providers.logfile import LogFileProvider
@@ -20,6 +26,25 @@ from engine.providers.registry import ProviderRegistry
 class Platform:
     providers: ProviderRegistry
     packs: PackRegistry
+    policy: PolicyGate
+
+    def policy_check(
+        self,
+        *,
+        asset_id: str,
+        side_effect: str,
+        tier: str = "read-only",
+        isolated_environment: bool = False,
+    ):
+        """策略门统一入口：调用方提交结构化请求，由 PolicyGate 校验授权与分级。"""
+        return self.policy.check(
+            PolicyRequest(
+                asset_id=asset_id,
+                side_effect=side_effect,
+                tier=tier,
+                isolated_environment=isolated_environment,
+            )
+        )
 
     def doctor(self) -> dict:
         providers = []
@@ -39,6 +64,34 @@ class Platform:
                     issues.append(
                         f"provider {provider.name}：连接器校验失败（{probe['error']}）"
                     )
+            policy_checks = []
+            for capability in provider.capabilities():
+                tier = (
+                    "read-only"
+                    if capability.side_effect == "read-only"
+                    else "active-non-destructive"
+                )
+                # 能力作用域以 provider 名作为资产标识，由策略门校验授权与分级。
+                decision = self.policy_check(
+                    asset_id=provider.name,
+                    side_effect=capability.side_effect,
+                    tier=tier,
+                )
+                policy_checks.append(
+                    {
+                        "capability": capability.id,
+                        "side_effect": capability.side_effect,
+                        "tier": tier,
+                        "allowed": decision.allowed,
+                        "reason": decision.reason,
+                    }
+                )
+                if not decision.allowed:
+                    issues.append(
+                        f"provider {provider.name} 能力 {capability.id}："
+                        f"策略拒绝（{decision.reason}）"
+                    )
+            entry["policy"] = policy_checks
             providers.append(entry)
             if health.status in ("degraded", "unavailable"):
                 issues.append(f"provider {provider.name}：{health.status}（{health.detail}）")
@@ -58,6 +111,10 @@ class Platform:
             "ready": not issues,
             "providers": providers,
             "packs": packs,
+            "policy": {
+                "tiers": list(TIERS),
+                "authorization_scopes": len(self.policy.registry.names()),
+            },
             "issues": issues,
         }
 
@@ -91,6 +148,10 @@ class Platform:
         return {
             "providers": providers,
             "packs": packs,
+            "policy": {
+                "tiers": list(TIERS),
+                "authorization_scopes": len(self.policy.registry.names()),
+            },
             "connector_schema": {
                 "version": RECORD_SCHEMA_VERSION,
                 "kinds": sorted(RECORD_KINDS),
@@ -132,8 +193,9 @@ def _packs() -> tuple[DomainPack, ...]:
 def build_platform(
     log_file: str | Path | None = None,
     code_root: str | Path | None = None,
+    authorizations: AuthorizationRegistry | None = None,
 ) -> Platform:
-    """装配内置 provider/pack；装配期失败直接抛出，不静默降级。"""
+    """装配内置 provider/pack 与策略门；装配期失败直接抛出，不静默降级。"""
     registry = ProviderRegistry()
     registry.register(LogFileProvider(log_file))
     registry.register(CodeTreeProvider(code_root))
@@ -142,7 +204,8 @@ def build_platform(
     for pack in _packs():
         packs.register(pack)
     packs.validate_all(registry)
-    return Platform(providers=registry, packs=packs)
+    policy = PolicyGate(authorizations or AuthorizationRegistry())
+    return Platform(providers=registry, packs=packs, policy=policy)
 
 
 def describe_capability(capability: Capability) -> str:

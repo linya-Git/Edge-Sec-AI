@@ -476,6 +476,13 @@ def _run_doctor(argv: list[str]) -> int:
                 f"providers={','.join(pack['providers']) or '—'}",
                 flush=True,
             )
+        policy = report.get("policy") or {}
+        if policy:
+            print(
+                f"策略门：分级={'/'.join(policy['tiers'])} · "
+                f"授权范围 {policy['authorization_scopes']} 个",
+                flush=True,
+            )
         for issue in report["issues"]:
             print(f"  问题：{issue}", flush=True)
     return EXIT_OK if report["ready"] else EXIT_FINDINGS
@@ -524,6 +531,13 @@ def _run_capabilities(argv: list[str]) -> int:
     if detector:
         print(
             f"检测规则：{detector['rule_count']} 条 · 指纹 {detector['rules_fingerprint']}",
+            flush=True,
+        )
+    policy = report.get("policy") or {}
+    if policy:
+        print(
+            f"策略门：分级={'/'.join(policy['tiers'])} · "
+            f"授权范围 {policy['authorization_scopes']} 个",
             flush=True,
         )
     return EXIT_OK
