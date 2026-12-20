@@ -1,13 +1,14 @@
 {
-  "generated_at": "2026-12-20T11:43:58-0700",
+  "generated_at": "2026-12-20T12:22:10-0700",
   "purpose": "CSIC 2010 与引擎 16 类规则的覆盖率对表（非准确率评测）",
-  "rule_count": 19,
+  "rule_count": 20,
   "engine_categories": {
     "brute_force": "暴力破解",
     "sqli": "SQL 注入",
     "ssi_injection": "代码执行",
     "crlf_injection": "代码执行",
     "admin_path_probe": "路径遍历",
+    "path_probe_variant": "路径遍历",
     "webshell": "WebShell",
     "xxe": "XXE",
     "file_inclusion": "文件包含",
@@ -40,15 +41,15 @@
           "PUT": 397
         }
       },
-      "hit_requests": 11994,
-      "hit_rate": 0.47851585876720526,
-      "elapsed_s": 5.033603191375732,
-      "per_request_ms": 0.20082199047978186,
+      "hit_requests": 13866,
+      "hit_rate": 0.5532016756433273,
+      "elapsed_s": 5.057788610458374,
+      "per_request_ms": 0.20178689848228104,
       "by_category": {
         "SQL 注入": 1858,
         "XSS": 1504,
         "凭证暴露": 6136,
-        "路径遍历": 840,
+        "路径遍历": 2712,
         "代码执行": 1656
       },
       "by_rule": {
@@ -57,6 +58,7 @@
         "credentials": 6136,
         "admin_path_probe": 840,
         "crlf_injection": 932,
+        "path_probe_variant": 1872,
         "ssi_injection": 724
       },
       "examples": {
@@ -84,8 +86,8 @@
       },
       "hit_requests": 6000,
       "hit_rate": 0.16666666666666666,
-      "elapsed_s": 5.365807294845581,
-      "per_request_ms": 0.14905020263459948,
+      "elapsed_s": 5.3842432498931885,
+      "per_request_ms": 0.149562312497033,
       "by_category": {
         "凭证暴露": 6000
       },
@@ -113,8 +115,8 @@
       },
       "hit_requests": 6000,
       "hit_rate": 0.16666666666666666,
-      "elapsed_s": 5.382940053939819,
-      "per_request_ms": 0.14952611260943943,
+      "elapsed_s": 5.391645669937134,
+      "per_request_ms": 0.1497679352760315,
       "by_category": {
         "凭证暴露": 6000
       },
@@ -128,22 +130,22 @@
   ],
   "summary": {
     "attack_requests": 25065,
-    "attack_hit_rate": 0.47851585876720526,
+    "attack_hit_rate": 0.5532016756433273,
     "attack_by_category": {
       "SQL 注入": 1858,
       "XSS": 1504,
       "凭证暴露": 6136,
-      "路径遍历": 840,
+      "路径遍历": 2712,
       "代码执行": 1656
     },
     "noise_categories": [
       "凭证暴露"
     ],
-    "attack_signal_hit_rate": 0.23371234789547177,
+    "attack_signal_hit_rate": 0.3083981647715939,
     "attack_signal_by_category": {
       "SQL 注入": 1858,
       "XSS": 1504,
-      "路径遍历": 840,
+      "路径遍历": 2712,
       "代码执行": 1656
     },
     "benign_requests": 72000,

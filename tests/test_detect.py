@@ -14,7 +14,7 @@ def _alert(msg, source="waf"):
 
 class DefaultRulesTest(unittest.TestCase):
     def test_default_rule_count(self):
-        self.assertEqual(len(DEFAULT_RULES), 19)  # 16 类底座 + SSI/CRLF/管理路径探测补充（2026-12-20）
+        self.assertEqual(len(DEFAULT_RULES), 20)  # 16 类底座 + SSI/CRLF/管理路径/路径变体探测补充（2026-12-20）
 
     def test_no_duplicate_names(self):
         names = [rule.name for rule in DEFAULT_RULES]
@@ -74,6 +74,15 @@ class DetectTest(unittest.TestCase):
     def test_url_encoded_payload(self):
         hit = self.detector.detect(_alert("GET /?id=1%20UNION%20SELECT%201--"))
         self.assertEqual(hit.category, "SQL 注入")
+
+    def test_path_probe_variant(self):
+        hit = self.detector.detect(
+            _alert("GET /tienda1/global/menum.jsp/6909030637832563290.jsp.Old?"))
+        self.assertEqual(hit.category, "路径遍历")
+        self.assertEqual(hit.severity, "medium")
+        # 普通 .jsp 路径不命中
+        self.assertIsNone(self.detector.detect(
+            _alert("GET /tienda1/publico/registro.jsp?provincia=barcelona")))
 
 
 class DirLoadTest(unittest.TestCase):

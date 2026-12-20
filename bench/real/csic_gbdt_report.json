@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-20T12:16:04-0700",
+  "generated_at": "2026-12-20T12:23:02-0700",
   "evidence_level": "E3-（真实数据，单应用单年代，文件级标签）",
   "n_features": 27,
-  "rule_count": 19,
+  "rule_count": 20,
   "raw": {
     "gbdt": {
       "n_test": 48532,
@@ -38,17 +38,17 @@
           "fpr": 0.1
         }
       },
-      "fit_s": 1.3716330390016083,
-      "predict_ms_per_row": 0.021760040220865893
+      "fit_s": 1.2699485019984422,
+      "predict_ms_per_row": 0.015845462169404145
     },
     "rule_only": {
-      "recall": 0.23284391956591127,
+      "recall": 0.30777210341525696,
       "fpr": 0.0
     },
     "complement": {
-      "attacks_missed_by_rule": 9614,
-      "gbdt_caught_on_missed": 8550,
-      "gbdt_recall_on_rule_missed": 0.8893280632411067
+      "attacks_missed_by_rule": 8675,
+      "gbdt_caught_on_missed": 7611,
+      "gbdt_recall_on_rule_missed": 0.8773487031700288
     },
     "union": {
       "recall": 0.915097350781998,
@@ -57,7 +57,7 @@
     "union_at_fpr_1pct": {
       "recall": 0.9239546760293649,
       "fpr": 0.01,
-      "recall_on_rule_missed": 0.9008737258165176,
+      "recall_on_rule_missed": 0.8901440922190201,
       "threshold": 0.331,
       "gbdt_recall": 0.92020427705075,
       "gbdt_fpr": 0.01
@@ -125,17 +125,17 @@
           "fpr": 0.09997921430056121
         }
       },
-      "fit_s": 0.8438673529963125,
-      "predict_ms_per_row": 0.030367914251452226
+      "fit_s": 0.9054287690014462,
+      "predict_ms_per_row": 0.029183060177150316
     },
     "rule_only": {
-      "recall": 0.22530090270812436,
+      "recall": 0.2790872617853561,
       "fpr": 0.0
     },
     "complement": {
-      "attacks_missed_by_rule": 6179,
-      "gbdt_caught_on_missed": 5227,
-      "gbdt_recall_on_rule_missed": 0.8459297620974268
+      "attacks_missed_by_rule": 5750,
+      "gbdt_caught_on_missed": 4798,
+      "gbdt_recall_on_rule_missed": 0.8344347826086956
     },
     "union": {
       "recall": 0.880641925777332,
@@ -144,7 +144,7 @@
     "union_at_fpr_1pct": {
       "recall": 0.8653460381143431,
       "fpr": 0.009977135730617336,
-      "recall_on_rule_missed": 0.8261854669040298,
+      "recall_on_rule_missed": 0.8132173913043478,
       "threshold": 0.708668,
       "gbdt_recall": 0.8610832497492478,
       "gbdt_fpr": 0.009977135730617336
@@ -220,17 +220,17 @@
           "fpr": 0.09945957181459156
         }
       },
-      "fit_s": 0.8967648399993777,
-      "predict_ms_per_row": 0.031941336345004075
+      "fit_s": 0.8809280510031385,
+      "predict_ms_per_row": 0.029864304409655592
     },
     "rule_only": {
-      "recall": 0.22530090270812436,
+      "recall": 0.2790872617853561,
       "fpr": 0.0
     },
     "complement": {
-      "attacks_missed_by_rule": 6179,
-      "gbdt_caught_on_missed": 4087,
-      "gbdt_recall_on_rule_missed": 0.6614338889787992
+      "attacks_missed_by_rule": 5750,
+      "gbdt_caught_on_missed": 3658,
+      "gbdt_recall_on_rule_missed": 0.6361739130434783
     },
     "union": {
       "recall": 0.7377131394182548,
@@ -239,7 +239,7 @@
     "union_at_fpr_1pct": {
       "recall": 0.6829237713139418,
       "fpr": 0.010081064227811265,
-      "recall_on_rule_missed": 0.590710470949992,
+      "recall_on_rule_missed": 0.5601739130434783,
       "threshold": 0.764598,
       "gbdt_recall": 0.6786609829488466,
       "gbdt_fpr": 0.009977135730617336
@@ -317,13 +317,13 @@
         }
       },
       "rule_only": {
-        "recall": 0.2245204964272283,
+        "recall": 0.2784254732355522,
         "fpr": 0.0
       },
       "complement": {
-        "attacks_missed_by_rule": 6186,
-        "gbdt_caught_on_missed": 4179,
-        "gbdt_recall_on_rule_missed": 0.6755577109602328
+        "attacks_missed_by_rule": 5756,
+        "gbdt_caught_on_missed": 3749,
+        "gbdt_recall_on_rule_missed": 0.651320361362057
       },
       "union": {
         "recall": 0.7484016547574276,
@@ -332,7 +332,7 @@
       "union_at_fpr_1pct": {
         "recall": 0.6873511345117213,
         "fpr": 0.010081064227811265,
-        "recall_on_rule_missed": 0.5968315551244746,
+        "recall_on_rule_missed": 0.5667129951355108,
         "threshold": 0.779175,
         "gbdt_recall": 0.6825874388867995,
         "gbdt_fpr": 0.009977135730617336
@@ -378,13 +378,13 @@
         }
       },
       "rule_only": {
-        "recall": 0.2182725288431556,
+        "recall": 0.2678515746803867,
         "fpr": 0.0
       },
       "complement": {
-        "attacks_missed_by_rule": 2507,
-        "gbdt_caught_on_missed": 1669,
-        "gbdt_recall_on_rule_missed": 0.6657359393697646
+        "attacks_missed_by_rule": 2348,
+        "gbdt_caught_on_missed": 1510,
+        "gbdt_recall_on_rule_missed": 0.6431005110732538
       },
       "union": {
         "recall": 0.738696601184908,
@@ -393,7 +393,7 @@
       "union_at_fpr_1pct": {
         "recall": 0.7118802619270346,
         "fpr": 0.009882478632478632,
-        "recall_on_rule_missed": 0.631431990426805,
+        "recall_on_rule_missed": 0.606473594548552,
         "threshold": 0.648045,
         "gbdt_recall": 0.7087620829435609,
         "gbdt_fpr": 0.009882478632478632
@@ -439,22 +439,22 @@
         }
       },
       "rule_only": {
-        "recall": 0.2030508474576271,
+        "recall": 0.25457627118644066,
         "fpr": 0.0
       },
       "complement": {
-        "attacks_missed_by_rule": 2351,
-        "gbdt_caught_on_missed": 269,
-        "gbdt_recall_on_rule_missed": 0.11441939600170141
+        "attacks_missed_by_rule": 2199,
+        "gbdt_caught_on_missed": 117,
+        "gbdt_recall_on_rule_missed": 0.05320600272851296
       },
       "union": {
         "recall": 0.29423728813559324,
         "fpr": 1.0
       },
       "union_at_fpr_1pct": {
-        "recall": 0.25389830508474576,
+        "recall": 0.2705084745762712,
         "fpr": 0.010232093835787373,
-        "recall_on_rule_missed": 0.06380263717566993,
+        "recall_on_rule_missed": 0.021373351523419737,
         "threshold": 0.999864,
         "gbdt_recall": 0.05084745762711865,
         "gbdt_fpr": 0.009982530571499875

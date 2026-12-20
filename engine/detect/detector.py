@@ -182,6 +182,9 @@ _DEFAULT_RULES: list[dict] = [
                 r"|\.(?:cnf|htr|nsf)(?:$|[?\s])|showcode\.asp|statmail|WebSphereSamples|SmarTicketApp"
                 r"|/webapp/|register\.do|postinfo\.html|iisdocs|/[^/?\s]*admin[^/?\s]*/)",
      "reason": "管理/示例路径探测（IIS/CFIDE/管理员入口等）"},
+    {"name": "path_probe_variant", "category": "路径遍历",
+     "pattern": r"\.(?:jsp|gif|jpg)(?:/~|/\S*)|/~(?:\?|$|\s)|/\d{12,}\.(?:jsp|html?|gif|jpg|png)",
+     "reason": "路径拼接/长数字文件名探测（路径遍历变体）", "severity": "medium"},
     {"name": "webshell", "category": "WebShell",
      "pattern": r"(?:eval|assert|system|passthru|shell_exec)\s*\(\s*\$_(?:GET|POST|REQUEST|COOKIE)|\\x[0-9a-f]{2}|%0a\s*(?:cat|ls|id|whoami|uname)\b|cmd=whoami|cmd=id\b|cmd=uname",
      "reason": "WebShell 命令执行特征"},
