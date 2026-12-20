@@ -78,6 +78,27 @@ class BuildReportTest(unittest.TestCase):
         self.assertIsNone(row["plan"])
         self.assertEqual(report["summary"]["verdicts"]["benign"], 1)
 
+    def test_rows_include_contract_asset_and_verdict(self):
+        pipeline = _pipeline("attack")
+        event = _event(pipeline, "Failed password for root from 1.2.3.4")
+        report = build_report([event])
+        row = report["events"][0]
+        self.assertEqual(row["asset"], event.contracts().asset.to_dict())
+        self.assertTrue(row["asset"]["asset_id"].startswith("asset-"))
+        self.assertEqual(row["verdict"]["verification_status"], "UNKNOWN")
+        self.assertEqual(row["verdict"]["verdict"], "attack")
+        self.assertEqual(row["finding"]["verification_status"], "UNCONFIRMED")
+        self.assertEqual(row["verdict"]["reason"],
+                         event.contracts().verdict.reason)
+
+    def test_benign_verdict_contract_has_no_finding(self):
+        pipeline = _pipeline("benign")
+        report = build_report([_event(pipeline, "Accepted publickey for root")])
+        row = report["events"][0]
+        self.assertEqual(row["verdict"]["verdict"], "benign")
+        self.assertEqual(row["verdict"]["verification_status"], "UNKNOWN")
+        self.assertIsNone(row["finding"])
+
 
 class RenderHtmlTest(unittest.TestCase):
     def test_html_escapes_alert_and_is_self_contained(self):
@@ -98,6 +119,16 @@ class RenderHtmlTest(unittest.TestCase):
     def test_empty_report_renders(self):
         page = render_html(build_report([]))
         self.assertIn("无事件", page)
+
+    def test_html_shows_asset_and_verification_status(self):
+        pipeline = _pipeline("attack")
+        event = _event(pipeline, "Failed password for root from 1.2.3.4")
+        report = build_report([event])
+        page = render_html(report)
+        self.assertIn(report["events"][0]["asset"]["asset_id"], page)
+        self.assertIn("UNCONFIRMED", page)
+        self.assertIn("验证状态", page)
+        self.assertIn("资产", page)
 
 
 class ReportCliTest(unittest.TestCase):

@@ -21,6 +21,8 @@ def _event_row(event) -> dict:
     bundle = event.contracts()
     alert = event.alert
     adjudication = event.adjudication
+    asset = bundle.asset.to_dict()
+    contract_verdict = bundle.verdict.to_dict()
     evidence = [ev.to_dict() for ev in bundle.evidence]
     finding = bundle.finding.to_dict() if bundle.finding else None
     plan = None
@@ -47,10 +49,13 @@ def _event_row(event) -> dict:
             "severity": alert.severity,
             "timestamp": alert.timestamp,
         },
+        "asset": asset,
         "verdict": {
-            "verdict": adjudication.get("verdict"),
-            "confidence": adjudication.get("confidence"),
-            "category": adjudication.get("category"),
+            "verdict": contract_verdict["verdict"],
+            "confidence": contract_verdict["confidence"],
+            "category": contract_verdict["category"],
+            "reason": contract_verdict["reason"],
+            "verification_status": contract_verdict["verification_status"],
             "backend": adjudication.get("backend"),
             "latency_ms": adjudication.get("latency_ms"),
             "degraded": bool(adjudication.get("degraded")),
@@ -124,10 +129,16 @@ def render_html(report: dict) -> str:
     rows = []
     for row in report.get("events") or []:
         alert = row.get("alert") or {}
+        asset = row.get("asset") or {}
         verdict = row.get("verdict") or {}
         finding = row.get("finding")
         plan = row.get("plan")
         evidence = row.get("evidence") or []
+        verification = (
+            (finding or {}).get("verification_status")
+            or verdict.get("verification_status")
+            or "—"
+        )
         action_text = "、".join(
             f"{a.get('action')} → {a.get('target') or '—'}"
             for a in (plan or {}).get("actions", [])
@@ -137,11 +148,13 @@ def render_html(report: dict) -> str:
             "<tr>"
             f"<td>{_esc(alert.get('index'))}</td>"
             f"<td>{_esc(alert.get('source'))}</td>"
+            f"<td>{_esc(asset.get('asset_id') or '—')}</td>"
             f"<td>{_esc(alert.get('severity'))}</td>"
             f"<td class=\"v-{_esc(verdict.get('verdict'))}\">{_esc(verdict.get('verdict'))}</td>"
             f"<td>{_esc(verdict.get('category') or '—')}</td>"
             f"<td>{_esc(verdict.get('backend'))}</td>"
             f"<td>{_esc(finding.get('finding_id') if finding else '—')}</td>"
+            f"<td>{_esc(verification)}</td>"
             f"<td>{_esc(plan.get('plan_id') if plan else '—')}</td>"
             f"<td>{_esc((plan or {}).get('approval_level') or '—')}</td>"
             f"<td>{_esc(action_text)}</td>"
@@ -189,11 +202,11 @@ th {{ background: #f6f8fa; }}
 </div>
 <table>
 <thead><tr>
-<th>#</th><th>来源</th><th>级别</th><th>结论</th><th>类别</th><th>后端</th>
-<th>Finding</th><th>Plan</th><th>审批</th><th>干跑动作</th><th>证据 ID</th>
+<th>#</th><th>来源</th><th>资产</th><th>级别</th><th>结论</th><th>类别</th><th>后端</th>
+<th>Finding</th><th>验证状态</th><th>Plan</th><th>审批</th><th>干跑动作</th><th>证据 ID</th>
 </tr></thead>
 <tbody>
-{''.join(rows) or '<tr><td colspan="11">无事件</td></tr>'}
+{''.join(rows) or '<tr><td colspan="13">无事件</td></tr>'}
 </tbody>
 </table>
 <p class="note">{_esc(report.get('disclaimer'))} 报告只含元数据与契约证据摘要，不含告警原文。</p>
