@@ -120,6 +120,20 @@ python3 -m unittest discover -s tests -v            # 全量单测；数量以�
 - 修 bug 或加功能后，跑一遍 `python3 -m unittest discover -s tests -v`，确认没引入新的失败。
 - 不提交密钥、令牌、真实患者数据、内网地址、运行产物；提交前看 `git diff --cached`。
 
+## 分支与工作区（2026-12-20 定稿）
+
+- **main 是唯一开发主线**，长期分支只有它。特性开发直接在 main 上做最小提交，
+  不开长期并行分支；确需分支（如有风险的重构），合入后当天删除。
+- **历史路线归档用 tag，不用分支**：旧路线分叉内容值得留的，打
+  `archive/<名字>` tag 后删分支（现有先例：`archive/v1.0-contracts`）。
+  tag 不参与开发，只是考古入口；禁止在 archive tag 上继续开发。
+- **worktree/临时目录用完即删**：`.claude/worktrees/` 下的会话 worktree 在
+  会话结束后不保留；`/tmp` 抓取与实验文件不进仓库目录。
+- **运行产物不入库也不囤积**：`data/`（审计、微调产物）、扫描报告落盘后
+  只留近期需要的；`data/finetune/` 等可再生产物用完可整目录删除。
+- 清理前先核对三件事：worktree 无未提交改动、分支 `git rev-list --count main..<分支>`
+  为 0（或已归档 tag）、被删目录不在 git 跟踪里。
+
 ## 证据分级
 
 | 等级 | 证据 | 能说 |
