@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 from bench.real.csic_gbdt_eval import (
     _select_threshold_benign,
+    _select_threshold_quantile,
     _select_threshold_conservative,
     _bucket,
     _operating_points,
@@ -176,6 +177,24 @@ class BenignThresholdTest(unittest.TestCase):
         self.assertIsNone(_select_threshold_benign([], 0.01))
 
 
+class QuantileThresholdTest(unittest.TestCase):
+    def test_picks_top_fraction(self):
+        scores = list(range(100, 0, -1))  # 100..1
+        thr = _select_threshold_quantile(scores, 0.05)
+        self.assertEqual(thr, 96.0)
+
+    def test_one_always_above(self):
+        thr = _select_threshold_quantile([0.2, 0.9, 0.5], 1.0)
+        self.assertEqual(thr, 0.2)
+
+    def test_empty_and_invalid(self):
+        self.assertIsNone(_select_threshold_quantile([], 0.01))
+        with self.assertRaises(ValueError):
+            _select_threshold_quantile([0.5], 0.0)
+        with self.assertRaises(ValueError):
+            _select_threshold_quantile([0.5], 1.5)
+
+
 class ValProtocolTest(unittest.TestCase):
     def test_smoke_shape(self):
         import numpy as np
@@ -207,6 +226,7 @@ class ValProtocolTest(unittest.TestCase):
         self.assertIsNotNone(row["oracle_on_same_model"])
         self.assertIn("conservative", row)
         self.assertIn("target_calibrated", row)
+        self.assertIn("unsupervised", row)
         self.assertEqual(row["salt"], "val")
         other = _val_protocol(atk_train, ben_train, atk_test, ben_test,
                               X, rule_pred, y_test, salt="val-2")

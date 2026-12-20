@@ -172,6 +172,17 @@ def _select_threshold_benign(ben_scores, target: float = 0.01,
     return ben[k] + 1e-12
 
 
+def _select_threshold_quantile(scores, fraction: float) -> float | None:
+    """无监督阈值：把未标注流量分数最高的 fraction 比例标为告警。"""
+    if not (0.0 < fraction <= 1.0):
+        raise ValueError("fraction 必须在 (0, 1] 内")
+    ordered = sorted((float(sc) for sc in scores), reverse=True)
+    if not ordered:
+        return None
+    k = max(1, int(round(fraction * len(ordered))))
+    return ordered[min(k, len(ordered)) - 1]
+
+
 def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
                   y_test, target: float = 0.01, salt: str = "val",
                   val_fraction: float | None = None) -> dict | None:
@@ -313,6 +324,48 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
                     "conservative": cons_block,
                 }
 
+    unsupervised = None
+    rows_test = list(atk_test) + list(norm_test)
+    if len(rows_test) >= 100:
+        calib_mask = np.array([
+            _bucket(r.decoded_text, 100, "unsup-calib") < 20 for r in rows_test
+        ])
+        if calib_mask.any() and (~calib_mask).any():
+            calib_scores = test_scores[calib_mask]
+            ev_scores = test_scores[~calib_mask]
+            ev_rule = rule_pred[~calib_mask]
+            ev_y = y_test[~calib_mask]
+            budgets = []
+            for q in (0.005, 0.01):
+                thr = _select_threshold_quantile(calib_scores, q)
+                if thr is None:
+                    continue
+                row = at(thr, ev_scores, ev_rule, ev_y)
+                pred = ev_scores >= thr
+                tp = int(pred[ev_y == 1].sum())
+                fp = int(pred[ev_y == 0].sum())
+                budgets.append({
+                    "budget_fraction": q,
+                    "threshold": round(thr, 6),
+                    "flagged_share": float(pred.mean()),
+                    "recall": row["recall"],
+                    "fpr": row["fpr"],
+                    "recall_ci95": row["recall_ci95"],
+                    "fpr_ci95": row["fpr_ci95"],
+                    "precision": tp / (tp + fp) if (tp + fp) else None,
+                    "union_recall": row["union_recall"],
+                    "union_fpr": row["union_fpr"],
+                })
+            if budgets:
+                n_eval = len(rows_test) - int(calib_mask.sum())
+                n_eval_attack = int((ev_y == 1).sum())
+                unsupervised = {
+                    "n_calib": int(calib_mask.sum()),
+                    "n_eval": n_eval,
+                    "attack_share_eval": n_eval_attack / n_eval if n_eval else None,
+                    "budgets": budgets,
+                }
+
     return {
         "salt": salt,
         "val_fraction": val_fraction,
@@ -330,6 +383,7 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
         ),
         "conservative": conservative,
         "target_calibrated": target_calibrated,
+        "unsupervised": unsupervised,
         "sweep": sweep,
     }
 
@@ -680,7 +734,9 @@ def evaluate() -> dict:
             "FPR 仍 1.10–1.51% 全部超 1%、保守阈值 0.83–1.20%，说明漂移主要来自训练/验证正常流量"
             "与测试正常流量的分布差，而不是验证折样本量不足；目标域校准（用目标正常流量 20% 选阈值）"
             "在场景 C 给测试召回 66.3%/FPR 1.02%（95% CI 0.82–1.27，含目标 1%），保守校准 63.2%/0.38%，"
-            "说明漂移可由目标域正常基线校准消除，但需要目标域正常样本且召回低于偏乐观的验证阈值",
+            "说明漂移可由目标域正常基线校准消除，但需要目标域正常样本且召回低于偏乐观的验证阈值；"
+            "无监督分位预算（未标注流量 Top 0.5%/1%）在场景 C 召回仅 1.4%/2.3%、FPR 0、精确率 100%，"
+            "受测试集攻击占比 45% 的召回上限 q/π 限制，不能替代低流行率流上的正常基线校准",
         ],
     }
 
@@ -748,6 +804,21 @@ def _scenario_md(sc: dict, n_features: int, rule_count: int,
                 f"{_pct_ci(ct['recall'], ct['recall_ci95'])} / "
                 f"FPR {_pct_ci(ct['fpr'], ct['fpr_ci95'], 2)}"
             )
+    if vs and vs.get("unsupervised"):
+        un = vs["unsupervised"]
+        parts = []
+        for b in un["budgets"]:
+            prec = b["precision"]
+            prec_s = f"{prec*100:.1f}%" if prec is not None else "—"
+            parts.append(
+                f"Top {b['budget_fraction']*100:.1f}% → 召回 "
+                f"{_pct_ci(b['recall'], b['recall_ci95'])} / "
+                f"FPR {_pct_ci(b['fpr'], b['fpr_ci95'], 2)} / 精确率 {prec_s}"
+            )
+        val_line += (
+            f"\n- 无监督告警预算（未标注流量内 20% 校准分位阈值、80% 评估；"
+            f"评估攻击占比 {un['attack_share_eval']*100:.1f}%）：" + "；".join(parts)
+        )
     sweep_md = ""
     if show_sweep and vs and vs.get("sweep"):
         rows = "\n".join(
