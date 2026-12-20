@@ -181,6 +181,8 @@ docs/       技术报告、蓝图、里程碑、复盘、数据源调研、能�
   自己生成的写法，不能当真实效果。
 - **规则固定集门禁**（`python3 -m bench.rule_gate`）：19 条内置规则的最小样例 + 负例共 30 条，
   防规则改动回退；输出规则指纹，便于引用时区分规则批次。
+- **阶段 B 智能体消融**（[bench/agent_lite/README.md](bench/agent_lite/README.md)）：12 条固定
+  样例 × 3 次，多步工具循环完成率 91.7%，单轮内联同等证据 50.0%，单轮仅告警 41.7%，E2。
 - **真实 CVE 集**（[bench/real/README.md](bench/real/README.md)）：OSV 公告 + 修复提交的
   弱标签集。当前 1.5B 判定不伤召回，但在这批真实代码上不降噪，准确率仍取决于规则。
 - **Security-Gym 真实评估**（[bench/real/security-gym-report.md](bench/real/security-gym-report.md)）：7 天流、24.9 万事件；规则层与 GBDT（去泄漏文本 + eBPF 结构化特征，留一小时交叉验证 7 折）的真实数字，E3-。
