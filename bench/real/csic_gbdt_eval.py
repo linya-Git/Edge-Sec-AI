@@ -38,6 +38,9 @@ from engine.detect.detector import Detector
 from engine.ingest.ingest import Alert
 
 CACHE = Path("bench/real/.cache/csic-2010")
+PREVALENCE_ASSUMPTIONS = (0.001, 0.005, 0.01, 0.02, 0.05)
+PREVALENCE_BUDGETS = (0.005, 0.01)
+TRUE_PREVALENCES = (0.001, 0.005, 0.01, 0.02, 0.05)
 NOISE_RULE = "credentials"  # 见 csic_rules_eval.py：Web 流量里的表单噪音规则
 
 
@@ -208,6 +211,17 @@ def _select_threshold_mixture(scores, labels, attack_share: float,
         if cum >= budget - 1e-12:
             return float(score)
     return float(items[-1][0])
+
+
+def _precision_at_prevalence(recall: float, fpr: float,
+                             prevalence: float) -> float | None:
+    """按给定真实流行率 π 计算精确率：πR / (πR + (1-π)FPR)。"""
+    if not (0.0 < prevalence < 1.0):
+        raise ValueError("prevalence 必须在 (0, 1) 内")
+    if not (0.0 <= recall <= 1.0) or not (0.0 <= fpr <= 1.0):
+        raise ValueError("recall/fpr 必须在 [0, 1] 内")
+    denom = prevalence * recall + (1.0 - prevalence) * fpr
+    return prevalence * recall / denom if denom > 0 else None
 
 
 def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
@@ -384,20 +398,16 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
                     "union_fpr": row["union_fpr"],
                 })
             calib_y = y_test[calib_mask]
-            low_prevalence = []
-            for pi in (0.01,):
-                for q in (0.005, 0.01):
+            prevalence_sweep = []
+            for pi in PREVALENCE_ASSUMPTIONS:
+                for q in PREVALENCE_BUDGETS:
                     thr = _select_threshold_mixture(
                         calib_scores, calib_y, pi, q)
                     if thr is None:
                         continue
                     row = at(thr, ev_scores, ev_rule, ev_y)
-                    pred = ev_scores >= thr
-                    tp = int(pred[ev_y == 1].sum())
-                    fp = int(pred[ev_y == 0].sum())
                     rec, fpr_v = row["recall"], row["fpr"]
-                    denom = pi * rec + (1.0 - pi) * fpr_v
-                    low_prevalence.append({
+                    prevalence_sweep.append({
                         "prevalence": pi,
                         "budget_fraction": q,
                         "threshold": round(thr, 6),
@@ -405,11 +415,18 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
                         "fpr": fpr_v,
                         "recall_ci95": row["recall_ci95"],
                         "fpr_ci95": row["fpr_ci95"],
-                        "precision_at_prevalence": (
-                            pi * rec / denom if denom > 0 else None),
+                        "precision_at_prevalence": _precision_at_prevalence(
+                            rec, fpr_v, pi),
+                        "precision_by_true_prevalence": {
+                            f"{pt:.3f}": _precision_at_prevalence(rec, fpr_v, pt)
+                            for pt in TRUE_PREVALENCES
+                        },
                         "union_recall": row["union_recall"],
                         "union_fpr": row["union_fpr"],
                     })
+            low_prevalence = [
+                r for r in prevalence_sweep if r["prevalence"] == 0.01
+            ]
             if budgets:
                 n_eval = len(rows_test) - int(calib_mask.sum())
                 n_eval_attack = int((ev_y == 1).sum())
@@ -419,6 +436,7 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
                     "attack_share_eval": n_eval_attack / n_eval if n_eval else None,
                     "budgets": budgets,
                     "low_prevalence": low_prevalence,
+                    "prevalence_sweep": prevalence_sweep,
                 }
 
     return {
@@ -793,7 +811,10 @@ def evaluate() -> dict:
             "无监督分位预算（未标注流量 Top 0.5%/1%）在场景 C 召回仅 1.4%/2.3%、FPR 0、精确率 100%，"
             "受测试集攻击占比 45% 的召回上限 q/π 限制；按假设流行率 π=1% 重加权校准流后，Top 1% 分位"
             "预算给场景 C 召回 63.8%/FPR 0.57%（Top 0.5% 36.4%/0.14%），接近目标域校准，但前提是"
-            "流行率上界可知，否则 FPR 无保证",
+            "流行率上界可知，否则 FPR 无保证；假设流行率敏感性（场景 C，Top 1%）：假设 π=0.1% 时"
+            "测试 FPR 1.18%/召回 67.3%（真实 π=1% 下估计精确率 36.5%），假设 π=2% 时 FPR 0.14%/召回 "
+            "44.8%（真实 π=1% 下精确率 76.0%），假设 π=5% 时阈值饱和到 1.000、召回 20.5%/FPR 0.01%；"
+            "低估流行率换召回但 FPR 超预算，高估流行率压 FPR 但召回塌，需要流行率上界而非点估计",
         ],
     }
 
@@ -891,6 +912,36 @@ def _scenario_md(sc: dict, n_features: int, rule_count: int,
                 "\n- 低流行率模拟（按假设流行率重加权校准流分位阈值，同一评估集）："
                 + "；".join(lp_parts)
             )
+    prevalence_md = ""
+    if vs and vs.get("unsupervised"):
+        ps = vs["unsupervised"].get("prevalence_sweep") or []
+        if ps:
+            cols = TRUE_PREVALENCES
+            header = " | ".join(
+                f"精确率@真实π={p*100:g}%" for p in cols)
+            sep = " | ".join("---" for _ in cols)
+            prows = []
+            for row in ps:
+                precs = row.get("precision_by_true_prevalence") or {}
+                cells = []
+                for p in cols:
+                    v = precs.get(f"{p:.3f}")
+                    cells.append(f"{v*100:.1f}%" if v is not None else "—")
+                prows.append(
+                    f"| {row['prevalence']*100:g}% "
+                    f"| Top {row['budget_fraction']*100:.1f}% "
+                    f"| {row['threshold']:.3f} "
+                    f"| {_pct_ci(row['recall'], row['recall_ci95'])} "
+                    f"| {_pct_ci(row['fpr'], row['fpr_ci95'], 2)} "
+                    "| " + " | ".join(cells) + " |"
+                )
+            prevalence_md = (
+                "\n\n低流行率假设敏感性（阈值按假设 π 在 20% 校准流选，"
+                "召回/FPR 在同一 80% 评估集；精确率按不同真实 π 换算）：\n\n"
+                f"| 假设 π | Top 预算 | 阈值 | 召回 | FPR | {header} |\n"
+                f"| --- | --- | --- | --- | --- | {sep} |\n"
+                + "\n".join(prows)
+            )
     sweep_md = ""
     if show_sweep and vs and vs.get("sweep"):
         rows = "\n".join(
@@ -954,7 +1005,7 @@ def _scenario_md(sc: dict, n_features: int, rule_count: int,
 
 | 特征 | 召回下降 |
 | --- | --- |
-{imp_rows}{sweep_md}{stability_md}"""
+{imp_rows}{sweep_md}{stability_md}{prevalence_md}"""
 
 
 def _robustness_md(rows: list[dict]) -> str:

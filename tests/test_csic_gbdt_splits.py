@@ -7,6 +7,7 @@ from bench.real.csic_gbdt_eval import (
     _select_threshold_mixture,
     _select_threshold_quantile,
     _select_threshold_conservative,
+    _precision_at_prevalence,
     _bucket,
     _operating_points,
     _select_threshold,
@@ -219,6 +220,27 @@ class MixtureThresholdTest(unittest.TestCase):
         self.assertIsNone(_select_threshold_mixture([0.5, 0.4], [0, 0], 0.01, 0.01))
 
 
+class PrecisionAtPrevalenceTest(unittest.TestCase):
+    def test_formula(self):
+        # π=1%, R=80%, FPR=1% → 0.008 / (0.008 + 0.0099)
+        prec = _precision_at_prevalence(0.8, 0.01, 0.01)
+        self.assertAlmostEqual(prec, 0.008 / (0.008 + 0.99 * 0.01))
+        self.assertAlmostEqual(_precision_at_prevalence(1.0, 0.0, 0.01), 1.0)
+
+    def test_no_signal_returns_none(self):
+        self.assertIsNone(_precision_at_prevalence(0.0, 0.0, 0.01))
+
+    def test_invalid_arguments(self):
+        with self.assertRaises(ValueError):
+            _precision_at_prevalence(0.5, 0.1, 0.0)
+        with self.assertRaises(ValueError):
+            _precision_at_prevalence(0.5, 0.1, 1.0)
+        with self.assertRaises(ValueError):
+            _precision_at_prevalence(1.2, 0.1, 0.01)
+        with self.assertRaises(ValueError):
+            _precision_at_prevalence(0.5, -0.1, 0.01)
+
+
 class ValProtocolTest(unittest.TestCase):
     def test_smoke_shape(self):
         import numpy as np
@@ -253,6 +275,14 @@ class ValProtocolTest(unittest.TestCase):
         self.assertIn("unsupervised", row)
         if row["unsupervised"] is not None:
             self.assertIn("low_prevalence", row["unsupervised"])
+            self.assertIn("prevalence_sweep", row["unsupervised"])
+            sweep_rows = row["unsupervised"]["prevalence_sweep"]
+            self.assertGreaterEqual(len(sweep_rows), 2)
+            self.assertIn(0.01, [r["prevalence"] for r in sweep_rows])
+            for r in sweep_rows:
+                self.assertIn("precision_by_true_prevalence", r)
+                self.assertIn("0.001", r["precision_by_true_prevalence"])
+                self.assertIn("0.050", r["precision_by_true_prevalence"])
         self.assertEqual(row["salt"], "val")
         other = _val_protocol(atk_train, ben_train, atk_test, ben_test,
                               X, rule_pred, y_test, salt="val-2")
