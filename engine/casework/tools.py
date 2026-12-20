@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from typing import Optional, Protocol
 
 from engine.ingest.ingest import Alert, mask_secrets
+from engine.policy.whitelist import ToolWhitelist
 from engine.redact import redact_quoted
 
 MAX_FIELD_CHARS = 400
@@ -85,6 +86,8 @@ TOOL_SPECS = [
     },
 ]
 TOOL_NAMES = tuple(t["function"]["name"] for t in TOOL_SPECS)
+# 案件工作流的只读工具白名单：与 TOOL_SPECS 同源，未列出的一律拒绝。
+TOOL_WHITELIST = ToolWhitelist("casework-readonly", TOOL_NAMES)
 
 
 @dataclass(frozen=True)
@@ -152,7 +155,7 @@ def _path_errors(value: object) -> list[str]:
 
 def validate_tool_call(name: str, arguments: dict) -> tuple[str, ...]:
     """按 schema 校验工具名与参数；返回错误元组，空表示通过。"""
-    if name not in TOOL_NAMES:
+    if not TOOL_WHITELIST.check(name):
         return (f"unknown_tool:{name}",)
     if not isinstance(arguments, dict):
         return ("arguments_not_object",)

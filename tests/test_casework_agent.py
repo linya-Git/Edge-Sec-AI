@@ -14,7 +14,7 @@ from engine.casework.agent import (
     validate_agent_call,
 )
 from engine.casework.ollama import DEFAULT_BASE_URL, OllamaChat
-from engine.casework.tools import ToolBox
+from engine.casework.tools import TOOL_WHITELIST, ToolBox
 from engine.ingest.ingest import Alert
 
 
@@ -359,6 +359,58 @@ class AgentLoopTest(unittest.TestCase):
         names = [t["function"]["name"] for t in AGENT_TOOLS]
         self.assertIn("submit_case", names)
         self.assertIn("get_detection", names)
+
+
+class _DenyFirstGate:
+    def __init__(self):
+        self.requests = []
+
+    def check(self, request):
+        from engine.policy import PolicyDecision
+
+        allowed = bool(self.requests)
+        self.requests.append(request)
+        return PolicyDecision(allowed, "测试拒绝" if not allowed else "允许")
+
+
+class AgentPolicyGateTest(unittest.TestCase):
+    def test_tool_whitelist_matches_declared_tools(self):
+        self.assertTrue(TOOL_WHITELIST.check("get_detection"))
+        self.assertFalse(TOOL_WHITELIST.check("exec_shell"))
+        self.assertFalse(TOOL_WHITELIST.check("submit_case"))
+
+    def test_policy_denied_tool_is_not_executed(self):
+        gate = _DenyFirstGate()
+        backend = _QueueBackend([
+            _response(_call("get_detection")),
+            _response(_call("get_detection")),
+            _response(_submit("unknown", ["ev-det"])),
+        ])
+        run = run_agent(_box(), backend, policy=gate, asset_id="asset-test")
+        self.assertEqual(run.policy_rejections, 1)
+        self.assertEqual(run.collected, ("ev-det",))
+        self.assertEqual(run.investigation_steps, 1)
+        self.assertTrue(run.submitted)
+        self.assertEqual(run.steps[0].tool, "get_detection")
+        self.assertEqual(run.steps[0].errors, ("policy_denied",))
+        self.assertEqual(len(gate.requests), 2)
+        self.assertEqual(gate.requests[0].asset_id, "asset-test")
+        self.assertEqual(gate.requests[0].side_effect, "read-only")
+        self.assertEqual(gate.requests[0].tier, "read-only")
+        note_payload = json.loads(backend.seen[1][0][-1]["content"])
+        self.assertEqual(note_payload["error"], "policy_denied")
+        self.assertIn("策略拒绝", note_payload["note"])
+
+    def test_policy_gate_defaults_asset_to_alert_source(self):
+        gate = _DenyFirstGate()
+        backend = _QueueBackend([
+            _response(_call("get_plan_preview")),
+            _response(_call("get_plan_preview")),
+            _response(_submit("unknown", ["ev-plan"])),
+        ])
+        run = run_agent(_box(), backend, policy=gate)
+        self.assertEqual(gate.requests[0].asset_id, "auth")
+        self.assertEqual(run.collected, ("ev-plan",))
 
 
 class ValidateAgentCallTest(unittest.TestCase):

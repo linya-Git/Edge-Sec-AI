@@ -11,13 +11,18 @@ from dataclasses import dataclass
 from typing import Optional, Protocol
 
 from engine.casework.tools import (
-    TOOL_NAMES,
     TOOL_SPECS,
+    TOOL_WHITELIST,
     ToolBox,
     ToolResult,
     validate_tool_call,
 )
 from engine.ingest.ingest import mask_secrets
+from engine.policy import (
+    AuthorizationRegistry,
+    PolicyGate,
+    PolicyRequest,
+)
 from engine.redact import redact_quoted
 
 
@@ -237,7 +242,7 @@ def _validate_submit(arguments: Optional[dict]) -> tuple[str, ...]:
 def validate_agent_call(name: str, arguments: Optional[dict]) -> tuple[str, ...]:
     if name == SUBMIT_NAME:
         return _validate_submit(arguments)
-    if name not in TOOL_NAMES:
+    if not TOOL_WHITELIST.check(name):
         return (f"unknown_tool:{name}",)
     if arguments is None:
         return ("arguments_unparseable",)
@@ -361,9 +366,13 @@ def run_agent(
     required_evidence: tuple[str, ...] = ("ev-det", "ev-plan"),
     max_steps: int = MAX_STEPS,
     max_turns: int = MAX_TURNS,
+    policy: Optional[PolicyGate] = None,
+    asset_id: Optional[str] = None,
 ) -> AgentRun:
     """在只读工具上跑受限循环；返回可审计的单次运行记录。"""
     required = tuple(required_evidence)
+    gate = policy or PolicyGate(AuthorizationRegistry())
+    target_asset = asset_id or box.alert.source or "unknown"
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": _context(box.alert, required)},
@@ -490,6 +499,26 @@ def run_agent(
                 continue
             stop = "step_limit"
             break
+
+        # 工具执行前过策略门：模型只提交结构化调用，由策略层校验授权与风险。
+        decision = gate.check(
+            PolicyRequest(
+                asset_id=target_asset, side_effect="read-only", tier="read-only"
+            )
+        )
+        if not decision.allowed:
+            policy_rejections += 1
+            steps.append(AgentStep(
+                turn=turns, tool=name, arguments=_scrub(args),
+                errors=("policy_denied",), latency_ms=latency,
+            ))
+            messages.append(_tool_message(name, {
+                "ok": False,
+                "error": "policy_denied",
+                "note": f"策略拒绝：{decision.reason}；不要重试该工具，"
+                        "请用已取到的证据或 submit_case 提交结论。",
+            }))
+            continue
 
         result = box.call(name, args)
         investigation_steps += 1
