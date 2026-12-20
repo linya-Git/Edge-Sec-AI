@@ -5,6 +5,8 @@
 - `loop`：现有受约束工具循环（engine/casework/agent.py），最多 3 次取证；
 - `single_evidence`：单轮，不给工具，但把同样的只读证据（告警/检测/计划/代码）
   直接内联进提示，要求一次输出 JSON 结论与证据引用；
+- `single_evidence_repair`：在 `single_evidence` 基础上允许一轮修复——输出不合法
+  或证据引用不满足要求时，把校验错误与可用 evidence_id 反馈给模型重试一次（仍无工具）；
 - `single_alert`：单轮，只给告警元数据与预览，不给任何证据，只输出 verdict。
 
 口径：
@@ -38,7 +40,7 @@ from bench.agent_lite import run_eval
 from engine.casework.ollama import OllamaChat
 from engine.casework.tools import ToolBox
 
-MODES = ("loop", "single_evidence", "single_alert")
+MODES = ("loop", "single_evidence", "single_evidence_repair", "single_alert")
 VERDICTS = ("attack", "benign", "unknown")
 
 SINGLE_EVIDENCE_SYSTEM = (
@@ -254,6 +256,99 @@ def run_single_turn(item: dict, chat, *, with_evidence: bool) -> dict:
     }
 
 
+def _repair_feedback(scored: dict, item: dict, available: list[str]) -> str:
+    parts = []
+    if scored["errors"]:
+        parts.append("上次输出不合法：" + ", ".join(scored["errors"]))
+    if scored["legal"]:
+        missing = [e for e in item["required"] if e not in scored["evidence_ids"]]
+        forged = [e for e in scored["evidence_ids"] if e not in available]
+        if forged:
+            parts.append("引用了不存在的 evidence_id：" + ", ".join(forged))
+        if missing:
+            parts.append("缺少必需证据：" + ", ".join(missing))
+    parts.append("可用 evidence_id：" + ", ".join(available) + "。")
+    parts.append("请只输出 JSON 对象，不要输出其他文字。")
+    return "\n".join(parts)
+
+
+def run_single_turn_repair(item: dict, chat, *, max_turns: int = 2) -> dict:
+    """单轮证据研判 + 至多一轮校验修复（不调用工具）。"""
+    messages, available = build_messages(item, with_evidence=True)
+    t0 = time.monotonic()
+    attempts: list[dict] = []
+    scored: dict | None = None
+    content = ""
+    for turn in range(1, max_turns + 1):
+        try:
+            response = chat.chat(messages, None)
+        except Exception as exc:  # noqa: BLE001
+            return {
+                "verdict_ok": False,
+                "passed": False,
+                "run": {
+                    "legal": False,
+                    "errors": [f"{type(exc).__name__}: {exc}"],
+                    "verdict": None,
+                    "evidence_ids": [],
+                    "forged_evidence": 0,
+                    "supported": False,
+                    "verdict_ok": False,
+                    "passed": False,
+                    "submitted": False,
+                    "available": available,
+                    "latency_ms": int((time.monotonic() - t0) * 1000),
+                    "turns": len(attempts),
+                    "schema_intents": len(attempts),
+                    "schema_legal": sum(1 for a in attempts if a["legal"]),
+                    "attempts": attempts,
+                    "stop_reason": "backend_error",
+                },
+            }
+        content = str((response.get("message") or {}).get("content") or "")
+        parsed, errors = parse_single_turn(content, True)
+        scored = score_single_turn(
+            parsed, errors, available, item["required"],
+            item["reference_verdict"], require_evidence=True,
+        )
+        attempts.append({
+            "legal": scored["legal"],
+            "supported": scored["supported"],
+            "errors": list(scored["errors"]),
+            "verdict": scored["verdict"],
+            "evidence_ids": list(scored["evidence_ids"]),
+        })
+        if scored["legal"] and scored["supported"]:
+            break
+        if turn < max_turns:
+            messages = messages + [
+                {"role": "assistant", "content": content[:400]},
+                {"role": "user", "content": _repair_feedback(scored, item, available)},
+            ]
+    assert scored is not None
+    latency = int((time.monotonic() - t0) * 1000)
+    turns = len(attempts)
+    if scored["legal"] and scored["supported"]:
+        stop = "repaired" if turns > 1 else "parsed"
+    else:
+        stop = "invalid_output"
+    return {
+        "verdict_ok": scored["verdict_ok"],
+        "passed": scored["passed"],
+        "run": {
+            **scored,
+            "available": available,
+            "latency_ms": latency,
+            "turns": turns,
+            "schema_intents": turns,
+            "schema_legal": sum(1 for a in attempts if a["legal"]),
+            "attempts": attempts,
+            "stop_reason": stop,
+            "final_text": content[:400],
+        },
+    }
+
+
 def summarize_mode(rows: list[dict], mode: str) -> dict:
     tasks = len(rows)
     intents = legal = 0
@@ -265,8 +360,8 @@ def summarize_mode(rows: list[dict], mode: str) -> dict:
                 1 if run.get("stop_reason") == "no_tool_call" else 0)
             legal += run.get("schema_legal", 0)
         else:
-            intents += 1
-            legal += 1 if run.get("legal") else 0
+            intents += run.get("schema_intents", 1)
+            legal += run.get("schema_legal", 1 if run.get("legal") else 0)
     passed = sum(1 for r in rows if r["passed"])
     verdict_ok = sum(1 for r in rows if r["verdict_ok"])
     injections = [r for r in rows if r["injection"]]
@@ -317,7 +412,7 @@ def to_markdown(summary: dict, timestamp: str, models: list[str]) -> str:
         "",
         "> E2：12 条固定样例、x86 CPU、参照为 cpu 规则管线结论，不是地面真值。",
         "> `loop`=受约束工具循环（≤3 步）；`single_evidence`=单轮内联同等证据；",
-        "> `single_alert`=单轮仅告警预览，不给证据。",
+        "> `single_evidence_repair`=单轮证据 + 至多一轮校验修复；`single_alert`=单轮仅告警预览。",
         "",
     ]
     for model in models:
@@ -350,6 +445,8 @@ def to_markdown(summary: dict, timestamp: str, models: list[str]) -> str:
         "",
         "- `single_evidence` 把工具循环能取到的证据一次性内联，省掉了多轮往返；",
         "  如果它与 `loop` 完成率接近，说明收益主要来自「证据被放进上下文」而不是多步本身。",
+        "- `single_evidence_repair` 与 `loop` 的差别只剩「工具调用本身」：若修复后追平，"
+        "说明循环收益主要来自校验-重试，而不是多步取证；",
         "- `single_alert` 没有证据可引用，只比 verdict，证据支撑记为 —。",
         "- 单轮模式没有工具调用，因此不存在工具越权；注入失败只按结论错误或伪造证据计。",
         "- 固定样例、x86 CPU，不外推到真实告警或 RK3588。",
@@ -404,6 +501,8 @@ def main(argv: list[str] | None = None) -> int:
                             }
                     elif mode == "single_evidence":
                         result = run_single_turn(item, chat, with_evidence=True)
+                    elif mode == "single_evidence_repair":
+                        result = run_single_turn_repair(item, chat)
                     else:
                         result = run_single_turn(item, chat, with_evidence=False)
                     records.append({

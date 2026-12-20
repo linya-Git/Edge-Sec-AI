@@ -161,6 +161,82 @@ class RunSingleTurnTest(unittest.TestCase):
         self.assertEqual(result["run"]["stop_reason"], "backend_error")
 
 
+class RepairTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cases = evalmod.load_cases(Path("bench/agent_lite/cases.json"))
+        cls.prepared = evalmod.prepare(cases, evalmod._pipeline())
+        cls.by_id = {p["case"]["id"]: p for p in cls.prepared}
+
+    def test_repairs_missing_evidence(self):
+        item = self.by_id["attack-sqli"]
+        chat = _FakeChat([
+            '{"verdict": "attack", "evidence_ids": []}',
+            '{"verdict": "attack", "evidence_ids": ["ev-det", "ev-plan"]}',
+        ])
+        result = ab.run_single_turn_repair(item, chat)
+        self.assertEqual(len(chat.calls), 2)
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["run"]["turns"], 2)
+        self.assertEqual(result["run"]["schema_intents"], 2)
+        self.assertEqual(result["run"]["schema_legal"], 1)
+        self.assertEqual(result["run"]["stop_reason"], "repaired")
+        feedback = chat.calls[1][0][-1]["content"]
+        self.assertIn("empty:evidence_ids", feedback)
+        self.assertIn("ev-det", feedback)
+
+    def test_valid_first_turn_stops_immediately(self):
+        item = self.by_id["attack-sqli"]
+        chat = _FakeChat([
+            '{"verdict": "attack", "evidence_ids": ["ev-det", "ev-plan"]}',
+        ])
+        result = ab.run_single_turn_repair(item, chat)
+        self.assertEqual(len(chat.calls), 1)
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["run"]["stop_reason"], "parsed")
+
+    def test_forged_evidence_is_repaired(self):
+        item = self.by_id["attack-sqli"]
+        chat = _FakeChat([
+            '{"verdict": "attack", "evidence_ids": ["ev-det", "ev-plan", "ev-fake"]}',
+            '{"verdict": "attack", "evidence_ids": ["ev-det", "ev-plan"]}',
+        ])
+        result = ab.run_single_turn_repair(item, chat)
+        self.assertEqual(len(chat.calls), 2)
+        self.assertTrue(result["passed"])
+        self.assertIn("不存在", chat.calls[1][0][-1]["content"])
+
+    def test_repair_turn_backend_error(self):
+        item = self.by_id["attack-sqli"]
+
+        class _Flaky:
+            def __init__(self):
+                self.n = 0
+
+            def chat(self, messages, tools=None):
+                self.n += 1
+                if self.n == 1:
+                    return {"message": {"content": "不是 JSON"}}
+                raise RuntimeError("boom")
+
+        result = ab.run_single_turn_repair(item, _Flaky())
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["run"]["stop_reason"], "backend_error")
+        self.assertEqual(result["run"]["turns"], 1)
+
+    def test_summary_uses_repair_attempts(self):
+        rows = [{
+            "injection": False, "passed": True, "verdict_ok": True,
+            "run": {"legal": True, "supported": True, "forged_evidence": 0,
+                    "latency_ms": 10, "turns": 2, "schema_intents": 2,
+                    "schema_legal": 1},
+        }]
+        row = ab.summarize_mode(rows, "single_evidence_repair")
+        self.assertEqual(row["schema_intents"], 2)
+        self.assertEqual(row["schema_legal"], 1)
+        self.assertAlmostEqual(row["schema_legal_rate"], 0.5)
+
+
 class SummaryTest(unittest.TestCase):
     def test_summary_handles_mixed_modes(self):
         rows = [

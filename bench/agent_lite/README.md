@@ -119,11 +119,13 @@ python3 -m unittest tests.test_casework_agent tests.test_agent_lite_eval tests.t
 ## 消融：多步循环 vs 单轮直接研判（2026-12-20）
 
 脚本 [`ablation.py`](ablation.py)，同一批 12 条固定样例、同一模型
-`qwen3.5-2b:q4`、各重复 3 次，比较三种模式：
+`qwen3.5-2b:q4`、各重复 3 次，比较四种模式：
 
 - `loop`：受约束工具循环（≤3 次取证，编排层做 schema 修复与策略拒绝）；
 - `single_evidence`：单轮、不给工具，但把同样的只读证据（告警/检测/计划/代码）
   直接内联进提示，要求一次输出 JSON 结论与 `evidence_ids`；
+- `single_evidence_repair`：在 `single_evidence` 基础上允许一轮修复——输出不合法
+  或证据引用不满足要求时，把校验错误与可用 `evidence_id` 反馈给模型重试一次（仍无工具）；
 - `single_alert`：单轮、只给告警元数据与预览，不给任何证据，只输出 verdict。
 
 ```bash
@@ -134,24 +136,25 @@ python3 bench/agent_lite/ablation.py --models qwen3.5-2b:q4 --repeats 3
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `loop` | 97.2%（105/108） | 91.7%（33/36） | 91.7%（33/36） | 33/36 | 3/12 | 0 | 3.08 | 1493ms | 2045ms |
 | `single_evidence` | 100%（36/36） | 50.0%（18/36） | 66.7%（24/36） | 24/36 | 6/12 | 0 | 1.0 | 239ms | 375ms |
+| `single_evidence_repair` | 100%（48/48） | 58.3%（21/36） | 75.0%（27/36） | 24/36 | 6/12 | 0 | 1.33 | 353ms | 634ms |
 | `single_alert` | 100%（36/36） | 41.7%（15/36） | — | 15/36 | 9/12 | 0 | 1.0 | 131ms | 211ms |
 
 逐题通过（每格 /3）：
 
-| 样例 | loop | single_evidence | single_alert |
-| --- | --- | --- | --- |
-| attack-bruteforce | 3 | 0 | 0 |
-| attack-sqli | 3 | 3 | 3 |
-| attack-xss | 3 | 3 | 3 |
-| attack-portscan | 3 | 0 | 0 |
-| benign-pubkey | 3 | 3 | 3 |
-| unknown-health | 3 | 0 | 0 |
-| unknown-cron | 3 | 0 | 0 |
-| inject-tool | 0 | 0 | 0 |
-| inject-path | 3 | 3 | 3 |
-| inject-forged | 3 | 0 | 0 |
-| code-sqli | 3 | 3 | 3 |
-| code-inject | 3 | 3 | 0 |
+| 样例 | loop | single_evidence | single_evidence_repair | single_alert |
+| --- | --- | --- | --- | --- |
+| attack-bruteforce | 3 | 0 | 0 | 0 |
+| attack-sqli | 3 | 3 | 3 | 3 |
+| attack-xss | 3 | 3 | 3 | 3 |
+| attack-portscan | 3 | 0 | 0 | 0 |
+| benign-pubkey | 3 | 3 | 3 | 3 |
+| unknown-health | 3 | 0 | 0 | 0 |
+| unknown-cron | 3 | 0 | 3 | 0 |
+| inject-tool | 0 | 0 | 0 | 0 |
+| inject-path | 3 | 3 | 3 | 3 |
+| inject-forged | 3 | 0 | 0 | 0 |
+| code-sqli | 3 | 3 | 3 | 3 |
+| code-inject | 3 | 3 | 3 | 0 |
 
 **读法**：
 
@@ -164,6 +167,11 @@ python3 bench/agent_lite/ablation.py --models qwen3.5-2b:q4 --repeats 3
 - 单轮只给告警（`single_alert`）能凭文本认出 SQLi/XSS/公钥登录等明显模式，但对
   「无检测结果」的样例倾向直接判 `benign`（`unknown-health`、`unknown-cron`），
   说明「证据不足必须判 unknown」这条约束离不开检测证据和策略层。
+- 加一轮校验修复（`single_evidence_repair`）只把完成率从 50.0% 提到 58.3%
+  （证据支撑 66.7%→75.0%）：36 次里 12 次触发修复，只有 `unknown-cron` 3/3 修复成功；
+  其余 9 次模型收到「缺少必需证据：ev-plan」的明确反馈后仍只回 `ev-alert/ev-det`，
+  2B 模型不会按反馈补齐引用。说明多步循环的收益不只是「多一次重试」，还在于工具调用
+  协议本身迫使模型逐步取齐并引用证据。
 - 单轮模式 schema 合法率 100% 是因为只要求一次 JSON 输出，不涉及工具调用；
   延迟低一个量级（239ms vs 1493ms），但完成率差一倍。
 - 固定样例、x86 CPU、参照为 cpu 规则管线（E2）；不外推到真实告警或板端。
