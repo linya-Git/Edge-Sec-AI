@@ -5,8 +5,10 @@ from types import SimpleNamespace
 from bench.real.csic_gbdt_eval import (
     _bucket,
     _operating_points,
+    _select_threshold,
     _split_by_key,
     _union_at_budget,
+    _val_protocol,
 )
 
 
@@ -106,6 +108,46 @@ class UnionAtBudgetTest(unittest.TestCase):
         y = [1]
         row = _union_at_budget([True], [0.1], 0.5, y)
         self.assertIsNone(row["recall_on_rule_missed"])
+
+
+class SelectThresholdTest(unittest.TestCase):
+    def test_threshold_from_validation_labels(self):
+        y = [1, 1, 0, 0, 0, 0]
+        s = [0.9, 0.7, 0.6, 0.4, 0.2, 0.1]
+        # target 0.01 -> k=0，阈值在最高正常分 0.6 之上
+        thr = _select_threshold(y, s, 0.01)
+        self.assertGreater(thr, 0.6)
+        self.assertLessEqual(thr, 0.7)
+
+    def test_missing_class_returns_none(self):
+        self.assertIsNone(_select_threshold([0, 0], [0.5, 0.2], 0.01))
+        self.assertIsNone(_select_threshold([1, 1], [0.5, 0.2], 0.01))
+
+
+class ValProtocolTest(unittest.TestCase):
+    def test_smoke_shape(self):
+        import numpy as np
+
+        atk_train = [_row(f"atk-train-{i}-{i % 7}") for i in range(60)]
+        ben_train = [_row(f"ben-train-{i}-{i % 5}") for i in range(60)]
+        atk_test = [_row(f"atk-test-{i}-{i % 3}") for i in range(10)]
+        ben_test = [_row(f"ben-test-{i}-{i % 2}") for i in range(10)]
+        y_test = np.array([1] * 10 + [0] * 10, dtype=int)
+        rule_pred = np.zeros(len(y_test), dtype=bool)
+
+        def X(rows):
+            return np.array([[len(r.decoded_text), sum(map(ord, r.decoded_text)) % 11]
+                             for r in rows], dtype=float)
+
+        row = _val_protocol(atk_train, ben_train, atk_test, ben_test,
+                            X, rule_pred, y_test)
+        self.assertIsNotNone(row)
+        self.assertGreater(row["n_val_attack"], 0)
+        self.assertGreater(row["n_val_benign"], 0)
+        self.assertIn("recall", row["test"])
+        self.assertIn("union_fpr", row["test"])
+        self.assertLessEqual(row["val_fpr"], 0.2)
+        self.assertIsNotNone(row["oracle_on_same_model"])
 
 
 if __name__ == "__main__":

@@ -101,6 +101,90 @@ def _operating_points(y_true, scores, targets=(0.0, 0.01, 0.02, 0.05, 0.10)) -> 
     return out
 
 
+def _select_threshold(y_true, scores, target: float = 0.01) -> float | None:
+    """在验证集上按 FPR 上限选阈值（不含测试集标签）；无两类样本时返回 None。
+
+    返回未舍入阈值（最高允许误报数之外的最小正常分 + 1e-12），避免舍入后
+    阈值落到正常分之下、用 `>=` 判定时多算误报。
+    """
+    y = list(y_true)
+    s = list(scores)
+    ben = sorted((sc for sc, label in zip(s, y) if label == 0), reverse=True)
+    mal = [sc for sc, label in zip(s, y) if label == 1]
+    if not ben or not mal:
+        return None
+    k = int(target * len(ben))
+    if k >= len(ben):
+        return min(s)
+    return ben[k] + 1e-12
+
+
+def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
+                  y_test, target: float = 0.01) -> dict | None:
+    """验证折选定阈值协议：训练集再切 20% 作验证，选阈值后只在测试集评估。
+
+    现有 operating_points 用测试集标签选阈值（oracle，乐观上界）；这里给出
+    真实部署可复现的无泄漏阈值协议，并同时报告同模型在测试集 oracle 阈值下
+    的表现，用来分离阈值选择乐观偏差与训练数据减少的影响。
+    """
+    import numpy as np
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    atk_fit, atk_val = _split_by_key(
+        atk_train, lambda r: r.decoded_text, salt="val")
+    ben_fit, ben_val = _split_by_key(
+        norm_train, lambda r: r.decoded_text, salt="val")
+    if not atk_val or not ben_val:
+        return None
+
+    train_fit = atk_fit + ben_fit
+    y_fit = np.array([1] * len(atk_fit) + [0] * len(ben_fit), dtype=int)
+    model = HistGradientBoostingClassifier(
+        max_iter=200, max_leaf_nodes=31, learning_rate=0.1, random_state=42
+    )
+    model.fit(X(train_fit), y_fit)
+
+    val = atk_val + ben_val
+    y_val = np.array([1] * len(atk_val) + [0] * len(ben_val), dtype=int)
+    val_scores = model.predict_proba(X(val))[:, 1]
+    threshold = _select_threshold(y_val, val_scores, target)
+    if threshold is None:
+        return None
+
+    test_scores = model.predict_proba(X(atk_test + norm_test))[:, 1]
+    mal, ben = y_test == 1, y_test == 0
+
+    def at(thr: float) -> dict:
+        pred = test_scores >= thr
+        union = _union_at_budget(rule_pred, test_scores, thr, y_test)
+        return {
+            "recall": float(pred[mal].mean()),
+            "fpr": float(pred[ben].mean()),
+            "union_recall": union["recall"],
+            "union_fpr": union["fpr"],
+            "union_recall_on_rule_missed": union["recall_on_rule_missed"],
+        }
+
+    val_pred = val_scores >= threshold
+    selected = at(threshold)
+    oracle_thr = _select_threshold(y_test, test_scores, target)
+    oracle = at(oracle_thr) if oracle_thr is not None else None
+    return {
+        "target_fpr": target,
+        "n_train_attack": len(atk_fit),
+        "n_train_benign": len(ben_fit),
+        "n_val_attack": len(atk_val),
+        "n_val_benign": len(ben_val),
+        "threshold": round(threshold, 6),
+        "val_recall": float(val_pred[y_val == 1].mean()),
+        "val_fpr": float(val_pred[y_val == 0].mean()),
+        "test": selected,
+        "oracle_on_same_model": (
+            {"threshold": round(oracle_thr, 6), **oracle} if oracle else None
+        ),
+    }
+
+
 def _union_at_budget(rule_pred, scores, threshold, y_true) -> dict:
     """规则 ∪ (GBDT 分数 ≥ threshold) 在给定阈值下的召回/FPR/补回率。"""
     y = list(y_true)
@@ -218,6 +302,10 @@ def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test,
     rule_hit_mal = mal & rule_pred
     gbdt_miss_on_rule_hit = int((rule_hit_mal & ~pred).sum())
 
+    val_selected = _val_protocol(
+        atk_train, norm_train, atk_test, norm_test, X, rule_pred, y_test,
+    )
+
     rng = np.random.default_rng(42)
     base = gbdt["recall"]
     Xt = X(test)
@@ -236,6 +324,7 @@ def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test,
         "complement": complement,
         "union": union,
         "union_at_fpr_1pct": union_01,
+        "val_selected": val_selected,
         "gbdt_miss_on_rule_hit": gbdt_miss_on_rule_hit,
         "permutation_importance": dict(
             sorted(importance.items(), key=lambda kv: -kv[1])[:10]
@@ -314,6 +403,7 @@ def evaluate() -> dict:
             "complement": sc["complement"],
             "union": sc["union"],
             "union_at_fpr_1pct": sc["union_at_fpr_1pct"],
+            "val_selected": sc.get("val_selected"),
         })
 
     _compact(
@@ -363,6 +453,8 @@ def evaluate() -> dict:
             "path_grouped 退化成未见端点外推（正常流量集中少数端点，test 只有一个未见端点），"
             "指标塌掉，说明结构特征学到的含端点表单形态，不能外推到新端点",
             "模型在正常侧仅用 normalTrafficTraining 训练，未使用正常测试集",
+            "固定 FPR 上限工作点的阈值按测试集标签选定，属于乐观上界；"
+            "val_selected 为训练集内再切 20% 验证折选阈值、只在测试集评估的无泄漏协议",
         ],
     }
 
@@ -373,6 +465,26 @@ def _scenario_md(sc: dict, n_features: int, rule_count: int) -> str:
         f"| `{k}` | {v:+.3f} |" for k, v in sc["permutation_importance"].items()
     )
     lp = sc["leakage_probe"]
+    vs = sc.get("val_selected")
+    if vs and vs.get("test"):
+        t = vs["test"]
+        o = vs.get("oracle_on_same_model")
+        oracle_s = (
+            f"同模型测试集 oracle 阈值 {o['threshold']:.3f} → "
+            f"{o['recall']*100:.1f}% / FPR {o['fpr']*100:.2f}%"
+            if o else "同模型 oracle 不可用"
+        )
+        val_line = (
+            f"- 验证折选定阈值（无泄漏）：训练内切 20% 验证（攻击 {vs['n_val_attack']}、"
+            f"正常 {vs['n_val_benign']}），验证 FPR {vs['val_fpr']*100:.2f}% 处阈值 "
+            f"{vs['threshold']:.3f} → 测试召回 {t['recall']*100:.1f}% / "
+            f"FPR {t['fpr']*100:.2f}%（{oracle_s}）\n"
+            f"- 并集@验证阈值：召回 {t['union_recall']*100:.1f}% / "
+            f"FPR {t['union_fpr']*100:.2f}%；补回规则漏检 "
+            f"{t['union_recall_on_rule_missed']*100:.1f}%"
+        )
+    else:
+        val_line = "- 验证折选定阈值：验证折缺一类样本，未计算"
     return f"""| 方案 | 召回（攻击） | 误报率（正常） |
 | --- | --- | --- |
 | 规则层（默认 {rule_count} 条，排除凭证暴露噪音） | {ro['recall']*100:.1f}% | {ro['fpr']*100:.2f}% |
@@ -387,6 +499,7 @@ def _scenario_md(sc: dict, n_features: int, rule_count: int) -> str:
 - 并集（规则 ∪ GBDT@FPR≤1%）：召回 {sc['union_at_fpr_1pct']['recall']*100:.1f}% /
   FPR {sc['union_at_fpr_1pct']['fpr']*100:.2f}%；规则漏检攻击补回
   {sc['union_at_fpr_1pct']['recall_on_rule_missed']*100:.1f}%
+{val_line}
 - 互补性：规则未命中（且非噪音规则）的攻击 {c['attacks_missed_by_rule']} 条里，
   GBDT 补回 **{c['gbdt_caught_on_missed']}** 条（{c['gbdt_recall_on_rule_missed']*100:.1f}%）
 - 规则已命中的攻击里 GBDT 还漏 {sc['gbdt_miss_on_rule_hit']} 条
@@ -406,8 +519,8 @@ def _robustness_md(rows: list[dict]) -> str:
     if not rows:
         return "（未跑跨切分稳健性）"
     lines = [
-        "| 切分 | GBDT 召回 | GBDT FPR | AUC | FPR≤1% 召回 | 规则召回 | 并集召回@FPR≤1% | 补回率（规则漏检） | 攻击 test | 正常 test |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| 切分 | GBDT 召回 | GBDT FPR | AUC | FPR≤1% 召回（oracle） | 验证阈值召回 | 验证阈值并集 | 规则召回 | 并集召回@FPR≤1% | 补回率（规则漏检） | 攻击 test | 正常 test |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for row in rows:
         comp = row["complement"]["gbdt_recall_on_rule_missed"]
@@ -416,11 +529,16 @@ def _robustness_md(rows: list[dict]) -> str:
         op_s = f"{op['recall']*100:.1f}%" if op else "—"
         u01 = row.get("union_at_fpr_1pct")
         u01_s = f"{u01['recall']*100:.1f}%" if u01 else "—"
+        vs = (row.get("val_selected") or {}).get("test")
+        vs_recall = f"{vs['recall']*100:.1f}%" if vs else "—"
+        vs_union = f"{vs['union_recall']*100:.1f}%" if vs else "—"
         lines.append(
             f"| `{row['name']}` | {row['gbdt']['recall']*100:.1f}% "
             f"| {row['gbdt']['fpr']*100:.2f}% "
             f"| {row['gbdt'].get('auc', 0):.3f} "
             f"| {op_s} "
+            f"| {vs_recall} "
+            f"| {vs_union} "
             f"| {row['rule_only']['recall']*100:.1f}% "
             f"| {u01_s} "
             f"| {comp_s} "

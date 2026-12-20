@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T12:54:17-0700",
+  "generated_at": "2026-12-20T13:04:09-0700",
   "evidence_level": "E3-（真实数据，单应用单年代，文件级标签）",
   "n_features": 27,
   "rule_count": 21,
@@ -39,8 +39,8 @@
           "fpr": 0.1
         }
       },
-      "fit_s": 1.3217220599981374,
-      "predict_ms_per_row": 0.016651595648315518
+      "fit_s": 1.2977366339982837,
+      "predict_ms_per_row": 0.016208908287276978
     },
     "rule_only": {
       "recall": 0.3622725821895946,
@@ -62,6 +62,31 @@
       "threshold": 0.331,
       "gbdt_recall": 0.92020427705075,
       "gbdt_fpr": 0.01
+    },
+    "val_selected": {
+      "target_fpr": 0.01,
+      "n_train_attack": 9686,
+      "n_train_benign": 33484,
+      "n_val_attack": 2847,
+      "n_val_benign": 2516,
+      "threshold": 0.512359,
+      "val_recall": 0.9128907622058307,
+      "val_fpr": 0.009936406995230525,
+      "test": {
+        "recall": 0.9075965528247686,
+        "fpr": 0.004194444444444444,
+        "union_recall": 0.9122247047558251,
+        "union_fpr": 0.004194444444444444,
+        "union_recall_on_rule_missed": 0.8623623623623624
+      },
+      "oracle_on_same_model": {
+        "threshold": 0.3411,
+        "recall": 0.9198052984360038,
+        "fpr": 0.009972222222222223,
+        "union_recall": 0.9237152888605171,
+        "union_fpr": 0.009972222222222223,
+        "union_recall_on_rule_missed": 0.8803803803803804
+      }
     },
     "gbdt_miss_on_rule_hit": 50,
     "permutation_importance": {
@@ -126,8 +151,8 @@
           "fpr": 0.09997921430056121
         }
       },
-      "fit_s": 0.7586753589930595,
-      "predict_ms_per_row": 0.029348727526085746
+      "fit_s": 0.7656446910041268,
+      "predict_ms_per_row": 0.02925785623379489
     },
     "rule_only": {
       "recall": 0.3071715145436309,
@@ -149,6 +174,31 @@
       "threshold": 0.708668,
       "gbdt_recall": 0.8610832497492478,
       "gbdt_fpr": 0.009977135730617336
+    },
+    "val_selected": {
+      "target_fpr": 0.01,
+      "n_train_attack": 6353,
+      "n_train_benign": 7717,
+      "n_val_attack": 1624,
+      "n_val_benign": 1927,
+      "threshold": 0.611612,
+      "val_recall": 0.874384236453202,
+      "val_fpr": 0.009859885832900882,
+      "test": {
+        "recall": 0.8688565697091274,
+        "fpr": 0.015173560590313865,
+        "union_recall": 0.8713640922768305,
+        "union_fpr": 0.015173560590313865,
+        "union_recall_on_rule_missed": 0.8143322475570033
+      },
+      "oracle_on_same_model": {
+        "threshold": 0.716002,
+        "recall": 0.8566950852557673,
+        "fpr": 0.009977135730617336,
+        "union_recall": 0.8610832497492478,
+        "union_fpr": 0.009977135730617336,
+        "union_recall_on_rule_missed": 0.7994933043792979
+      }
     },
     "gbdt_miss_on_rule_hit": 7,
     "permutation_importance": {
@@ -221,8 +271,8 @@
           "fpr": 0.09945957181459156
         }
       },
-      "fit_s": 0.910382223999477,
-      "predict_ms_per_row": 0.03078919377215846
+      "fit_s": 0.832006390002789,
+      "predict_ms_per_row": 0.029748623309598526
     },
     "rule_only": {
       "recall": 0.3071715145436309,
@@ -244,6 +294,31 @@
       "threshold": 0.764598,
       "gbdt_recall": 0.6786609829488466,
       "gbdt_fpr": 0.009977135730617336
+    },
+    "val_selected": {
+      "target_fpr": 0.01,
+      "n_train_attack": 6353,
+      "n_train_benign": 7717,
+      "n_val_attack": 1624,
+      "n_val_benign": 1927,
+      "threshold": 0.67241,
+      "val_recall": 0.6890394088669951,
+      "val_fpr": 0.009859885832900882,
+      "test": {
+        "recall": 0.6904463390170511,
+        "fpr": 0.015381417584701726,
+        "union_recall": 0.6930792377131394,
+        "union_fpr": 0.015381417584701726,
+        "union_recall_on_rule_missed": 0.5570032573289903
+      },
+      "oracle_on_same_model": {
+        "threshold": 0.764056,
+        "recall": 0.6632397191574724,
+        "fpr": 0.009977135730617336,
+        "union_recall": 0.6687562688064193,
+        "union_fpr": 0.009977135730617336,
+        "union_recall_on_rule_missed": 0.5218964893231994
+      }
     },
     "gbdt_miss_on_rule_hit": 2,
     "permutation_importance": {
@@ -337,6 +412,31 @@
         "threshold": 0.779175,
         "gbdt_recall": 0.6825874388867995,
         "gbdt_fpr": 0.009977135730617336
+      },
+      "val_selected": {
+        "target_fpr": 0.01,
+        "n_train_attack": 6364,
+        "n_train_benign": 7717,
+        "n_val_attack": 1612,
+        "n_val_benign": 1927,
+        "threshold": 0.635166,
+        "val_recall": 0.6656327543424317,
+        "val_fpr": 0.009859885832900882,
+        "test": {
+          "recall": 0.6830888805315282,
+          "fpr": 0.013406776138017044,
+          "union_recall": 0.6848439262880782,
+          "union_fpr": 0.013406776138017044,
+          "union_recall_on_rule_missed": 0.5466185752930568
+        },
+        "oracle_on_same_model": {
+          "threshold": 0.717272,
+          "recall": 0.6573899962391877,
+          "fpr": 0.009873207233423404,
+          "union_recall": 0.6614015293970165,
+          "union_fpr": 0.009873207233423404,
+          "union_recall_on_rule_missed": 0.5128944995491433
+        }
       }
     },
     {
@@ -398,6 +498,31 @@
         "threshold": 0.648045,
         "gbdt_recall": 0.7087620829435609,
         "gbdt_fpr": 0.009882478632478632
+      },
+      "val_selected": {
+        "target_fpr": 0.01,
+        "n_train_attack": 10154,
+        "n_train_benign": 11930,
+        "n_val_attack": 2592,
+        "n_val_benign": 2966,
+        "threshold": 0.658061,
+        "val_recall": 0.6948302469135802,
+        "val_fpr": 0.009777478084962913,
+        "test": {
+          "recall": 0.7034611786716558,
+          "fpr": 0.009348290598290598,
+          "union_recall": 0.7068911755534768,
+          "union_fpr": 0.009348290598290598,
+          "union_recall_on_rule_missed": 0.5842547545333923
+        },
+        "oracle_on_same_model": {
+          "threshold": 0.653253,
+          "recall": 0.7040848144683505,
+          "fpr": 0.009882478632478632,
+          "union_recall": 0.7072029934518241,
+          "union_fpr": 0.009882478632478632,
+          "union_recall_on_rule_missed": 0.5846970367094206
+        }
       }
     },
     {
@@ -459,6 +584,31 @@
         "threshold": 0.999864,
         "gbdt_recall": 0.05084745762711865,
         "gbdt_fpr": 0.009982530571499875
+      },
+      "val_selected": {
+        "target_fpr": 0.01,
+        "n_train_attack": 10364,
+        "n_train_benign": 11674,
+        "n_val_attack": 2639,
+        "n_val_benign": 2959,
+        "threshold": 0.674056,
+        "val_recall": 0.7749147404319818,
+        "val_fpr": 0.009800608313619466,
+        "test": {
+          "recall": 0.1,
+          "fpr": 0.9987521836785626,
+          "union_recall": 0.29389830508474574,
+          "union_fpr": 0.9987521836785626,
+          "union_recall_on_rule_missed": 0.016525023607176583
+        },
+        "oracle_on_same_model": {
+          "threshold": 0.999935,
+          "recall": 0.04271186440677966,
+          "fpr": 0.009483404042924881,
+          "union_recall": 0.28271186440677964,
+          "union_fpr": 0.009483404042924881,
+          "union_recall_on_rule_missed": 0.0009442870632672333
+        }
       }
     }
   ],
@@ -468,6 +618,7 @@
     "param_name_A_suffix 是 CSIC 攻击生成器指纹（攻击侧 7130、正常侧 0），含它的 88% 召回不代表可泛化能力；去指纹消融口径才是形态特征的真实水平",
     "特征仅含请求结构统计，不含字面词表；但单应用数据集上的结构分布不可外推",
     "跨切分稳健性：奇偶对调与 hash 80/20 与主结论接近，说明不依赖奇偶切分；path_grouped 退化成未见端点外推（正常流量集中少数端点，test 只有一个未见端点），指标塌掉，说明结构特征学到的含端点表单形态，不能外推到新端点",
-    "模型在正常侧仅用 normalTrafficTraining 训练，未使用正常测试集"
+    "模型在正常侧仅用 normalTrafficTraining 训练，未使用正常测试集",
+    "固定 FPR 上限工作点的阈值按测试集标签选定，属于乐观上界；val_selected 为训练集内再切 20% 验证折选阈值、只在测试集评估的无泄漏协议"
   ]
 }
