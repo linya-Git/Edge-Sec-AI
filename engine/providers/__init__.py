@@ -7,7 +7,7 @@ from engine.providers.base import (
     ProviderError,
     ProviderHealth,
 )
-from engine.providers.codetree import CodeTreeProvider
+from engine.providers.codetree import CodeFile, CodeTreeProvider, CodeTreeScan
 from engine.providers.logfile import LogFileProvider
 from engine.providers.registry import ProviderRegistry
 
@@ -15,7 +15,9 @@ __all__ = [
     "HEALTH_STATUSES",
     "SIDE_EFFECTS",
     "Capability",
+    "CodeFile",
     "CodeTreeProvider",
+    "CodeTreeScan",
     "LogFileProvider",
     "Provider",
     "ProviderError",

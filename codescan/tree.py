@@ -12,6 +12,9 @@ import stat
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from engine.providers.base import ProviderError
+from engine.providers.codetree import CodeTreeProvider
+
 DEFAULT_MAX_FILES = 200
 DEFAULT_MAX_FILE_BYTES = 200_000
 DEFAULT_MAX_TOTAL_BYTES = 20_000_000
@@ -83,73 +86,32 @@ def collect_python_files(
     if not resolved.is_dir():
         raise TreeError(f"不是目录：{root}")
 
-    excluded = set(excluded_dirs)
-    plan = ScanPlan(root=resolved)
-    candidates: list[SourceFile] = []
-    # 先按路径收集再排序截断，避免 os.walk 的遍历顺序决定留下哪些文件。
-    # 收集阶段设一个远高于输出上限的硬顶，防止在超大目录里无限遍历。
-    scan_limit = max(max_files * 50, 1000)
-
-    def on_error(_: OSError) -> None:
-        plan.skipped["unreadable"] = plan.skipped.get("unreadable", 0) + 1
-
-    for dirpath, dirnames, filenames in os.walk(
-        resolved, followlinks=False, onerror=on_error
-    ):
-        kept_dirs = []
-        for name in sorted(dirnames):
-            if name in excluded:
-                continue
-            if (Path(dirpath) / name).is_symlink():
-                plan.skipped["symlink"] = plan.skipped.get("symlink", 0) + 1
-                continue
-            kept_dirs.append(name)
-        dirnames[:] = kept_dirs
-
-        for name in sorted(filenames):
-            if not name.endswith(".py"):
-                continue
-            path = Path(dirpath) / name
-            if path.is_symlink():
-                plan.skipped["symlink"] = plan.skipped.get("symlink", 0) + 1
-                continue
-            try:
-                # 不跟随链接取元数据：FIFO/设备/套接字等特殊文件不收集，
-                # 否则后续打开可能永久阻塞。
-                info = os.stat(path, follow_symlinks=False)
-            except OSError:
-                plan.skipped["unreadable"] = plan.skipped.get("unreadable", 0) + 1
-                continue
-            if not stat.S_ISREG(info.st_mode):
-                plan.skipped["not_regular"] = plan.skipped.get("not_regular", 0) + 1
-                continue
-            size = info.st_size
-            if size > max_file_bytes:
-                plan.skipped["too_large"] = plan.skipped.get("too_large", 0) + 1
-                continue
-            candidates.append(
-                SourceFile(
-                    path=path,
-                    relative=path.relative_to(resolved).as_posix(),
-                    size=size,
-                    dev=info.st_dev,
-                    ino=info.st_ino,
-                )
+    # 目录遍历与符号链接/特殊文件/大小上限统一收口到 CodeTreeProvider；
+    # 这里只把枚举结果映射成扫描计划。
+    provider = CodeTreeProvider(
+        resolved,
+        max_files=max_files,
+        extensions=(".py",),
+        excluded_dirs=frozenset(excluded_dirs),
+        skip_symlinks=True,
+        max_file_bytes=max_file_bytes,
+        max_total_bytes=max_total_bytes,
+    )
+    try:
+        scan = provider.scan()
+    except ProviderError as exc:
+        raise TreeError(str(exc)) from exc
+    plan = ScanPlan(root=resolved, skipped=dict(scan.skipped), truncated=scan.truncated)
+    for item in scan.files:
+        plan.files.append(
+            SourceFile(
+                path=item.path,
+                relative=item.relative,
+                size=item.size,
+                dev=item.dev,
+                ino=item.ino,
             )
-            if len(candidates) >= scan_limit:
-                plan.truncated = True
-                break
-        if len(candidates) >= scan_limit:
-            break
-
-    candidates.sort(key=lambda item: item.relative)
-    total = 0
-    for item in candidates:
-        if len(plan.files) >= max_files or total + item.size > max_total_bytes:
-            plan.truncated = True
-            break
-        plan.files.append(item)
-        total += item.size
+        )
     return plan
 
 

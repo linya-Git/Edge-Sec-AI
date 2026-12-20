@@ -178,6 +178,20 @@ class TreeTest(unittest.TestCase):
         self.assertEqual(plan.files, [])
         self.assertFalse(plan.truncated)
 
+    def test_collect_goes_through_codetree_provider(self):
+        from unittest import mock
+
+        import codescan.tree as tree_module
+        from engine.providers.codetree import CodeTreeProvider
+
+        self.write("pkg/a.py")
+        with mock.patch.object(
+            tree_module, "CodeTreeProvider", wraps=CodeTreeProvider
+        ) as spy:
+            plan = collect_python_files(self.root)
+        self.assertTrue(spy.called)
+        self.assertEqual([f.relative for f in plan.files], ["pkg/a.py"])
+
 
 if __name__ == "__main__":
     unittest.main()

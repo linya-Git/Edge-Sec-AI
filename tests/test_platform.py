@@ -184,6 +184,56 @@ class CodeTreeProviderTest(unittest.TestCase):
         with self.assertRaises(ProviderError):
             CodeTreeProvider().read()
 
+    def test_results_are_sorted_across_subdirectories(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "z.js").write_text("let z = 1;\n", encoding="utf-8")
+            (root / "a").mkdir()
+            (root / "a" / "a.py").write_text("x = 1\n", encoding="utf-8")
+            self.assertEqual(CodeTreeProvider(root).read(), ["a/a.py", "z.js"])
+
+    def test_scan_options_filter_and_count_skips(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "keep.py").write_text("x = 1\n", encoding="utf-8")
+            (root / "other.js").write_text("let x = 1;\n", encoding="utf-8")
+            (root / "big.py").write_text("x = 1\n" * 50, encoding="utf-8")
+            (root / "build").mkdir()
+            (root / "build" / "gen.py").write_text("x = 1\n", encoding="utf-8")
+            (root / ".hidden").mkdir()
+            (root / ".hidden" / "h.py").write_text("x = 1\n", encoding="utf-8")
+            provider = CodeTreeProvider(
+                root,
+                extensions=(".py",),
+                excluded_dirs=frozenset({"build"}),
+                skip_symlinks=True,
+                max_file_bytes=20,
+            )
+            scan = provider.scan()
+            # 指定 excluded_dirs 后只按该集合排除，不再额外跳过所有隐藏目录。
+            self.assertEqual(
+                [f.relative for f in scan.files], [".hidden/h.py", "keep.py"]
+            )
+            self.assertEqual(scan.skipped.get("too_large"), 1)
+
+    def test_scan_total_bytes_and_symlink_skip(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "a.py").write_text("x = 1\n", encoding="utf-8")
+            (root / "b.py").write_text("x = 1\n", encoding="utf-8")
+            target = root / "a.py"
+            try:
+                (root / "link.py").symlink_to(target)
+            except OSError:
+                self.skipTest("当前平台不支持创建符号链接")
+            provider = CodeTreeProvider(
+                root, extensions=(".py",), skip_symlinks=True, max_total_bytes=6
+            )
+            scan = provider.scan()
+            self.assertEqual([f.relative for f in scan.files], ["a.py"])
+            self.assertTrue(scan.truncated)
+            self.assertEqual(scan.skipped.get("symlink"), 1)
+
 
 class PackTest(unittest.TestCase):
     def test_available_pack_requires_provider(self):
