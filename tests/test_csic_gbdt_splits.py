@@ -3,6 +3,7 @@ import unittest
 from types import SimpleNamespace
 
 from bench.real.csic_gbdt_eval import (
+    _select_threshold_conservative,
     _bucket,
     _operating_points,
     _select_threshold,
@@ -124,6 +125,32 @@ class SelectThresholdTest(unittest.TestCase):
         self.assertIsNone(_select_threshold([1, 1], [0.5, 0.2], 0.01))
 
 
+class ConservativeThresholdTest(unittest.TestCase):
+    def test_uses_wilson_upper_bound(self):
+        # 1000 正常样本，目标 1%：k=3 时 Wilson 上界 <1%，k=4 时 >1%
+        y = [1] + [0] * 1000
+        scores = [0.999] + [1.0 - i / 2000 for i in range(1, 1001)]
+        thr = _select_threshold_conservative(y, scores, 0.01)
+        ben = sorted(scores[1:], reverse=True)
+        self.assertGreater(thr, ben[3])
+        self.assertLessEqual(thr, ben[2])
+
+    def test_target_zero_is_zero_fp(self):
+        y = [1, 0, 0, 0]
+        scores = [0.9, 0.8, 0.5, 0.1]
+        thr = _select_threshold_conservative(y, scores, 0.0)
+        self.assertGreater(thr, 0.8)
+
+    def test_small_val_cannot_meet_target(self):
+        # n=10 时 0 误报的 Wilson 上界约 28%，达不到 1%
+        self.assertIsNone(_select_threshold_conservative(
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0.05, 0.01], 0.01))
+
+    def test_missing_class_returns_none(self):
+        self.assertIsNone(_select_threshold_conservative([0, 0], [0.5, 0.2], 0.01))
+
+
 class ValProtocolTest(unittest.TestCase):
     def test_smoke_shape(self):
         import numpy as np
@@ -153,6 +180,7 @@ class ValProtocolTest(unittest.TestCase):
             self.assertLessEqual(lo, hi)
         self.assertLessEqual(row["val_fpr"], 0.2)
         self.assertIsNotNone(row["oracle_on_same_model"])
+        self.assertIn("conservative", row)
         sweep = row["sweep"]
         self.assertTrue(sweep)
         targets = [r["target_fpr"] for r in sweep]

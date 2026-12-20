@@ -33,7 +33,7 @@ from pathlib import Path
 
 from bench.real.csic_eval import parse_requests
 from bench.real.csic_features import feature_names, feature_vector
-from bench.stats import ci_bounds
+from bench.stats import ci_bounds, wilson_interval
 from engine.detect.detector import Detector
 from engine.ingest.ingest import Alert
 
@@ -120,6 +120,32 @@ def _select_threshold(y_true, scores, target: float = 0.01) -> float | None:
     return ben[k] + 1e-12
 
 
+def _select_threshold_conservative(y_true, scores, target: float = 0.01) -> float | None:
+    """保守阈值：验证折正常误报数的 Wilson 95% 上界不超过目标 FPR。
+
+    普通 _select_threshold 只看验证折点估计（允许 k=floor(target*n) 个误报），
+    验证集偏小或分布漂移时测试 FPR 容易越过目标。这里要求验证折误报数的
+    区间上界也 ≤ 目标，等价于少放行误报；target<=0 时退化为零误报。
+    """
+    y = list(y_true)
+    s = list(scores)
+    ben = sorted((sc for sc, label in zip(s, y) if label == 0), reverse=True)
+    mal = [sc for sc, label in zip(s, y) if label == 1]
+    if not ben or not mal:
+        return None
+    if target <= 0:
+        k = 0
+    else:
+        if wilson_interval(0, len(ben))[1] > target:
+            return None
+        k = 0
+        while k + 1 < len(ben) and wilson_interval(k + 1, len(ben))[1] <= target:
+            k += 1
+    if k >= len(ben):
+        return min(s)
+    return ben[k] + 1e-12
+
+
 def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
                   y_test, target: float = 0.01) -> dict | None:
     """验证折选定阈值协议：训练集再切 20% 作验证，选阈值后只在测试集评估。
@@ -176,6 +202,20 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
     oracle_thr = _select_threshold(y_test, test_scores, target)
     oracle = at(oracle_thr) if oracle_thr is not None else None
 
+    conservative = None
+    cons_thr = _select_threshold_conservative(y_val, val_scores, target)
+    if cons_thr is not None:
+        vp = val_scores >= cons_thr
+        conservative = {
+            "target_fpr": target,
+            "threshold": round(cons_thr, 6),
+            "val_recall": float(vp[y_val == 1].mean()),
+            "val_fpr": float(vp[y_val == 0].mean()),
+            "val_fpr_ci95": ci_bounds(int(vp[y_val == 0].sum()),
+                                      int((y_val == 0).sum())),
+            "test": at(cons_thr),
+        }
+
     sweep = []
     for t in (0.0, 0.005, 0.01, 0.02, 0.05):
         thr = _select_threshold(y_val, val_scores, t)
@@ -209,6 +249,7 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
         "oracle_on_same_model": (
             {"threshold": round(oracle_thr, 6), **oracle} if oracle else None
         ),
+        "conservative": conservative,
         "sweep": sweep,
     }
 
@@ -500,7 +541,9 @@ def evaluate() -> dict:
             "val_selected 为训练集内再切 20% 验证折选阈值、只在测试集评估的无泄漏协议",
             "表内方括号为 95% Wilson 区间，只反映测试集抽样波动，不含数据集选择与切分不确定性；"
             "验证目标 1% 时测试 FPR 区间 [1.31–1.80] 整体高于 1%，目标 0% 时 [0.21–0.43] "
-            "也整体高于 0%，单次验证折选阈值不能保证测试 FPR 落在目标内",
+            "也整体高于 0%；保守阈值（要求验证折误报数 Wilson 95% 上界 ≤ 目标）在场景 C 把测试 "
+            "FPR 从 1.54% 降到 1.21%（召回 69.0%→67.3%），区间 [1.01–1.44] 仍整体高于 1%，"
+            "说明单次验证折选阈值不能保证测试 FPR 落进目标，需要更大验证集或按域重新校准",
         ],
     }
 
@@ -536,6 +579,18 @@ def _scenario_md(sc: dict, n_features: int, rule_count: int,
         )
     else:
         val_line = "- 验证折选定阈值：验证折缺一类样本，未计算"
+    if vs and vs.get("conservative"):
+        cons = vs["conservative"]
+        ct = cons["test"]
+        val_line += (
+            f"\n- 验证折保守阈值（验证 FPR Wilson 95% 上界 ≤ 目标 {cons['target_fpr']*100:.1f}%）："
+            f"阈值 {cons['threshold']:.3f}，验证召回 {cons['val_recall']*100:.1f}% / "
+            f"FPR {cons['val_fpr']*100:.2f}%（上界 {cons['val_fpr_ci95'][1]*100:.2f}%）→ "
+            f"测试召回 {_pct_ci(ct['recall'], ct['recall_ci95'])} / "
+            f"FPR {_pct_ci(ct['fpr'], ct['fpr_ci95'], 2)}，并集 "
+            f"{_pct_ci(ct['union_recall'], ct['union_recall_ci95'])} / "
+            f"FPR {_pct_ci(ct['union_fpr'], ct['union_fpr_ci95'], 2)}"
+        )
     sweep_md = ""
     if show_sweep and vs and vs.get("sweep"):
         rows = "\n".join(
