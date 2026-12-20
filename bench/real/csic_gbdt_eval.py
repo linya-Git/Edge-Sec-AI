@@ -347,6 +347,7 @@ def evaluate() -> dict:
         "evidence_level": "E3-（真实数据，单应用单年代，文件级标签）",
         "n_features": len(feature_names()),
         "rule_count": Detector().count,
+        "rules_fingerprint": Detector().fingerprint,
         "raw": raw,
         "dedup": dedup,
         "dedup_no_generator_fingerprint": dedup_no_fp,
@@ -439,6 +440,7 @@ def render_md(r: dict) -> str:
     return f"""# CSIC 2010 × 研判层 GBDT 结构性特征评测
 
 > 自动生成于 {r['generated_at']}。证据级别：{r['evidence_level']}。
+> 规则批次：默认 {rc} 条 · 指纹 `{r.get('rules_fingerprint', '—')}`。
 > 检验：把失败模式分析里的结构性桶做成结构化特征喂 HistGBDT，能补多少规则漏检。
 
 ## 场景 C：去重 + 去生成器指纹消融（真实形态特征水平，主要结论）

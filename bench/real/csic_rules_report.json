@@ -1,7 +1,8 @@
 {
-  "generated_at": "2026-12-20T12:22:10-0700",
+  "generated_at": "2026-12-20T12:29:08-0700",
   "purpose": "CSIC 2010 与引擎 16 类规则的覆盖率对表（非准确率评测）",
   "rule_count": 20,
+  "rules_fingerprint": "32bac0a0a0dab3b8",
   "engine_categories": {
     "brute_force": "暴力破解",
     "sqli": "SQL 注入",
@@ -43,8 +44,8 @@
       },
       "hit_requests": 13866,
       "hit_rate": 0.5532016756433273,
-      "elapsed_s": 5.057788610458374,
-      "per_request_ms": 0.20178689848228104,
+      "elapsed_s": 5.299856424331665,
+      "per_request_ms": 0.2114445012699647,
       "by_category": {
         "SQL 注入": 1858,
         "XSS": 1504,
@@ -86,8 +87,8 @@
       },
       "hit_requests": 6000,
       "hit_rate": 0.16666666666666666,
-      "elapsed_s": 5.3842432498931885,
-      "per_request_ms": 0.149562312497033,
+      "elapsed_s": 5.561532974243164,
+      "per_request_ms": 0.1544870270623101,
       "by_category": {
         "凭证暴露": 6000
       },
@@ -115,8 +116,8 @@
       },
       "hit_requests": 6000,
       "hit_rate": 0.16666666666666666,
-      "elapsed_s": 5.391645669937134,
-      "per_request_ms": 0.1497679352760315,
+      "elapsed_s": 5.544368028640747,
+      "per_request_ms": 0.15401022301779854,
       "by_category": {
         "凭证暴露": 6000
       },

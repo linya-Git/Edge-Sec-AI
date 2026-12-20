@@ -100,6 +100,8 @@ python3 -m engine.main capabilities
 python3 -m engine.main doctor --log-file examples/sample-alerts.jsonl --code-root examples
 ```
 
+`capabilities` 末尾输出检测规则条数与规则指纹，报告/审计引用规则批次时用同一个指纹。
+
 预期输出（节选）：
 
 ```text

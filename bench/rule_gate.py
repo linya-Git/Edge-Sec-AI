@@ -19,7 +19,6 @@ bench/real/ 下的数据集评测。
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import sys
 from pathlib import Path
@@ -28,13 +27,10 @@ CASES = Path(__file__).with_name("rule_gate_cases.jsonl")
 
 
 def rules_fingerprint() -> str:
-    """默认规则集指纹：名字/类别/正则的稳定摘要前 16 位。"""
-    from engine.detect.detector import DEFAULT_RULES
+    """默认规则集指纹（实现在 engine.detect.detector.rules_fingerprint）。"""
+    from engine.detect.detector import rules_fingerprint as _fingerprint
 
-    digest = hashlib.sha256()
-    for rule in DEFAULT_RULES:
-        digest.update(f"{rule.name}|{rule.category}|{rule.pattern.pattern}\n".encode("utf-8"))
-    return digest.hexdigest()[:16]
+    return _fingerprint()
 
 
 def load_cases(path: Path = CASES) -> list[dict]:

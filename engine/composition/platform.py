@@ -77,7 +77,17 @@ class Platform:
             }
             for pack in self.packs.list()
         ]
-        return {"providers": providers, "packs": packs}
+        from engine.detect.detector import Detector
+
+        detector = Detector()
+        return {
+            "providers": providers,
+            "packs": packs,
+            "detector": {
+                "rule_count": detector.count,
+                "rules_fingerprint": detector.fingerprint,
+            },
+        }
 
     def close(self) -> None:
         self.providers.close()

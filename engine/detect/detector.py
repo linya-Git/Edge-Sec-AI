@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import multiprocessing
@@ -262,6 +263,20 @@ DEFAULT_RULES: tuple[Rule, ...] = tuple(
 )
 
 
+def rules_fingerprint(rules: Optional[Iterable[Rule]] = None) -> str:
+    """规则集指纹：name|category|pattern 的 SHA-256 前 16 位。
+
+    报告与审计引用规则批次时带上它；规则改名/改类别/改正则都会变化。
+    """
+    items = tuple(rules) if rules is not None else DEFAULT_RULES
+    digest = hashlib.sha256()
+    for rule in items:
+        digest.update(
+            f"{rule.name}|{rule.category}|{rule.pattern.pattern}\n".encode("utf-8")
+        )
+    return digest.hexdigest()[:16]
+
+
 @dataclass
 class Detection:
     rule: str
@@ -332,6 +347,11 @@ class Detector:
     @property
     def count(self) -> int:
         return len(self._rules)
+
+    @property
+    def fingerprint(self) -> str:
+        """当前规则集指纹（热载/替换后随之变化）。"""
+        return rules_fingerprint(self._rules)
 
     @property
     def rules_snapshot(self) -> tuple[Rule, ...]:

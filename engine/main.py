@@ -462,6 +462,12 @@ def _run_capabilities(argv: list[str]) -> int:
             f"必需能力={required}",
             flush=True,
         )
+    detector = report.get("detector") or {}
+    if detector:
+        print(
+            f"检测规则：{detector['rule_count']} 条 · 指纹 {detector['rules_fingerprint']}",
+            flush=True,
+        )
     return EXIT_OK
 
 

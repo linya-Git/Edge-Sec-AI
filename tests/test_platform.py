@@ -210,6 +210,18 @@ class PlatformTest(unittest.TestCase):
         self.assertEqual(ids, {"logs.file", "code.tree"})
         self.assertTrue(all(cap["side_effect"] == "read-only" for caps in report["providers"].values() for cap in caps))
 
+    def test_capabilities_reports_detector_rules(self):
+        from engine.detect.detector import Detector
+
+        platform = build_platform()
+        try:
+            report = platform.capabilities()
+        finally:
+            platform.close()
+        detector = Detector()
+        self.assertEqual(report["detector"]["rule_count"], detector.count)
+        self.assertEqual(report["detector"]["rules_fingerprint"], detector.fingerprint)
+
 
 class PlatformCliTest(unittest.TestCase):
     def _run(self, argv):

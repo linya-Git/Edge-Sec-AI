@@ -34,6 +34,20 @@ class RuleGateTest(unittest.TestCase):
         self.assertEqual(len(fp), 16)
         self.assertEqual(fp, rules_fingerprint())
 
+    def test_engine_fingerprint_matches_gate(self):
+        from engine.detect.detector import Detector, rules_fingerprint as engine_fp
+
+        self.assertEqual(rules_fingerprint(), engine_fp())
+        self.assertEqual(Detector().fingerprint, engine_fp())
+
+    def test_detector_fingerprint_changes_after_reload(self):
+        from engine.detect.detector import DEFAULT_RULES, Detector
+
+        detector = Detector()
+        before = detector.fingerprint
+        detector.reload(DEFAULT_RULES[:-1])
+        self.assertNotEqual(detector.fingerprint, before)
+
 
 if __name__ == "__main__":
     unittest.main()

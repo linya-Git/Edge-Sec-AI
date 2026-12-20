@@ -98,6 +98,7 @@ def main(argv=None):
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "purpose": "CSIC 2010 与引擎 16 类规则的覆盖率对表（非准确率评测）",
         "rule_count": len(DEFAULT_RULES),
+        "rules_fingerprint": Detector().fingerprint,
         "engine_categories": rule_categories,
         "files": results,
         "summary": {
@@ -159,7 +160,7 @@ def render_md(r):
 
 ## 引擎规则
 
-默认规则 {r['rule_count']} 条，类别：{', '.join(sorted(set(r['engine_categories'].values())))}
+默认规则 {r['rule_count']} 条（指纹 `{r['rules_fingerprint']}`），类别：{', '.join(sorted(set(r['engine_categories'].values())))}
 
 ## 命中分布（攻击文件，25065 请求）
 

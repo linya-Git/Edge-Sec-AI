@@ -124,7 +124,8 @@ python3 -m unittest discover -s tests -v            # 全量单测；数量以�
   连续递增，不预占、不跳号。
 - 修 bug 或加功能后，跑一遍 `python3 -m unittest discover -s tests -v`，确认没引入新的失败。
 - 改 `engine/detect/detector.py` 的默认规则后，跑 `python3 -m bench.rule_gate`（单测也会跑）：
-  新增/改名规则要同步补 `bench/rule_gate_cases.jsonl` 的样例与负例；门禁输出规则指纹，写进报告。
+  新增/改名规则要同步补 `bench/rule_gate_cases.jsonl` 的样例与负例；规则指纹统一由
+  `engine.detect.detector.rules_fingerprint` 生成，`capabilities`、门禁与评测报告引用同一个值。
 - 不提交密钥、令牌、真实患者数据、内网地址、运行产物；提交前看 `git diff --cached`。
 
 ## 分支与工作区（2026-12-20 定稿）
