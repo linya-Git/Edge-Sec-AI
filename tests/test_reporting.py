@@ -99,6 +99,20 @@ class BuildReportTest(unittest.TestCase):
         self.assertEqual(row["verdict"]["verification_status"], "UNKNOWN")
         self.assertIsNone(row["finding"])
 
+    def test_summary_counts_verification_statuses(self):
+        pipeline = _pipeline("attack")
+        report = build_report(
+            [_event(pipeline, "Failed password for root from 1.2.3.4")]
+        )
+        verification = report["summary"]["verification"]
+        self.assertEqual(verification["verdicts"], {"UNKNOWN": 1})
+        self.assertEqual(verification["findings"], {"UNCONFIRMED": 1})
+        self.assertEqual(verification["evidence"], {"UNKNOWN": 3})
+        benign = build_report(
+            [_event(_pipeline("benign"), "Accepted publickey for root")]
+        )
+        self.assertEqual(benign["summary"]["verification"]["findings"], {})
+
 
 class RenderHtmlTest(unittest.TestCase):
     def test_html_escapes_alert_and_is_self_contained(self):
@@ -129,6 +143,7 @@ class RenderHtmlTest(unittest.TestCase):
         self.assertIn("UNCONFIRMED", page)
         self.assertIn("验证状态", page)
         self.assertIn("资产", page)
+        self.assertIn("验证状态：Verdict UNKNOWN×1 · Finding UNCONFIRMED×1", page)
 
     def test_html_shows_escaped_evidence_summaries(self):
         pipeline = _pipeline("attack")
@@ -161,6 +176,7 @@ class RenderMarkdownTest(unittest.TestCase):
         self.assertIn("attack", page)
         self.assertIn(pipeline.detector.fingerprint, page)
         self.assertIn("干跑", page)
+        self.assertIn("- 验证状态：Verdict UNKNOWN×1 · Finding UNCONFIRMED×1", page)
         self.assertNotIn("hunter2", page)
 
     def test_markdown_escapes_pipe_and_html(self):

@@ -82,6 +82,22 @@ def build_report(events, *, generated_at: str | None = None,
         for action in row["plan"]["actions"]
         if action["requires_approval"]
     )
+    def _status_counts(values) -> dict:
+        return dict(sorted(Counter(values).items()))
+
+    verification = {
+        "verdicts": _status_counts(
+            row["verdict"]["verification_status"] or "UNKNOWN" for row in rows
+        ),
+        "findings": _status_counts(
+            row["finding"]["verification_status"]
+            for row in rows if row["finding"]
+        ),
+        "evidence": _status_counts(
+            ev.get("verification_status") or "UNKNOWN"
+            for row in rows for ev in row["evidence"]
+        ),
+    }
     summary = {
         "total": len(rows),
         "verdicts": {
@@ -91,6 +107,7 @@ def build_report(events, *, generated_at: str | None = None,
         "backends": dict(sorted(backends.items())),
         "degraded": sum(1 for row in rows if row["verdict"]["degraded"]),
         "findings": sum(1 for row in rows if row["finding"]),
+        "verification": verification,
         "plans": {
             "count": sum(1 for row in rows if row["plan"]),
             "dry_run_all": all(
@@ -118,6 +135,10 @@ def build_report(events, *, generated_at: str | None = None,
 
 def _esc(value) -> str:
     return html.escape("" if value is None else str(value), quote=True)
+
+
+def _status_text(counts: dict) -> str:
+    return "、".join(f"{key}×{value}" for key, value in sorted((counts or {}).items())) or "—"
 
 
 def render_html(report: dict) -> str:
@@ -185,6 +206,13 @@ def render_html(report: dict) -> str:
             f"<p class=\"meta\">检测规则：{_esc(detector.get('rule_count'))} 条 · "
             f"指纹 {_esc(detector.get('rules_fingerprint'))}</p>"
         )
+    verification = summary.get("verification") or {}
+    verification_line = (
+        "<p class=\"meta\">验证状态："
+        f"Verdict {_esc(_status_text(verification.get('verdicts') or {}))} · "
+        f"Finding {_esc(_status_text(verification.get('findings') or {}))} · "
+        f"Evidence {_esc(_status_text(verification.get('evidence') or {}))}</p>"
+    )
     return f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -212,6 +240,7 @@ h2 {{ font-size: 16px; margin-top: 20px; }}
 <h1>Sec-AI 研判报告</h1>
 <p class="meta">生成时间：{_esc(report.get('generated_at'))} · 报告 schema {_esc(report.get('report_schema_version'))}</p>
 {detector_line}
+{verification_line}
 <div class="summary">
 <div class="card">事件总数<b>{_esc(summary.get('total', 0))}</b></div>
 <div class="card">attack<b>{_esc(verdicts.get('attack', 0))}</b></div>
@@ -256,6 +285,7 @@ def render_markdown(report: dict) -> str:
     verdicts = summary.get("verdicts") or {}
     plans = summary.get("plans") or {}
     detector = summary.get("detector") or {}
+    verification = summary.get("verification") or {}
     lines = [
         "# Sec-AI 研判报告",
         "",
@@ -278,6 +308,9 @@ def render_markdown(report: dict) -> str:
         f"unknown：{_md(verdicts.get('unknown', 0))}",
         f"- Finding：{_md(summary.get('findings', 0))} · "
         f"处置计划（干跑）：{_md(plans.get('count', 0))}",
+        f"- 验证状态：Verdict {_md(_status_text(verification.get('verdicts') or {}))} · "
+        f"Finding {_md(_status_text(verification.get('findings') or {}))} · "
+        f"Evidence {_md(_status_text(verification.get('evidence') or {}))}",
         "",
         "## 事件",
         "",
