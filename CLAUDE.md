@@ -42,8 +42,9 @@ tests/       全量单测，默认 discover
 docs/        蓝图、里程碑、技术调研、结构图
 ```
 
-V1.0 的 contracts / connectors / findings / evidence / policy / reporting **尚未实现**。
-不要 import 不存在的目录，也不要一次性重写整条产品线。
+V1.0 平台底座已有最小切片：contracts、connectors、policy、reporting、providers/packs/composition；
+findings/evidence 独立目录与网络/端点/云/OT connector **尚未实现**。不要 import 不存在的目录，
+也不要一次性重写整条产品线。
 
 ## 常用命令
 

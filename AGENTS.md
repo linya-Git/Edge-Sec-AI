@@ -19,7 +19,9 @@
   模型研判与评测方法学，在 x86 开发机上推进。恢复条件：板子到手，或接触到可提供真实数据/
   需求确认的对象，任一满足即重新启动对应验证。
 - V1.0 的目标结构（contracts / connectors / findings / evidence / policy / reporting）是设计
-  方向，**目录还没建**。不要在代码里 import 尚不存在的路径，也不要一次性把仓库改成全家桶。
+  方向，已有最小切片的是 contracts / connectors / policy / reporting 与 providers/packs/composition；
+  findings / evidence 独立目录与其他域 connector 还没建。不要在代码里 import 尚不存在的路径，
+  也不要一次性把仓库改成全家桶。
 - 产品定位是**可插拔的域检测平台 + 垂直包**：平台提供采集、检测编排、证据、策略与报告；
   垂直包按场景选择域组合（医院边缘包、代码安全包等）。新增能力按“域包”落地：一个域至少要有
   数据源、检测方式、证据形态、处置动作和固定评测集，缺一项不算覆盖。域清单与状态见
