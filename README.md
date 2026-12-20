@@ -183,6 +183,8 @@ docs/       技术报告、蓝图、里程碑、复盘、数据源调研、能�
   自己生成的写法，不能当真实效果。
 - **规则固定集门禁**（`python3 -m bench.rule_gate`）：内置规则的最小样例 + 负例（覆盖全部默认规则），
   防规则改动回退；输出规则指纹，便于引用时区分规则批次。
+- **Semgrep 规则固定集门禁**（`python3 -m bench.codescan_gate`）：每条内置 Semgrep 规则一个最小正例 + 负例，
+  防规则改动回退；输出规则集指纹（`rules_digest`）。
 - **阶段 B 智能体消融**（[bench/agent_lite/README.md](bench/agent_lite/README.md)）：12 条固定
   样例 × 3 次，多步工具循环完成率 91.7%，单轮内联同等证据 50.0%，单轮仅告警 41.7%，E2。
 - **真实 CVE 集**（[bench/real/README.md](bench/real/README.md)）：OSV 公告 + 修复提交的

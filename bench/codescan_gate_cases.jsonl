@@ -1,0 +1,27 @@
+{"id": "sql-injection", "kind": "positive", "rule": "py-sql-injection", "code": "def q(db, sql):\n    db.execute(sql)\n"}
+{"id": "command-injection", "kind": "positive", "rule": "py-command-injection", "code": "import os\n\ndef f(cmd):\n    os.system(cmd)\n"}
+{"id": "eval-exec", "kind": "positive", "rule": "py-eval-exec", "code": "def f(x):\n    return eval(x)\n"}
+{"id": "hardcoded-secret", "kind": "positive", "rule": "py-hardcoded-secret", "code": "api_key = \"example-not-a-real-key\"\n"}
+{"id": "unsafe-deserialization", "kind": "positive", "rule": "py-unsafe-deserialization", "code": "import pickle\n\ndef f(data):\n    return pickle.loads(data)\n"}
+{"id": "sql-executemany", "kind": "positive", "rule": "py-sql-injection-executemany", "code": "def f(db, rows, sql):\n    db.executemany(sql, rows)\n"}
+{"id": "sql-read-sql", "kind": "positive", "rule": "py-sql-injection-read-sql", "code": "def f(frame, sql):\n    return frame.read_sql_query(sql)\n"}
+{"id": "sql-exec-driver-sql", "kind": "positive", "rule": "py-sql-injection-exec-driver-sql", "code": "def f(db, sql):\n    db.exec_driver_sql(sql)\n"}
+{"id": "sql-executescript", "kind": "positive", "rule": "py-sql-injection-executescript", "code": "def f(db, sql):\n    db.executescript(sql)\n"}
+{"id": "sql-orm-raw", "kind": "positive", "rule": "py-sql-injection-orm-raw", "code": "def f(model, sql):\n    return model.objects.raw(sql)\n"}
+{"id": "eval-exec-alias", "kind": "positive", "rule": "py-eval-exec-alias", "code": "def f(x):\n    fn = eval\n    return fn(x)\n"}
+{"id": "command-injection-shell-c", "kind": "positive", "rule": "py-command-injection-shell-c", "code": "import subprocess\n\ndef f(cmd):\n    subprocess.run([\"bash\", \"-c\", cmd])\n"}
+{"id": "unsafe-deserialization-unpickler", "kind": "positive", "rule": "py-unsafe-deserialization-unpickler", "code": "import pickle\n\ndef f(stream):\n    return pickle.Unpickler(stream).load()\n"}
+{"id": "hardcoded-secret-dict", "kind": "positive", "rule": "py-hardcoded-secret-dict", "code": "CONFIG = {\"password\": \"example-not-a-real-secret\"}\n"}
+{"id": "hardcoded-secret-subscript", "kind": "positive", "rule": "py-hardcoded-secret-subscript", "code": "config = {}\nconfig[\"password\"] = \"example-not-a-real-secret\"\n"}
+{"id": "hardcoded-secret-keyword", "kind": "positive", "rule": "py-hardcoded-secret-keyword", "code": "def f(connect):\n    return connect(\"admin\", password=\"example-not-a-real-secret\")\n"}
+{"id": "hardcoded-secret-getenv", "kind": "positive", "rule": "py-hardcoded-secret-getenv", "code": "import os\n\nTOKEN = os.getenv(\"api_token\", \"example-not-a-real-token\")\n"}
+{"id": "hardcoded-secret-default", "kind": "positive", "rule": "py-hardcoded-secret-default", "code": "def connect(user, password=\"example-not-a-real-secret\"):\n    return user, password\n"}
+{"id": "hardcoded-secret-env-default", "kind": "positive", "rule": "py-hardcoded-secret-env-default", "code": "import os\n\nos.environ.setdefault(\"api_token\", \"example-not-a-real-token\")\n"}
+{"id": "safe-command", "kind": "negative", "rule": "", "code": "import os\n\nos.system(\"ls\")\n"}
+{"id": "safe-eval", "kind": "negative", "rule": "", "code": "def f():\n    return eval(\"1 + 1\")\n"}
+{"id": "safe-yaml", "kind": "negative", "rule": "", "code": "import yaml\n\ndef f(text):\n    return yaml.load(text, Loader=yaml.SafeLoader)\n"}
+{"id": "safe-torch", "kind": "negative", "rule": "", "code": "import torch\n\ndef f(path):\n    return torch.load(path, weights_only=True)\n"}
+{"id": "safe-sql", "kind": "negative", "rule": "", "code": "def f(db):\n    db.execute(\"SELECT 1\")\n"}
+{"id": "safe-secret-read", "kind": "negative", "rule": "", "code": "import os\n\nTOKEN = os.getenv(\"api_token\")\n"}
+{"id": "safe-dict", "kind": "negative", "rule": "", "code": "CONFIG = {\"host\": \"localhost\"}\n"}
+{"id": "safe-keyword", "kind": "negative", "rule": "", "code": "def f(connect):\n    return connect(\"admin\", timeout=5)\n"}

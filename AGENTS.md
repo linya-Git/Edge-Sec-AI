@@ -83,6 +83,7 @@ python3 -m engine.main capabilities                 # 平台能力与垂直包�
 python3 -m engine.main doctor --log-file examples/sample-alerts.jsonl --code-root examples
 
 python3 -m bench.rule_gate                            # 检测规则固定集回归门禁（改规则后必跑）
+python3 -m bench.codescan_gate                        # Semgrep 规则固定集回归门禁（改规则后必跑）
 python3 -m unittest discover -s tests -v            # 全量单测；数量以实际输出为准
 ```
 
@@ -126,6 +127,9 @@ python3 -m unittest discover -s tests -v            # 全量单测；数量以�
 - 改 `engine/detect/detector.py` 的默认规则后，跑 `python3 -m bench.rule_gate`（单测也会跑）：
   新增/改名规则要同步补 `bench/rule_gate_cases.jsonl` 的样例与负例；规则指纹统一由
   `engine.detect.detector.rules_fingerprint` 生成，`capabilities`、门禁与评测报告引用同一个值。
+- 改 `codescan/rules/` 下的 Semgrep 规则后，跑 `python3 -m bench.codescan_gate`（单测也会跑）：
+  新增/改名规则要同步补 `bench/codescan_gate_cases.jsonl` 的正例（每条规则至少一条）与负例；
+  规则指纹由 `codescan.scanner.rules_digest` 生成，门禁与扫描报告引用同一个值。
 - 不提交密钥、令牌、真实患者数据、内网地址、运行产物；提交前看 `git diff --cached`。
 
 ## 分支与工作区（2026-12-20 定稿）
