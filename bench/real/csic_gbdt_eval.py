@@ -146,6 +146,32 @@ def _select_threshold_conservative(y_true, scores, target: float = 0.01) -> floa
     return ben[k] + 1e-12
 
 
+def _select_threshold_benign(ben_scores, target: float = 0.01,
+                             conservative: bool = False) -> float | None:
+    """只用目标域正常流量分数选阈值（不需要攻击标签）。
+
+    普通模式允许 k=floor(target*n) 个误报；conservative=True 时要求
+    k 的 Wilson 95% 上界不超过 target。无正常样本或目标不可达时返回 None。
+    """
+    ben = sorted((float(sc) for sc in ben_scores), reverse=True)
+    if not ben:
+        return None
+    if conservative:
+        if target <= 0:
+            k = 0
+        else:
+            if wilson_interval(0, len(ben))[1] > target:
+                return None
+            k = 0
+            while k + 1 < len(ben) and wilson_interval(k + 1, len(ben))[1] <= target:
+                k += 1
+    else:
+        k = int(target * len(ben))
+    if k >= len(ben):
+        return ben[-1]
+    return ben[k] + 1e-12
+
+
 def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
                   y_test, target: float = 0.01, salt: str = "val",
                   val_fraction: float | None = None) -> dict | None:
@@ -188,15 +214,19 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
     test_scores = model.predict_proba(X(atk_test + norm_test))[:, 1]
     mal, ben = y_test == 1, y_test == 0
 
-    def at(thr: float) -> dict:
-        pred = test_scores >= thr
-        union = _union_at_budget(rule_pred, test_scores, thr, y_test)
-        tp, fp = int(pred[mal].sum()), int(pred[ben].sum())
+    def at(thr: float, scores=None, rule=None, y=None) -> dict:
+        scores = test_scores if scores is None else scores
+        rule = rule_pred if rule is None else rule
+        y = y_test if y is None else y
+        pred = scores >= thr
+        union = _union_at_budget(rule, scores, thr, y)
+        m, b = y == 1, y == 0
+        tp, fp = int(pred[m].sum()), int(pred[b].sum())
         return {
-            "recall": float(pred[mal].mean()),
-            "fpr": float(pred[ben].mean()),
-            "recall_ci95": ci_bounds(tp, int(mal.sum())),
-            "fpr_ci95": ci_bounds(fp, int(ben.sum())),
+            "recall": float(pred[m].mean()),
+            "fpr": float(pred[b].mean()),
+            "recall_ci95": ci_bounds(tp, int(m.sum())),
+            "fpr_ci95": ci_bounds(fp, int(b.sum())),
             "union_recall": union["recall"],
             "union_fpr": union["fpr"],
             "union_recall_ci95": ci_bounds(union["tp"], union["n_attack"]),
@@ -243,6 +273,46 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
             "union_fpr": row["union_fpr"],
         })
 
+    target_calibrated = None
+    if len(norm_test) >= 100 and len(atk_test) > 0:
+        calib_mask = np.array([
+            _bucket(r.decoded_text, 100, "target-calib") < 20 for r in norm_test
+        ])
+        if calib_mask.any() and (~calib_mask).any():
+            n_atk = len(atk_test)
+            atk_scores = test_scores[:n_atk]
+            ben_scores = test_scores[n_atk:]
+            calib = ben_scores[calib_mask]
+            eval_ben = ben_scores[~calib_mask]
+            ev_scores = np.concatenate([atk_scores, eval_ben])
+            ev_rule = np.concatenate([
+                rule_pred[:n_atk], rule_pred[n_atk:][~calib_mask],
+            ])
+            ev_y = np.concatenate([
+                np.ones(n_atk, dtype=int), np.zeros(len(eval_ben), dtype=int),
+            ])
+            thr_t = _select_threshold_benign(calib, target)
+            if thr_t is not None:
+                row = at(thr_t, ev_scores, ev_rule, ev_y)
+                thr_c = _select_threshold_benign(calib, target, conservative=True)
+                cons_block = None
+                if thr_c is not None:
+                    c_row = at(thr_c, ev_scores, ev_rule, ev_y)
+                    cons_block = {
+                        "threshold": round(thr_c, 6),
+                        "calib_fpr": float((calib >= thr_c).mean()),
+                        "test": c_row,
+                    }
+                target_calibrated = {
+                    "target_fpr": target,
+                    "n_calib_benign": int(calib_mask.sum()),
+                    "n_eval_benign": int((~calib_mask).sum()),
+                    "threshold": round(thr_t, 6),
+                    "calib_fpr": float((calib >= thr_t).mean()),
+                    "test": row,
+                    "conservative": cons_block,
+                }
+
     return {
         "salt": salt,
         "val_fraction": val_fraction,
@@ -259,6 +329,7 @@ def _val_protocol(atk_train, norm_train, atk_test, norm_test, X, rule_pred,
             {"threshold": round(oracle_thr, 6), **oracle} if oracle else None
         ),
         "conservative": conservative,
+        "target_calibrated": target_calibrated,
         "sweep": sweep,
     }
 
@@ -607,7 +678,9 @@ def evaluate() -> dict:
             "换 4 个验证折划分重选阈值（场景 C）：普通阈值测试 FPR 1.24–1.94% 全部超 1%，"
             "保守阈值 0.76–1.21%（2/4 ≤1%，召回 63.9–67.3%）；把验证比例加到 40%/60% 后普通阈值测试 "
             "FPR 仍 1.10–1.51% 全部超 1%、保守阈值 0.83–1.20%，说明漂移主要来自训练/验证正常流量"
-            "与测试正常流量的分布差，而不是验证折样本量不足",
+            "与测试正常流量的分布差，而不是验证折样本量不足；目标域校准（用目标正常流量 20% 选阈值）"
+            "在场景 C 给测试召回 66.3%/FPR 1.02%（95% CI 0.82–1.27，含目标 1%），保守校准 63.2%/0.38%，"
+            "说明漂移可由目标域正常基线校准消除，但需要目标域正常样本且召回低于偏乐观的验证阈值",
         ],
     }
 
@@ -655,6 +728,26 @@ def _scenario_md(sc: dict, n_features: int, rule_count: int,
             f"{_pct_ci(ct['union_recall'], ct['union_recall_ci95'])} / "
             f"FPR {_pct_ci(ct['union_fpr'], ct['union_fpr_ci95'], 2)}"
         )
+    if vs and vs.get("target_calibrated"):
+        tc = vs["target_calibrated"]
+        tt = tc["test"]
+        val_line += (
+            f"\n- 目标域校准（用测试正常流量内 20% 校准阈值，其余正常 + 全部攻击评估；"
+            f"校准正常 {tc['n_calib_benign']}、评估正常 {tc['n_eval_benign']}）："
+            f"阈值 {tc['threshold']:.3f}（校准 FPR {tc['calib_fpr']*100:.2f}%）→ "
+            f"测试召回 {_pct_ci(tt['recall'], tt['recall_ci95'])} / "
+            f"FPR {_pct_ci(tt['fpr'], tt['fpr_ci95'], 2)}，并集 "
+            f"{_pct_ci(tt['union_recall'], tt['union_recall_ci95'])} / "
+            f"FPR {_pct_ci(tt['union_fpr'], tt['union_fpr_ci95'], 2)}"
+        )
+        if tc.get("conservative"):
+            cc = tc["conservative"]
+            ct = cc["test"]
+            val_line += (
+                f"；保守阈值 {cc['threshold']:.3f} → 召回 "
+                f"{_pct_ci(ct['recall'], ct['recall_ci95'])} / "
+                f"FPR {_pct_ci(ct['fpr'], ct['fpr_ci95'], 2)}"
+            )
     sweep_md = ""
     if show_sweep and vs and vs.get("sweep"):
         rows = "\n".join(

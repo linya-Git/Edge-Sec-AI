@@ -3,6 +3,7 @@ import unittest
 from types import SimpleNamespace
 
 from bench.real.csic_gbdt_eval import (
+    _select_threshold_benign,
     _select_threshold_conservative,
     _bucket,
     _operating_points,
@@ -151,6 +152,30 @@ class ConservativeThresholdTest(unittest.TestCase):
         self.assertIsNone(_select_threshold_conservative([0, 0], [0.5, 0.2], 0.01))
 
 
+class BenignThresholdTest(unittest.TestCase):
+    def test_point_estimate_budget(self):
+        ben = [1.0 - i / 100 for i in range(100)]
+        thr = _select_threshold_benign(ben, 0.01)
+        # k = floor(0.01*100) = 1 -> 阈值在第二高正常分之上
+        self.assertGreater(thr, 0.99)
+        self.assertLessEqual(thr, 0.999999999999)
+
+    def test_target_zero_above_max(self):
+        thr = _select_threshold_benign([0.9, 0.5, 0.1], 0.0)
+        self.assertGreater(thr, 0.9)
+
+    def test_conservative_needs_more_benign(self):
+        # 100 个正常样本时 Wilson 上界 >1%，保守模式返回 None
+        ben = [1.0 - i / 100 for i in range(100)]
+        self.assertIsNone(_select_threshold_benign(ben, 0.01, conservative=True))
+        thr = _select_threshold_benign([1.0 - i / 2000 for i in range(1000)],
+                                       0.01, conservative=True)
+        self.assertIsNotNone(thr)
+
+    def test_empty_returns_none(self):
+        self.assertIsNone(_select_threshold_benign([], 0.01))
+
+
 class ValProtocolTest(unittest.TestCase):
     def test_smoke_shape(self):
         import numpy as np
@@ -181,6 +206,7 @@ class ValProtocolTest(unittest.TestCase):
         self.assertLessEqual(row["val_fpr"], 0.2)
         self.assertIsNotNone(row["oracle_on_same_model"])
         self.assertIn("conservative", row)
+        self.assertIn("target_calibrated", row)
         self.assertEqual(row["salt"], "val")
         other = _val_protocol(atk_train, ben_train, atk_test, ben_test,
                               X, rule_pred, y_test, salt="val-2")
