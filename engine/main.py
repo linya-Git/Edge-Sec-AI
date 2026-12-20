@@ -12,6 +12,8 @@
 平台自检：provider/垂直包装配状态（doctor、capabilities，只读，不跑检测）。
       用法：python -m engine.main doctor [--log-file ...] [--code-root ...]
             python -m engine.main capabilities [--log-file ...] [--code-root ...]
+元数据报告：告警→管线→契约→JSON/HTML 报告（只含元数据与契约证据摘要，不执行）。
+      用法：python -m engine.main report <告警文件> [--out-json ...] [--out-html ...]
 
 退出码：0 成功；1 有疑似攻击/确认告警或回放不一致；2 参数/IO 错误。
 """
@@ -44,6 +46,7 @@ CASE_SUBCOMMAND = "case"
 TRIAGE_SUBCOMMAND = "triage"
 DOCTOR_SUBCOMMAND = "doctor"
 CAPABILITIES_SUBCOMMAND = "capabilities"
+REPORT_SUBCOMMAND = "report"
 
 
 def _is_scan(argv: list[str]) -> bool:
@@ -64,6 +67,10 @@ def _is_doctor(argv: list[str]) -> bool:
 
 def _is_capabilities(argv: list[str]) -> bool:
     return bool(argv) and argv[0] == CAPABILITIES_SUBCOMMAND
+
+
+def _is_report(argv: list[str]) -> bool:
+    return bool(argv) and argv[0] == REPORT_SUBCOMMAND
 
 
 
@@ -141,6 +148,24 @@ def build_capabilities_parser() -> argparse.ArgumentParser:
     return _build_platform_parser(
         CAPABILITIES_SUBCOMMAND, "列出平台 provider 能力与垂直包（只读，不含检测逻辑）。"
     )
+
+
+def build_report_parser() -> argparse.ArgumentParser:
+    """元数据报告子命令：默认 cpu 后端，只输出元数据与契约证据摘要。"""
+    parser = argparse.ArgumentParser(
+        prog="edge-secai report",
+        description="告警研判元数据报告：JSON/HTML，只含元数据与契约证据摘要（干跑，不执行）。",
+    )
+    parser.add_argument(REPORT_SUBCOMMAND, help="子命令字面量（report）")
+    parser.add_argument("input", nargs="?", help="告警文件（JSON/JSONL/文本），- 表示 stdin")
+    parser.add_argument("--profile", choices=("dev", "edge", "prod"), help="运行 profile")
+    parser.add_argument("--backend", choices=("cpu", "ollama", "rknn", "gbdt"),
+                        help="研判后端（默认 cpu）")
+    parser.add_argument("--rules-dir", help="规则目录（*.json）")
+    parser.add_argument("--dedupe-seconds", type=float, default=None, help="窗口内重复告警抑制")
+    parser.add_argument("--out-json", metavar="PATH", help="JSON 报告输出路径（默认打印到 stdout）")
+    parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
+    return parser
 
 
 def _load_input(arg: str | None) -> str:
@@ -368,6 +393,8 @@ def run(argv: list[str] | None = None) -> int:
         return _run_doctor(argv)
     if _is_capabilities(argv):
         return _run_capabilities(argv)
+    if _is_report(argv):
+        return _run_report(argv)
     return _run_alert(argv)
 
 
@@ -474,6 +501,48 @@ def _run_capabilities(argv: list[str]) -> int:
             flush=True,
         )
     return EXIT_OK
+
+
+def _run_report(argv: list[str]) -> int:
+    """元数据报告：告警→管线→契约对象→JSON/HTML（只含元数据与契约证据摘要）。"""
+    from engine.reporting import build_report, render_html
+
+    args = build_report_parser().parse_args(argv)
+    if not args.input:
+        print("错误：需要指定告警文件（或 - 表示 stdin）", file=sys.stderr)
+        return EXIT_USAGE
+
+    overrides: dict[str, str] = {"MODEL_BACKEND": args.backend or "cpu"}
+    if args.profile:
+        overrides["EDGE_PROFILE"] = args.profile
+    try:
+        config = load(overrides)
+    except ConfigError as exc:
+        print(f"配置错误：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+
+    pipeline = _build_pipeline(config, args.rules_dir)
+    try:
+        payload = _load_input(args.input)
+    except _InputError:
+        return EXIT_USAGE
+    deduper = Deduper(
+        args.dedupe_seconds if args.dedupe_seconds is not None else config.dedupe_seconds
+    )
+    alerts, suppressed = pipeline.prepare_payload(payload, deduper)
+    events = pipeline.process_alerts(alerts)
+    report = build_report(events, detector=pipeline.detector)
+    text = json.dumps(report, ensure_ascii=False, indent=2)
+    if args.out_json:
+        Path(args.out_json).write_text(text + "\n", encoding="utf-8")
+    if args.out_html:
+        Path(args.out_html).write_text(render_html(report), encoding="utf-8")
+    if not args.out_json and not args.out_html:
+        print(text, flush=True)
+    if suppressed:
+        print(f"抑制重复告警：{suppressed} 条", file=sys.stderr)
+    attacks = report["summary"]["verdicts"].get("attack", 0)
+    return EXIT_FINDINGS if attacks else EXIT_OK
 
 
 def _run_alert(argv: list[str]) -> int:

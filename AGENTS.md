@@ -80,6 +80,7 @@ python3 -m engine.main case examples/sample-alerts.jsonl --trace /tmp/case.jsonl
 python3 -m engine.main case --replay /tmp/case.jsonl  # 回放 trace，校验摘要可复算
 python3 -m engine.main scan examples/vulnerable --no-llm  # 代码漏洞线
 python3 -m engine.main capabilities                 # 平台能力与垂直包（只读）
+python3 -m engine.main report examples/sample-alerts.jsonl --out-html /tmp/report.html  # 元数据报告（JSON/HTML）
 python3 -m engine.main doctor --log-file examples/sample-alerts.jsonl --code-root examples
 
 python3 -m bench.rule_gate                            # 检测规则固定集回归门禁（改规则后必跑）
