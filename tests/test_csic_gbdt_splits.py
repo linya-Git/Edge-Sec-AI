@@ -2,7 +2,7 @@
 import unittest
 from types import SimpleNamespace
 
-from bench.real.csic_gbdt_eval import _bucket, _split_by_key
+from bench.real.csic_gbdt_eval import _bucket, _operating_points, _split_by_key
 
 
 def _row(text, path="/a"):
@@ -45,6 +45,37 @@ class SplitTest(unittest.TestCase):
             sorted(r.decoded_text for r in test_b),
         )
         self.assertEqual(len(train_a), len(train_b))
+
+
+class OperatingPointsTest(unittest.TestCase):
+    def test_zero_fpr_uses_strictly_above_benign_max(self):
+        y = [1, 1, 1, 0, 0, 0, 0]
+        s = [0.9, 0.6, 0.4, 0.5, 0.3, 0.2, 0.1]
+        ops = _operating_points(y, s, targets=(0.0,))
+        self.assertEqual(ops["0.00"]["fpr"], 0.0)
+        # 正常最高分 0.5，严格高于它的攻击是 0.9 与 0.6
+        self.assertAlmostEqual(ops["0.00"]["recall"], 2 / 3)
+
+    def test_target_one_percent_allows_one_benign(self):
+        y = [1, 1, 1, 0, 0, 0, 0]
+        s = [0.9, 0.6, 0.4, 0.5, 0.3, 0.2, 0.1]
+        ops = _operating_points(y, s, targets=(0.01, 0.30))
+        # k=floor(0.01*4)=0 -> fpr 0；k=floor(0.30*4)=1 -> 允许 1 个误报（阈值 0.3 之上）
+        self.assertEqual(ops["0.01"]["fpr"], 0.0)
+        self.assertAlmostEqual(ops["0.01"]["recall"], 2 / 3)
+        self.assertAlmostEqual(ops["0.30"]["recall"], 1.0)
+        self.assertAlmostEqual(ops["0.30"]["fpr"], 0.25)
+
+    def test_empty_class_returns_empty(self):
+        self.assertEqual(_operating_points([1, 1], [0.9, 0.2]), {})
+        self.assertEqual(_operating_points([0, 0], [0.9, 0.2]), {})
+
+    def test_actual_fpr_never_exceeds_target_without_ties(self):
+        y = [1] * 10 + [0] * 100
+        s = [0.95 - 0.01 * i for i in range(10)] + [0.85 - 0.008 * i for i in range(100)]
+        ops = _operating_points(y, s, targets=(0.0, 0.01, 0.02, 0.05, 0.10))
+        for target, row in ops.items():
+            self.assertLessEqual(row["fpr"], float(target) + 1e-9)
 
 
 if __name__ == "__main__":

@@ -71,6 +71,36 @@ def _dedup(rows: list) -> list:
     return out
 
 
+def _operating_points(y_true, scores, targets=(0.0, 0.01, 0.02, 0.05, 0.10)) -> dict:
+    """给定 FPR 上限，取满足上限的最高阈值，返回实际 recall/fpr/阈值。
+
+    阈值由正常侧分数降序排列确定：允许 k=floor(target*n_benign) 个正常误报时，
+    阈值取第 k+1 个最高正常分数（k=0 时取最高正常分数之上）。存在并列分数时
+    实际 FPR 可能略高于目标，返回的是实际值。
+    """
+    y = list(y_true)
+    s = list(scores)
+    ben = sorted((sc for sc, label in zip(s, y) if label == 0), reverse=True)
+    mal = [sc for sc, label in zip(s, y) if label == 1]
+    if not ben or not mal:
+        return {}
+    out = {}
+    for t in targets:
+        k = int(t * len(ben))
+        if k >= len(ben):
+            threshold = min(s)
+        else:
+            threshold = ben[k] + 1e-12
+        tp = sum(1 for sc in mal if sc >= threshold)
+        fp = sum(1 for sc in ben if sc >= threshold)
+        out[f"{t:.2f}"] = {
+            "threshold": round(threshold, 6),
+            "recall": tp / len(mal),
+            "fpr": fp / len(ben),
+        }
+    return out
+
+
 def _bucket(key: str, mod: int = 5, salt: str = "") -> int:
     """确定性分桶：sha1(salt + key) mod mod；与文件顺序无关。"""
     digest = hashlib.sha1((salt + "\x00" + key).encode("utf-8")).hexdigest()
@@ -98,6 +128,7 @@ def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test,
     """
     import numpy as np
     from sklearn.ensemble import HistGradientBoostingClassifier
+    from sklearn.metrics import roc_auc_score
 
     names_all = list(feature_names())
     keep = [i for i, n in enumerate(names_all) if n not in drop_features]
@@ -130,6 +161,8 @@ def _evaluate_scenario(atk_train, atk_test, norm_train, norm_test,
         "n_test_benign": int(ben.sum()),
         "recall": float(pred[mal].mean()),
         "fpr": float(pred[ben].mean()),
+        "auc": float(roc_auc_score(y_test, scores)),
+        "operating_points": _operating_points(y_test, scores),
         "fit_s": fit_s,
         "predict_ms_per_row": predict_s / len(test) * 1000.0,
     }
@@ -246,7 +279,12 @@ def evaluate() -> dict:
             "n_test_attack": len(atk_te),
             "n_train_benign": len(ben_tr),
             "n_test_benign": len(ben_te),
-            "gbdt": {"recall": sc["gbdt"]["recall"], "fpr": sc["gbdt"]["fpr"]},
+            "gbdt": {
+                "recall": sc["gbdt"]["recall"],
+                "fpr": sc["gbdt"]["fpr"],
+                "auc": sc["gbdt"]["auc"],
+                "operating_points": sc["gbdt"]["operating_points"],
+            },
             "rule_only": sc["rule_only"],
             "complement": sc["complement"],
             "union": sc["union"],
@@ -315,6 +353,10 @@ def _scenario_md(sc: dict, n_features: int, rule_count: int) -> str:
 | 规则 ∪ GBDT | {u['recall']*100:.1f}% | {u['fpr']*100:.2f}% |
 
 - 测试集：攻击 {g['n_test_attack']}、正常 {g['n_test_benign']}
+- AUC：{g['auc']:.3f}；固定 FPR 上限工作点（GBDT 阈值）：
+  FPR=0 → 召回 {g['operating_points']['0.00']['recall']*100:.1f}%；
+  FPR≤1% → {g['operating_points']['0.01']['recall']*100:.1f}%（阈值 {g['operating_points']['0.01']['threshold']:.3f}）；
+  FPR≤5% → {g['operating_points']['0.05']['recall']*100:.1f}%（阈值 {g['operating_points']['0.05']['threshold']:.3f}）
 - 互补性：规则未命中（且非噪音规则）的攻击 {c['attacks_missed_by_rule']} 条里，
   GBDT 补回 **{c['gbdt_caught_on_missed']}** 条（{c['gbdt_recall_on_rule_missed']*100:.1f}%）
 - 规则已命中的攻击里 GBDT 还漏 {sc['gbdt_miss_on_rule_hit']} 条
@@ -334,15 +376,19 @@ def _robustness_md(rows: list[dict]) -> str:
     if not rows:
         return "（未跑跨切分稳健性）"
     lines = [
-        "| 切分 | GBDT 召回 | GBDT FPR | 规则召回 | 补回率（规则漏检） | 攻击 test | 正常 test |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+        "| 切分 | GBDT 召回 | GBDT FPR | AUC | FPR≤1% 召回 | 规则召回 | 补回率（规则漏检） | 攻击 test | 正常 test |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for row in rows:
         comp = row["complement"]["gbdt_recall_on_rule_missed"]
         comp_s = f"{comp*100:.1f}%" if comp is not None else "—"
+        op = row["gbdt"].get("operating_points", {}).get("0.01")
+        op_s = f"{op['recall']*100:.1f}%" if op else "—"
         lines.append(
             f"| `{row['name']}` | {row['gbdt']['recall']*100:.1f}% "
             f"| {row['gbdt']['fpr']*100:.2f}% "
+            f"| {row['gbdt'].get('auc', 0):.3f} "
+            f"| {op_s} "
             f"| {row['rule_only']['recall']*100:.1f}% "
             f"| {comp_s} "
             f"| {row['n_test_attack']} | {row['n_test_benign']} |"

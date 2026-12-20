@@ -125,6 +125,9 @@ SQL 也符合当前口径。高质量集的标准是：每条候选至少有 **�
 | `cvefixes-annotations.jsonl` / `cvefixes-report.md` | CVEfixes 语料的候选标注与报告 |
 | `csic_eval.py` / `csic_rules_eval.py` | CSIC 2010 请求解析 / 规则覆盖率对表 |
 | `csic_rules_report.md` | 检测层类别命中、误报与覆盖缺口 |
+| `csic_features.py` / `csic_gbdt_eval.py` | 27 维请求结构特征 / 研判层 HistGBDT 评测（含去指纹消融、跨切分稳健性、工作点） |
+| `csic_miss_analysis.md` | 规则未命中攻击的失败模式分桶与可修空间 |
+| `csic_gbdt_report.md` | GBDT 召回/FPR/AUC、固定 FPR 上限工作点与互补性 |
 | `corpus/`、`.cache/` | 本地语料与缓存，不入库 |
 
 ## CVEfixes 成对文件（补充语料，2026-12-07）
