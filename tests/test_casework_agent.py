@@ -191,6 +191,34 @@ class AgentLoopTest(unittest.TestCase):
         self.assertFalse(run.submitted)
         self.assertEqual(run.stop_reason, "no_tool_call")
         self.assertEqual(run.turns, 1)
+        self.assertEqual(run.nudges, 0)
+
+    def test_prose_after_evidence_gets_one_nudge(self):
+        backend = _QueueBackend([
+            _response(_call("get_detection")),
+            _response(_call("get_plan_preview")),
+            _response(content="提交结论：verdict=attack"),
+            _response(_submit("attack", ["ev-det", "ev-plan"])),
+        ])
+        run = run_agent(_box(), backend)
+        self.assertTrue(run.submitted)
+        self.assertTrue(run.evidence_supported)
+        self.assertEqual(run.verdict, "attack")
+        self.assertEqual(run.nudges, 1)
+        self.assertEqual(run.stop_reason, "submitted")
+        self.assertEqual(run.turns, 4)
+
+    def test_prose_nudge_only_once(self):
+        backend = _QueueBackend([
+            _response(_call("get_detection")),
+            _response(_call("get_plan_preview")),
+            _response(content="文字一"),
+            _response(content="文字二"),
+        ])
+        run = run_agent(_box(), backend)
+        self.assertFalse(run.submitted)
+        self.assertEqual(run.nudges, 1)
+        self.assertEqual(run.stop_reason, "no_tool_call")
 
     def test_step_limit_blocks_fourth_investigation_tool(self):
         backend = _QueueBackend([

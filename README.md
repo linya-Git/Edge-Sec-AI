@@ -194,7 +194,7 @@ docs/       技术报告、蓝图、里程碑、复盘、数据源调研、能�
   防规则改动回退；输出规则集指纹（`rules_digest`）。
 - **覆盖评测台**（`python3 -m bench.coverage` → [bench/coverage_report.md](bench/coverage_report.md)）：只读汇总各域评测报告 JSON 与两条规则门禁，指标直接取报告数字；域覆盖状态以 [docs/能力覆盖矩阵.md](docs/能力覆盖矩阵.md) 为准。
 - **阶段 B 智能体消融**（[bench/agent_lite/README.md](bench/agent_lite/README.md)）：12 条固定
-  样例 × 3 次，多步工具循环完成率 91.7%，单轮内联同等证据 50.0%（加一轮校验修复 58.3%），单轮仅告警 41.7%，E2。
+  样例 × 3 次，多步工具循环完成率 100%（加一次纯文本提交提醒后 36/36），单轮内联同等证据 50.0%（加一轮校验修复 58.3%），单轮仅告警 41.7%，E2。
 - **真实 CVE 集**（[bench/real/README.md](bench/real/README.md)）：OSV 公告 + 修复提交的
   弱标签集。当前 1.5B 判定不伤召回，但在这批真实代码上不降噪，准确率仍取决于规则。
 - **Security-Gym 真实评估**（[bench/real/security-gym-report.md](bench/real/security-gym-report.md)）：7 天流、24.9 万事件；规则层与 GBDT（去泄漏文本 + eBPF 结构化特征，留一小时交叉验证 7 折）的真实数字，E3-。
