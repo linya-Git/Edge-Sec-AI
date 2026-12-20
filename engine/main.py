@@ -438,9 +438,16 @@ def _run_doctor(argv: list[str]) -> int:
         print("provider 健康：", flush=True)
         for item in report["providers"]:
             detail = f" · {item['detail']}" if item["detail"] else ""
+            conn = item.get("connector")
+            conn_s = (
+                f" · connector schema {conn['schema_version']} "
+                f"校验 {conn['checked']} 条"
+                + ("" if conn["ok"] else "（失败）")
+                if conn else ""
+            )
             print(
                 f"  {item['name']}: {item['status']} "
-                f"· {', '.join(item['capabilities'])}{detail}",
+                f"· {', '.join(item['capabilities'])}{detail}{conn_s}",
                 flush=True,
             )
         print("垂直包：", flush=True)

@@ -26,14 +26,20 @@ class Platform:
         issues: list[str] = []
         for provider in self.providers.list():
             health = provider.health()
-            providers.append(
-                {
-                    "name": provider.name,
-                    "status": health.status,
-                    "detail": health.detail,
-                    "capabilities": [cap.id for cap in provider.capabilities()],
-                }
-            )
+            entry = {
+                "name": provider.name,
+                "status": health.status,
+                "detail": health.detail,
+                "capabilities": [cap.id for cap in provider.capabilities()],
+            }
+            if isinstance(provider, LogFileProvider) and health.status == "ready":
+                probe = _probe_log_connector(provider)
+                entry["connector"] = probe
+                if not probe["ok"]:
+                    issues.append(
+                        f"provider {provider.name}：连接器校验失败（{probe['error']}）"
+                    )
+            providers.append(entry)
             if health.status in ("degraded", "unavailable"):
                 issues.append(f"provider {provider.name}：{health.status}（{health.detail}）")
 
@@ -79,10 +85,16 @@ class Platform:
         ]
         from engine.detect.detector import Detector
 
+        from engine.connectors import RECORD_KINDS, RECORD_SCHEMA_VERSION
+
         detector = Detector()
         return {
             "providers": providers,
             "packs": packs,
+            "connector_schema": {
+                "version": RECORD_SCHEMA_VERSION,
+                "kinds": sorted(RECORD_KINDS),
+            },
             "detector": {
                 "rule_count": detector.count,
                 "rules_fingerprint": detector.fingerprint,
@@ -91,6 +103,26 @@ class Platform:
 
     def close(self) -> None:
         self.providers.close()
+
+
+def _probe_log_connector(provider: LogFileProvider) -> dict:
+    """用 LogConnector 试读少量行，确认 provider 输出能通过 Record schema。"""
+    from engine.connectors import ConnectorError, LogConnector, RECORD_SCHEMA_VERSION
+
+    try:
+        records = LogConnector(provider.path, max_records=5).records()
+    except (ConnectorError, ValueError) as exc:
+        return {
+            "schema_version": RECORD_SCHEMA_VERSION,
+            "ok": False,
+            "checked": 0,
+            "error": str(exc),
+        }
+    return {
+        "schema_version": RECORD_SCHEMA_VERSION,
+        "ok": True,
+        "checked": len(records),
+    }
 
 
 def _packs() -> tuple[DomainPack, ...]:

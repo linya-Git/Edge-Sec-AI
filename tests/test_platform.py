@@ -210,6 +210,22 @@ class PlatformTest(unittest.TestCase):
         self.assertEqual(ids, {"logs.file", "code.tree"})
         self.assertTrue(all(cap["side_effect"] == "read-only" for caps in report["providers"].values() for cap in caps))
 
+    def test_capabilities_reports_connector_schema(self):
+        platform = build_platform()
+        try:
+            report = platform.capabilities()
+        finally:
+            platform.close()
+        self.assertEqual(report["connector_schema"],
+                         {"version": "1.0", "kinds": ["alert"]})
+
+    def test_probe_log_connector_reports_failure(self):
+        from engine.composition.platform import _probe_log_connector
+
+        probe = _probe_log_connector(LogFileProvider(None))
+        self.assertFalse(probe["ok"])
+        self.assertEqual(probe["checked"], 0)
+
     def test_capabilities_reports_detector_rules(self):
         from engine.detect.detector import Detector
 
@@ -246,6 +262,25 @@ class PlatformCliTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("logfile: ready", out)
         self.assertIn("codetree: ready", out)
+        self.assertIn("connector schema 1.0 校验 1 条", out)
+
+    def test_doctor_probes_log_connector(self):
+        with tempfile.TemporaryDirectory() as td:
+            log = Path(td) / "a.jsonl"
+            log.write_text(
+                json.dumps({"source": "auth", "severity": "high",
+                            "message": "failed login"}) + "\n",
+                encoding="utf-8",
+            )
+            platform = build_platform(log, None)
+            try:
+                report = platform.doctor()
+            finally:
+                platform.close()
+        entry = next(p for p in report["providers"] if p["name"] == "logfile")
+        self.assertTrue(entry["connector"]["ok"])
+        self.assertEqual(entry["connector"]["checked"], 1)
+        self.assertEqual(entry["connector"]["schema_version"], "1.0")
 
     def test_doctor_missing_path_returns_findings(self):
         with tempfile.TemporaryDirectory() as td:
