@@ -1,0 +1,30 @@
+{"text": "Failed password for root from 10.0.0.1 port 54321 ssh2", "expect_rule": "brute_force"}
+{"text": "GET /?id=1' UNION SELECT 1--", "expect_rule": "sqli"}
+{"text": "id=1';WAITFOR DELAY '0:0:5'--", "expect_rule": "sqli"}
+{"text": "GET /?id=1'OR'a'='a", "expect_rule": "sqli"}
+{"text": "<!--#include file=\"secret.txt\" -->", "expect_rule": "ssi_injection"}
+{"text": "q=x%0d%0aSet-Cookie: tamper=1", "expect_rule": "crlf_injection"}
+{"text": "/CFIDE/administrator/login.cfm", "expect_rule": "admin_path_probe"}
+{"text": "/iisadmpwd/aexp3.htr", "expect_rule": "admin_path_probe"}
+{"text": "<?php eval($_GET['x']); ?>", "expect_rule": "webshell"}
+{"text": "<!DOCTYPE foo [<!ENTITY xxe SYSTEM \"file:///etc/passwd\">]>", "expect_rule": "xxe"}
+{"text": "GET /page?f=../../../etc/passwd", "expect_rule": "file_inclusion"}
+{"text": "<script>alert(1)</script>", "expect_rule": "xss"}
+{"text": "gopher://127.0.0.1:6379/_INFO", "expect_rule": "ssrf"}
+{"text": "GET /../../etc/hosts", "expect_rule": "path_traversal"}
+{"text": "os.system('id')", "expect_rule": "code_exec"}
+{"text": "nmap -sS 10.0.0.0/24", "expect_rule": "port_scan"}
+{"text": "trojan detected in file", "expect_rule": "malware"}
+{"text": "useradd -m attacker", "expect_rule": "persistence"}
+{"text": "large outbound data transfer 5GB", "expect_rule": "exfil"}
+{"text": "password=secret123", "expect_rule": "credentials"}
+{"text": "psexec \\\\10.0.0.5 -u admin", "expect_rule": "lateral"}
+{"text": "Accepted publickey for deploy from 192.168.1.100 port 49152", "expect_rule": "normal_pubkey"}
+{"text": "GET /api/health HTTP/1.1 200 OK", "expect_rule": null}
+{"text": "GET /login.jsp?user=admin", "expect_rule": null}
+{"text": "GET /tienda1/publico/registro.jsp?provincia=barcelona", "expect_rule": null}
+{"text": "User logged in successfully", "expect_rule": null}
+{"text": "password reset requested", "expect_rule": null}
+{"text": "GET /images/logo.png 200", "expect_rule": null}
+{"text": "Connection closed by 10.0.0.2", "expect_rule": null}
+{"text": "session opened for user deploy", "expect_rule": null}

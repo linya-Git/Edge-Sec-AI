@@ -82,6 +82,7 @@ python3 -m engine.main scan examples/vulnerable --no-llm  # 代码漏洞线
 python3 -m engine.main capabilities                 # 平台能力与垂直包（只读）
 python3 -m engine.main doctor --log-file examples/sample-alerts.jsonl --code-root examples
 
+python3 -m bench.rule_gate                            # 检测规则固定集回归门禁（改规则后必跑）
 python3 -m unittest discover -s tests -v            # 全量单测；数量以实际输出为准
 ```
 
@@ -122,6 +123,8 @@ python3 -m unittest discover -s tests -v            # 全量单测；数量以�
 - `docs/里程碑.md` 只登记实际已经开发的版本；v0.1–v0.14 保留为开发史原编号，后续按 V1.x
   连续递增，不预占、不跳号。
 - 修 bug 或加功能后，跑一遍 `python3 -m unittest discover -s tests -v`，确认没引入新的失败。
+- 改 `engine/detect/detector.py` 的默认规则后，跑 `python3 -m bench.rule_gate`（单测也会跑）：
+  新增/改名规则要同步补 `bench/rule_gate_cases.jsonl` 的样例与负例；门禁输出规则指纹，写进报告。
 - 不提交密钥、令牌、真实患者数据、内网地址、运行产物；提交前看 `git diff --cached`。
 
 ## 分支与工作区（2026-12-20 定稿）
