@@ -20,7 +20,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import sys
 import time
@@ -32,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from codescan.scanner import Scanner, default_rules_dir  # noqa: E402
+from codescan.scanner import Scanner, default_rules_dir, rules_digest  # noqa: E402
 from codescan.suppress import explain_safe  # noqa: E402
 
 DEFAULT_MANIFEST = ROOT / "bench" / "real" / "manifest.json"
@@ -55,15 +54,6 @@ def label_finding(*, side: str, near: bool, same_type: bool, suppressed: bool) -
     if near:
         return "review"
     return "unknown"
-
-
-def _rules_digest(rules_dir: Path) -> str:
-    digest = hashlib.sha256()
-    for path in sorted(rules_dir.rglob("*")):
-        if path.is_file():
-            digest.update(path.name.encode("utf-8"))
-            digest.update(path.read_bytes())
-    return digest.hexdigest()[:16]
 
 
 def _verdict(judge, finding) -> tuple[str | None, str | None, int | None]:
@@ -333,7 +323,7 @@ def main(argv=None) -> int:
     summary = summarize(cases, rows)
     meta = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "rules_sha256": _rules_digest(rules_dir),
+        "rules_sha256": rules_digest(scanner.rule_files()),
         "model": model,
         "cases": len(cases),
         "cve_hit_cases": hit_cases,
