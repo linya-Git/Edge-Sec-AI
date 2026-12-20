@@ -161,6 +161,24 @@ def render_html(report: dict) -> str:
             f"<td>{_esc(ev_ids)}</td>"
             "</tr>"
         )
+    evidence_items = []
+    for row in report.get("events") or []:
+        alert = row.get("alert") or {}
+        items = row.get("evidence") or []
+        if not items:
+            evidence_items.append(
+                f"<li>#{_esc(alert.get('index'))} · 无证据</li>"
+            )
+            continue
+        for ev in items:
+            evidence_items.append(
+                "<li>"
+                f"#{_esc(alert.get('index'))} · {_esc(ev.get('evidence_id'))} · "
+                f"{_esc(ev.get('kind'))} / {_esc(ev.get('tool'))} · "
+                f"{_esc(ev.get('verification_status'))}："
+                f"{_esc(ev.get('summary'))}"
+                "</li>"
+            )
     detector_line = ""
     if detector:
         detector_line = (
@@ -186,6 +204,8 @@ th {{ background: #f6f8fa; }}
 .card {{ border: 1px solid #d0d7de; border-radius: 6px; padding: 10px 14px; min-width: 140px; }}
 .card b {{ display: block; font-size: 20px; }}
 .note {{ color: #57606a; font-size: 12px; margin-top: 16px; }}
+h2 {{ font-size: 16px; margin-top: 20px; }}
+.evidence {{ font-size: 13px; line-height: 1.6; }}
 </style>
 </head>
 <body>
@@ -209,6 +229,10 @@ th {{ background: #f6f8fa; }}
 {''.join(rows) or '<tr><td colspan="13">无事件</td></tr>'}
 </tbody>
 </table>
+<h2>证据摘要</h2>
+<ul class="evidence">
+{''.join(evidence_items)}
+</ul>
 <p class="note">{_esc(report.get('disclaimer'))} 报告只含元数据与契约证据摘要，不含告警原文。</p>
 </body>
 </html>
@@ -297,6 +321,25 @@ def render_markdown(report: dict) -> str:
         lines.append("| " + " | ".join(_md(cell) for cell in cells) + " |")
     if not rows:
         lines.append("| 无事件 |  |  |  |  |  |  |  |  |  |  |  |  |")
+    lines.extend(["", "## 证据摘要", ""])
+    evidence_lines = 0
+    for row in rows:
+        alert = row.get("alert") or {}
+        items = row.get("evidence") or []
+        if not items:
+            lines.append(f"- #{_md(alert.get('index'))} · 无证据")
+            evidence_lines += 1
+            continue
+        for ev in items:
+            lines.append(
+                f"- #{_md(alert.get('index'))} · {_md(ev.get('evidence_id'))} · "
+                f"{_md(ev.get('kind'))} / {_md(ev.get('tool'))} · "
+                f"{_md(ev.get('verification_status'))}："
+                f"{_md(ev.get('summary'))}"
+            )
+            evidence_lines += 1
+    if not evidence_lines:
+        lines.append("- 无证据")
     lines.extend([
         "",
         f"> {_md(report.get('disclaimer'))} "

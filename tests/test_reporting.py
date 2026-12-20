@@ -130,6 +130,20 @@ class RenderHtmlTest(unittest.TestCase):
         self.assertIn("验证状态", page)
         self.assertIn("资产", page)
 
+    def test_html_shows_escaped_evidence_summaries(self):
+        pipeline = _pipeline("attack")
+        event = _event(pipeline, "Failed password for root from 1.2.3.4")
+        report = build_report([event])
+        ev = report["events"][0]["evidence"][0]
+        page = render_html(report)
+        self.assertIn("证据摘要", page)
+        self.assertIn(ev["evidence_id"], page)
+        self.assertIn("来源=sshd", page)
+        report["events"][0]["evidence"][0]["summary"] = "<script>x</script>|y"
+        page = render_html(report)
+        self.assertNotIn("<script>x</script>", page)
+        self.assertIn("&lt;script&gt;x&lt;/script&gt;|y", page)
+
 
 class RenderMarkdownTest(unittest.TestCase):
     def test_markdown_contains_summary_table_and_contract_fields(self):
@@ -162,6 +176,22 @@ class RenderMarkdownTest(unittest.TestCase):
     def test_empty_report_markdown(self):
         page = render_markdown(build_report([]))
         self.assertIn("无事件", page)
+        self.assertIn("无证据", page)
+
+    def test_markdown_includes_evidence_summaries(self):
+        pipeline = _pipeline("attack")
+        report = build_report(
+            [_event(pipeline, "Failed password for root from 1.2.3.4")]
+        )
+        ev = report["events"][0]["evidence"][0]
+        page = render_markdown(report)
+        self.assertIn("## 证据摘要", page)
+        self.assertIn(ev["evidence_id"], page)
+        self.assertIn("来源=sshd", page)
+        report["events"][0]["evidence"][0]["summary"] = "<b>x</b>|y"
+        page = render_markdown(report)
+        self.assertNotIn("<b>x</b>", page)
+        self.assertIn("&lt;b&gt;x&lt;/b&gt;\\|y", page)
 
 
 class ReportCliTest(unittest.TestCase):
