@@ -143,7 +143,7 @@ EDGE_PROFILE=edge python3 -m engine.main /var/log/app.log --follow
 | 防御研判线 | 采集 → 规则检测 → 小模型研判 → 干跑处置 → 人工确认 | `engine/` 主干在开发机跑通 | E1/E2（单测 + 示例告警） | 真实告警上的效果、板端延迟 |
 | 代码漏洞线 | semgrep、bandit 粗筛 → 小模型判候选（**模型环节实验性：当前在真实 CVE 集上不降噪**，见技术报告 §5.3；推荐用法 `--no-llm`） | 已接统一 CLI（`engine/main scan`） | E1/E2；真实 CVE 集 E3-（弱标签） | 真实项目上的准确率、已人工复核、模型降噪 |
 | 智能体案件工作流（阶段 A） | 单条告警装配 case、只读工具、模板摘要、trace 回放 | `engine/casework/` + `engine/main case`；不接模型 | E1/E2（单测 + 示例告警） | 真实告警上的价值、模型 agent-lite 效果、板端 |
-| 智能体案件工作流（阶段 B） | 受约束工具循环：Ollama 对话适配器、最多 3 步取证、引用证据提交结论、固定集回放 | `engine/casework/agent.py`、`ollama.py`、`bench/agent_lite/` | E2（12 条固定样例 × 3 次） | 真实告警上的效果、1.7B 结论（未安装）、板端延迟 |
+| 智能体案件工作流（阶段 B） | 受约束工具循环：Ollama 对话适配器、最多 3 步取证、引用证据提交结论、固定集回放 | `engine/casework/agent.py`、`ollama.py`、`bench/agent_lite/` | E2（12 条固定样例 × 3 次；`qwen3.5-2b` 36/36、`minicpm5-2b` 30/36、`klyrune` 21/36） | 真实告警上的效果、1.7B 结论（未安装）、板端延迟 |
 | 模型底座线 | 1–2B 安全微调 + int8/NPU + 离线包 + 评测台 | 数据管道通了；微调/量化/实板未做 | E2（合成与探针） | 板端性能、量化后精度 |
 | 渗透辅助线 | 授权环境里辅助人工验证，不做自动化利用 | 未开工，等书面授权 | — | 任何效果 |
 

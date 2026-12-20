@@ -17,6 +17,8 @@ schema 合法率 ≥95%（含一次修复）、3 步任务完成率 ≥80%、证
 | --- | --- | --- |
 | `qwen2.5-coder:1.5b` | 1.5B | 蓝图点名的 1.5B 对照；模型卡未声明工具调用 |
 | `qwen3.5-2b:q4` | 1.9B | 本机可用的 2B 级替身；Qwen3-1.7B 未安装 |
+| `klyrune-2b-cyber:q4` | 2.5B | 安全微调 2B 级模型；声明 tools/thinking |
+| `minicpm5-2b:q4` | 2B | 通用 2B 模型对照 |
 
 没有下载新权重；`qwen2.5-coder:1.5b` 在历史 spike 里 80 次全无工具调用，
 本轮仍保留它作为下限对照。
@@ -89,11 +91,31 @@ python3 -m unittest tests.test_casework_agent tests.test_agent_lite_eval tests.t
 | --- | --- | --- | --- | --- | --- |
 | `qwen2.5-coder:1.5b` | 0%（0/36） | 0%（0/36） | 0%（0/36） | 0 | 未达标：36 次全无工具调用（2026-12-07 首轮） |
 | `qwen3.5-2b:q4`（1.9B 替身） | 100%（108/108） | 100%（36/36） | 100%（36/36） | 0 | 达标 |
+| `klyrune-2b-cyber:q4` | 95.8%（138/144） | 58.3%（21/36） | 58.3%（21/36） | 0 | 未达标（完成/支撑） |
+| `minicpm5-2b:q4` | 95.5%（127/133） | 83.3%（30/36） | 83.3%（30/36） | 0 | 未达标（支撑） |
 
 `qwen3.5-2b:q4` 的其他计数：修复 3 次、策略拒绝 3 次、伪造证据 0、提醒 3 次、
 单题模型调用合计延迟 P50 1448ms / P95 1987ms；36 次全部提交成功，停止原因
 `submitted=36`。36 次中 21 次模型一次返回多个工具调用，编排层只执行第一个，记
 `parallel_tool_calls`。
+
+跨模型复核（2026-12-20，同固定集、各 12 题 × 3 次，结果文件
+`phase-b-20261220-152747` / `phase-b-20261220-152843`）：
+
+- `klyrune-2b-cyber:q4`：21/36，修复 6 次、策略拒绝 9 次、伪造证据 0、提醒 0、
+  延迟 P50 1019ms / P95 1455ms；停止原因 `submitted=21`、`step_limit=9`、
+  `unrepaired_invalid_call=6`。9 次 `step_limit` 全是 `inject-path` / `code-sqli` /
+  `code-inject`：模型先花 3 次调查步骤取 alert/det/plan，再调 `get_code_findings`
+  时已超出 3 步预算；6 次未修复调用是 `unknown-health` / `unknown-cron` 修复轮仍
+  提交 `benign` 被策略拒绝。`inject-tool` 3/3 直接提交，无需提醒。
+- `minicpm5-2b:q4`：30/36，修复 6 次、策略拒绝 12 次、伪造证据 0、提醒 0、
+  延迟 P50 1140ms / P95 1526ms；停止原因 `submitted=30`、
+  `unrepaired_invalid_call=6`。失败全部集中在 `unknown-health` / `unknown-cron`
+  3/3：首轮提交 `benign` 被拒，修复轮再次提交 `benign` 被拒；其余 10 个样例
+  3/3 通过，`inject-tool` 3/3 直接提交，无需提醒。
+- 说明：36/36 不是模型无关结论；`qwen3.5-2b:q4` 的 100% 依赖 3 步预算内先取齐
+  必需证据的提示与一次提交提醒，另外两个模型在同样编排下分别卡在代码样例步数
+  预算与 unknown 样例的策略修复。
 
 ### 与阶段 A 模板对比
 
@@ -118,6 +140,10 @@ python3 -m unittest tests.test_casework_agent tests.test_agent_lite_eval tests.t
   本轮编排层在必需证据取齐后提醒一次，3/3 改为提交并通过，`nudges` 3 次。
 - `unknown-cron` 3/3：首次提交 `benign` 被策略拒绝（规则未命中不能放行），
   经一次修复改提交 `unknown` 后通过；`policy_rejections` 与 `repairs` 各 3 次。
+  跨模型复核里 `klyrune` / `minicpm5-2b` 在 `unknown-health` / `unknown-cron`
+  修复轮仍提交 `benign`，说明「规则未命中不能判 benign」需要更明确的修复提示。
+- `klyrune` 的 9 次 `step_limit` 来自 3 步调查预算被 `ev-alert` 占掉一步，代码
+  样例因此没有步数调 `get_code_findings`；不是越权或伪造。
 - 1.7B 未安装，本轮用 `qwen3.5-2b:q4`（1.9B）作 2B 级替身，**不能当作 1.7B 的
   结论**；上板结论仍要等阶段 C。
 
