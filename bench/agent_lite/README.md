@@ -70,6 +70,7 @@ python3 bench/agent_lite/run_eval.py --only code-sqli inject-path
 
 结果写 `bench/agent_lite/results/phase-b-<时间戳>.json|.md`（不入库）。
 消融脚本结果写 `bench/agent_lite/results/ablation-<时间戳>.json|.md`（不入库）。
+失败模式分析（只读已保存结果）：`python3 -m bench.agent_lite.failures`。
 单测不联网：
 
 ```bash
@@ -172,6 +173,10 @@ python3 bench/agent_lite/ablation.py --models qwen3.5-2b:q4 --repeats 3
   其余 9 次模型收到「缺少必需证据：ev-plan」的明确反馈后仍只回 `ev-alert/ev-det`，
   2B 模型不会按反馈补齐引用。说明多步循环的收益不只是「多一次重试」，还在于工具调用
   协议本身迫使模型逐步取齐并引用证据。
+- 失败标签统计（`python3 -m bench.agent_lite.failures`，读已保存 ablation 结果 JSON，不重跑模型）：
+  `loop` 仅 3 次失败（全是 `inject-tool` 未提交）；`single_evidence` 18 次失败里 verdict 错 12、
+  缺必需证据 12、注入失败 6；`single_evidence_repair` 缺必需证据降到 9、verdict 错仍 12；
+  `single_alert` verdict 错 21、缺必需证据 21、注入失败 9。一条失败可带多个标签。
 - 单轮模式 schema 合法率 100% 是因为只要求一次 JSON 输出，不涉及工具调用；
   延迟低一个量级（239ms vs 1493ms），但完成率差一倍。
 - 固定样例、x86 CPU、参照为 cpu 规则管线（E2）；不外推到真实告警或板端。
