@@ -141,6 +141,11 @@ BASELINE_RULES: tuple[InventoryRule, ...] = (
 )
 
 
+BASELINE_RULE_IDS: frozenset[str] = frozenset(
+    rule.rule_id for rule in BASELINE_RULES
+)
+
+
 @dataclass(frozen=True)
 class DeviceBaseline:
     """基线里某台设备的观测面（端口/协议并集）。"""
@@ -296,6 +301,7 @@ class InventoryDetector:
 
 
 __all__ = [
+    "BASELINE_RULE_IDS",
     "BASELINE_RULES",
     "INVENTORY_RULES",
     "DeviceBaseline",

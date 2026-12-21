@@ -175,5 +175,51 @@ class InventoryContractsCliTest(unittest.TestCase):
         )
 
 
+    def test_baseline_drift_evidence_uses_baseline_rule_fingerprint(self):
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as td:
+            baseline = Path(td) / "baseline.jsonl"
+            baseline.write_text(json.dumps({
+                "schema_version": "1.0",
+                "source": "passive-tap",
+                "observed_at": "2026-12-19T08:00:00Z",
+                "ip": "192.0.2.20",
+                "protocols": [],
+                "open_ports": [80],
+            }) + "\n", encoding="utf-8")
+            current = Path(td) / "current.jsonl"
+            current.write_text(json.dumps({
+                "schema_version": "1.0",
+                "source": "passive-tap",
+                "observed_at": "2026-12-20T08:00:00Z",
+                "ip": "192.0.2.20",
+                "protocols": [],
+                "open_ports": [80, 23],
+            }) + "\n", encoding="utf-8")
+            with contextlib.redirect_stdout(out):
+                code = engine_main.run([
+                    "inventory", str(current), "--baseline", str(baseline),
+                    "--json",
+                ])
+        self.assertEqual(code, 1)
+        report = json.loads(out.getvalue())
+        baseline_meta = report["detector"]["baseline"]
+        self.assertTrue(baseline_meta["enabled"])
+        by_rule = {
+            finding["rule_id"]: finding
+            for finding in report["devices"][0]["findings"]
+        }
+        self.assertEqual(
+            by_rule["baseline_new_port"]["contracts"]["evidence"][1]["rule_version"],
+            baseline_meta["rules_fingerprint"],
+        )
+        self.assertEqual(
+            by_rule["telnet_exposed"]["contracts"]["evidence"][1]["rule_version"],
+            report["detector"]["rules_fingerprint"],
+        )
+        self.assertNotEqual(baseline_meta["rules_fingerprint"],
+                            report["detector"]["rules_fingerprint"])
+
+
 if __name__ == "__main__":
     unittest.main()

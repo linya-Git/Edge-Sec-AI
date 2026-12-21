@@ -30,6 +30,30 @@ def _compliance(report: dict) -> dict:
         report.get("devices") or [])
 
 
+def _baseline_html(detector: dict) -> str:
+    baseline = detector.get("baseline") or {}
+    if not baseline.get("enabled"):
+        return '<p class="meta">基线对比：未启用</p>'
+    return (
+        '<p class="meta">基线对比：'
+        f"{_esc(baseline.get('devices'))} 台设备 · "
+        f"漂移规则 {_esc(baseline.get('rule_count'))} 条 · "
+        f"指纹 {_esc(baseline.get('rules_fingerprint') or '—')}</p>"
+    )
+
+
+def _baseline_md(detector: dict) -> str:
+    baseline = detector.get("baseline") or {}
+    if not baseline.get("enabled"):
+        return "基线对比：未启用"
+    return (
+        "基线对比："
+        f"{_md(baseline.get('devices'))} 台设备 · "
+        f"漂移规则 {_md(baseline.get('rule_count'))} 条 · "
+        f"指纹 {_md(baseline.get('rules_fingerprint') or '—')}"
+    )
+
+
 def render_inventory_html(report: dict) -> str:
     """把 inventory 报告 dict 渲染成自包含 HTML（所有动态文本已转义）。"""
     summary = report.get("summary") or {}
@@ -87,6 +111,7 @@ def render_inventory_html(report: dict) -> str:
     detector_line = (
         f"<p class=\"meta\">检测规则：{_esc(detector.get('rule_count'))} 条 · "
         f"指纹 {_esc(detector.get('rules_fingerprint'))}</p>"
+        f"{_baseline_html(detector)}"
     )
     return f"""<!DOCTYPE html>
 <html lang="zh-CN">
@@ -156,6 +181,7 @@ def render_inventory_markdown(report: dict) -> str:
             f"检测规则：{_md(detector.get('rule_count'))} 条 · "
             f"指纹 {_md(detector.get('rules_fingerprint'))}"
         )
+        lines.append(_baseline_md(detector))
         lines.append("")
     lines.extend([
         "## 汇总",

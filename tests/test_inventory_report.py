@@ -84,6 +84,23 @@ class InventoryReportRenderTest(unittest.TestCase):
         self.assertNotIn("http://", page)
         self.assertNotIn("https://", page)
 
+    def test_html_and_markdown_show_baseline_status(self):
+        report = _report()
+        page = render_inventory_html(report)
+        self.assertIn("基线对比：未启用", page)
+        md = render_inventory_markdown(report)
+        self.assertIn("基线对比：未启用", md)
+        report["detector"]["baseline"] = {
+            "enabled": True, "devices": 2, "rule_count": 3,
+            "rules_fingerprint": "<fp-b>",
+        }
+        page = render_inventory_html(report)
+        self.assertIn("基线对比：2 台设备 · 漂移规则 3 条", page)
+        self.assertNotIn("<fp-b>", page)
+        self.assertIn("&lt;fp-b&gt;", page)
+        md = render_inventory_markdown(report)
+        self.assertIn("基线对比：2 台设备 · 漂移规则 3 条 · 指纹 &lt;fp-b&gt;", md)
+
     def test_html_escapes_dynamic_text(self):
         report = _report()
         obs = report["devices"][0]["observation"]

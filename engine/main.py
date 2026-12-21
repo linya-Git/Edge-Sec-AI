@@ -678,8 +678,10 @@ def _run_inventory(argv: list[str]) -> int:
         inventory_contracts,
         observation_evidence,
     )
+    from .detect.inventory import BASELINE_RULE_IDS, baseline_rules_fingerprint
 
     detector = InventoryDetector()
+    baseline_fingerprint = baseline_rules_fingerprint()
     devices = []
     by_severity: dict[str, int] = {}
     by_rule: dict[str, int] = {}
@@ -694,9 +696,14 @@ def _run_inventory(argv: list[str]) -> int:
             by_severity[finding.severity] = by_severity.get(finding.severity, 0) + 1
             by_rule[finding.rule_id] = by_rule.get(finding.rule_id, 0) + 1
             row = finding.to_dict()
+            rule_version = (
+                baseline_fingerprint
+                if finding.rule_id in BASELINE_RULE_IDS
+                else detector.fingerprint
+            )
             row["contracts"] = inventory_contracts(
                 observation, finding,
-                rule_version=detector.fingerprint,
+                rule_version=rule_version,
                 asset=asset, observation_ev=observation_ev,
             )
             finding_rows.append(row)
@@ -716,7 +723,7 @@ def _run_inventory(argv: list[str]) -> int:
         render_inventory_markdown,
     )
 
-    from .detect.inventory import BASELINE_RULES, baseline_rules_fingerprint
+    from .detect.inventory import BASELINE_RULES
 
     report = {
         "schema_version": "1.0",
@@ -729,7 +736,7 @@ def _run_inventory(argv: list[str]) -> int:
                 "devices": len(baseline) if baseline is not None else 0,
                 "rule_count": len(BASELINE_RULES) if baseline is not None else 0,
                 "rules_fingerprint": (
-                    baseline_rules_fingerprint() if baseline is not None else None
+                    baseline_fingerprint if baseline is not None else None
                 ),
             },
         },
