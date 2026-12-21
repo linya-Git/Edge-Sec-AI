@@ -37,6 +37,12 @@ python3 -m engine.main doctor --cloud-file examples/cloud-resources.jsonl
 python3 -m engine.main doctor --web-file examples/web-access.jsonl
 ```
 
+`host-snapshots.jsonl` 是合成离线主机快照（主机名示例域，非真实主机，schema 1.0），用来检查 host provider 与连接器 schema：
+
+```bash
+python3 -m engine.main doctor --host-file examples/host-snapshots.jsonl
+```
+
 跨域统一报告（一次汇总四类离线快照，只读、离线）：
 
 ```bash

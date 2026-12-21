@@ -20,6 +20,7 @@ from engine.providers.base import Capability
 from engine.providers.cloud import CloudConfigProvider
 from engine.providers.codetree import CodeTreeProvider
 from engine.providers.flows import FlowFileProvider
+from engine.providers.host import HostSnapshotProvider
 from engine.providers.inventory import InventoryFileProvider
 from engine.providers.logfile import LogFileProvider
 from engine.providers.registry import ProviderRegistry
@@ -91,6 +92,13 @@ class Platform:
                     )
             elif isinstance(provider, WebLogProvider) and health.status == "ready":
                 probe = _probe_web_connector(provider)
+                entry["connector"] = probe
+                if not probe["ok"]:
+                    issues.append(
+                        f"provider {provider.name}：连接器校验失败（{probe['error']}）"
+                    )
+            elif isinstance(provider, HostSnapshotProvider) and health.status == "ready":
+                probe = _probe_host_connector(provider)
                 entry["connector"] = probe
                 if not probe["ok"]:
                     issues.append(
@@ -305,6 +313,27 @@ def _probe_web_connector(provider: WebLogProvider) -> dict:
     }
 
 
+def _probe_host_connector(provider: HostSnapshotProvider) -> dict:
+    """用 HostSnapshotConnector 试读少量行，确认主机快照符合 schema。"""
+    from engine.connectors import ConnectorError
+    from engine.connectors.host import HOST_SCHEMA_VERSION, HostSnapshotConnector
+
+    try:
+        records = HostSnapshotConnector(provider.path, max_records=5).records()
+    except (ConnectorError, ValueError) as exc:
+        return {
+            "schema_version": HOST_SCHEMA_VERSION,
+            "ok": False,
+            "checked": 0,
+            "error": str(exc),
+        }
+    return {
+        "schema_version": HOST_SCHEMA_VERSION,
+        "ok": True,
+        "checked": len(records),
+    }
+
+
 def _packs() -> tuple[DomainPack, ...]:
     return BUILTIN_PACKS
 
@@ -318,6 +347,7 @@ def build_platform(
     flow_file: str | Path | None = None,
     cloud_file: str | Path | None = None,
     web_file: str | Path | None = None,
+    host_file: str | Path | None = None,
 ) -> Platform:
     """装配内置 provider/pack 与策略门；装配期失败直接抛出，不静默降级。"""
     registry = ProviderRegistry()
@@ -327,6 +357,7 @@ def build_platform(
     registry.register(FlowFileProvider(flow_file))
     registry.register(CloudConfigProvider(cloud_file))
     registry.register(WebLogProvider(web_file))
+    registry.register(HostSnapshotProvider(host_file))
 
     packs = PackRegistry()
     for pack in _packs():

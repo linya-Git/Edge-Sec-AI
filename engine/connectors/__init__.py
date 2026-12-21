@@ -17,6 +17,11 @@ from engine.connectors.flows import (
     FlowConnector,
     FlowRecord,
 )
+from engine.connectors.host import (
+    HOST_SCHEMA_VERSION,
+    HostSnapshot,
+    HostSnapshotConnector,
+)
 from engine.connectors.inventory import (
     DeviceObservation,
     InventoryConnector,
@@ -39,6 +44,9 @@ __all__ = [
     "FLOW_SCHEMA_VERSION",
     "FlowConnector",
     "FlowRecord",
+    "HOST_SCHEMA_VERSION",
+    "HostSnapshot",
+    "HostSnapshotConnector",
     "InventoryConnector",
     "LogConnector",
     "MAX_RECORD_CHARS",

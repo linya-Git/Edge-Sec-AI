@@ -10,6 +10,7 @@ from engine.providers.base import (
 from engine.providers.cloud import CloudConfigProvider
 from engine.providers.codetree import CodeFile, CodeTreeProvider, CodeTreeScan
 from engine.providers.flows import FlowFileProvider
+from engine.providers.host import HostSnapshotProvider
 from engine.providers.inventory import InventoryFileProvider
 from engine.providers.logfile import LogFileProvider
 from engine.providers.registry import ProviderRegistry
@@ -24,6 +25,7 @@ __all__ = [
     "CloudConfigProvider",
     "CodeTreeScan",
     "FlowFileProvider",
+    "HostSnapshotProvider",
     "InventoryFileProvider",
     "LogFileProvider",
     "Provider",
