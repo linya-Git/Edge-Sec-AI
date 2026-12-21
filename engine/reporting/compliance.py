@@ -41,6 +41,13 @@ CATEGORY_CONTROLS: dict[str, tuple[str, ...]] = {
     "正常公钥登录": (),  # 正常事件，不对应风险控制项
 }
 
+# 被动设备快照规则类别 → 控制项编号（与日志类别分开，避免混用）。
+INVENTORY_CATEGORY_CONTROLS: dict[str, tuple[str, ...]] = {
+    "不安全管理服务": ("8.1.4.1", "8.1.4.4"),
+    "明文医疗协议": ("8.1.4.4", "8.1.4.8"),
+    "明文工控协议": ("8.1.4.4", "8.1.4.8"),
+}
+
 
 def control_title(control_id: str) -> str:
     name = CONTROL_TITLES.get(control_id)
@@ -50,6 +57,11 @@ def control_title(control_id: str) -> str:
 def category_controls(category: str) -> tuple[str, ...]:
     """返回类别对应的控制项编号；未知类别返回空元组（不猜测）。"""
     return CATEGORY_CONTROLS.get(category, ())
+
+
+def inventory_category_controls(category: str) -> tuple[str, ...]:
+    """被动快照类别对应的控制项编号；未知类别返回空元组（不猜测）。"""
+    return INVENTORY_CATEGORY_CONTROLS.get(category, ())
 
 
 def build_compliance(rows: list[dict]) -> dict:
@@ -84,12 +96,45 @@ def build_compliance(rows: list[dict]) -> dict:
     }
 
 
+def build_inventory_compliance(devices: list[dict]) -> dict:
+    """按被动快照规则命中统计控制项（只看 findings 的类别元数据）。"""
+    controls: dict[str, dict] = {}
+    unmapped: set[str] = set()
+    for device in devices or []:
+        for finding in device.get("findings") or []:
+            category = finding.get("category") or "unknown"
+            refs = inventory_category_controls(category)
+            if not refs:
+                unmapped.add(category)
+                continue
+            for ref in refs:
+                entry = controls.setdefault(ref, {"count": 0, "categories": set()})
+                entry["count"] += 1
+                entry["categories"].add(category)
+    ordered = {
+        control_title(ref): {
+            "count": entry["count"],
+            "categories": sorted(entry["categories"]),
+        }
+        for ref, entry in sorted(controls.items())
+    }
+    return {
+        "standard": STANDARD,
+        "note": "参考映射，不构成合规结论；仅统计被动发现规则命中，结论仍需人工复核。",
+        "controls": ordered,
+        "unmapped_categories": sorted(unmapped),
+    }
+
+
 __all__ = [
     "CATEGORY_CONTROLS",
     "CONTROL_TITLES",
+    "INVENTORY_CATEGORY_CONTROLS",
     "NOTE",
     "STANDARD",
     "build_compliance",
+    "build_inventory_compliance",
     "category_controls",
     "control_title",
+    "inventory_category_controls",
 ]
