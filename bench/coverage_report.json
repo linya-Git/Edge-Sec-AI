@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T17:58:29-07:00",
+  "generated_at": "2026-12-20T18:35:27-07:00",
   "note": "域覆盖状态与五件套判定见 docs/能力覆盖矩阵.md；本报告只汇总评测证据与门禁结果。",
   "gates": {
     "detect_rules": {
@@ -26,6 +26,15 @@
       "rule_count": 9,
       "case_count": 20,
       "passed": 20,
+      "failed": 0,
+      "ok": true,
+      "mismatches": []
+    },
+    "flow_rules": {
+      "fingerprint": "5c61a25a053b2fd2",
+      "rule_count": 9,
+      "case_count": 13,
+      "passed": 13,
       "failed": 0,
       "ok": true,
       "mismatches": []
@@ -122,6 +131,22 @@
         "gate_passed": 20
       },
       "caveat": "固定集合成样例，无真实医院设备快照；只防回退，不主动探测"
+    },
+    {
+      "domain": "网络（流快照规则）",
+      "dataset": "合成网络流快照固定集",
+      "evidence_level": "E2（合成）",
+      "sources": [
+        "bench/flow_gate.py"
+      ],
+      "rule_count": 9,
+      "rules_fingerprint": "5c61a25a053b2fd2",
+      "metrics": {
+        "gate_ok": true,
+        "gate_cases": 13,
+        "gate_passed": 13
+      },
+      "caveat": "固定集合成样例，无真实流量快照；只防回退，不抓包、不主动探测"
     }
   ]
 }

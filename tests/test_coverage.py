@@ -11,6 +11,7 @@ from bench.coverage import (
     code_domain,
     csic_domain,
     evaluate,
+    flow_domain,
     gym_domain,
     inventory_domain,
     main,
@@ -95,6 +96,19 @@ class DomainTest(unittest.TestCase):
         self.assertEqual(d["evidence_level"], "E2（合成）")
 
 
+    def test_flow_domain_with_and_without_gate(self):
+        d = flow_domain(None)
+        self.assertIsNone(d["rule_count"])
+        self.assertIsNone(d["metrics"]["gate_ok"])
+        gate = {"ok": True, "case_count": 13, "passed": 13,
+                "rule_count": 9, "fingerprint": "fp"}
+        d = flow_domain(gate)
+        self.assertTrue(d["metrics"]["gate_ok"])
+        self.assertEqual(d["rule_count"], 9)
+        self.assertEqual(d["metrics"]["gate_cases"], 13)
+        self.assertEqual(d["evidence_level"], "E2（合成）")
+
+
 class ReportTest(unittest.TestCase):
     def test_render_md_escapes_nothing_and_lists_domains(self):
         report = evaluate(with_gates=False)
@@ -108,7 +122,10 @@ class ReportTest(unittest.TestCase):
         self.assertIsNone(report["gates"]["detect_rules"])
         self.assertIsNone(report["gates"]["codescan_rules"])
         self.assertIsNone(report["gates"]["inventory_rules"])
+        self.assertIsNone(report["gates"]["flow_rules"])
         self.assertNotIn("OT/医疗设备（被动快照）",
+                         [d["domain"] for d in report["domains"]])
+        self.assertNotIn("网络（流快照规则）",
                          [d["domain"] for d in report["domains"]])
         self.assertGreaterEqual(len(report["domains"]), 4)
 
@@ -122,6 +139,12 @@ class ReportTest(unittest.TestCase):
         md = render_md(report)
         self.assertIn("被动快照规则门禁", md)
         self.assertIn(gate["fingerprint"], md)
+        flow = report["gates"]["flow_rules"]
+        self.assertTrue(flow["ok"])
+        self.assertEqual(flow["passed"], flow["case_count"])
+        self.assertIn("网络（流快照规则）", domains)
+        self.assertIn("网络流规则门禁", md)
+        self.assertIn(flow["fingerprint"], md)
 
     def test_cli_writes_files_without_gates(self):
         with tempfile.TemporaryDirectory() as tmp:
