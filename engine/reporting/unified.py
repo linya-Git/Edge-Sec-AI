@@ -251,6 +251,27 @@ def _domain_table_html(entry: dict) -> str:
     )
 
 
+def _pack_html(report: dict) -> str:
+    pack = report.get("pack") or {}
+    if not pack:
+        return ""
+    return (
+        f'<p class="meta">垂直包：{_esc(pack.get("title"))}（{_esc(pack.get("id"))}）'
+        f' · 状态 {_esc(pack.get("status"))} · 证据等级 {_esc(pack.get("evidence_level"))}</p>\n'
+    )
+
+
+def _pack_md_lines(report: dict) -> list[str]:
+    pack = report.get("pack") or {}
+    if not pack:
+        return []
+    return [
+        f"> 垂直包：{_md(pack.get('title'))}（{_md(pack.get('id'))}）"
+        f" · 状态 {_md(pack.get('status'))} · 证据等级 {_md(pack.get('evidence_level'))}",
+        "",
+    ]
+
+
 def render_unified_html(report: dict) -> str:
     """把统一报告 dict 渲染成自包含 HTML（所有动态文本已转义）。"""
     summary = report.get("summary") or {}
@@ -299,7 +320,7 @@ th {{ background: #f6f8fa; }}
 <body>
 <h1>Sec-AI 跨域统一检测报告</h1>
 <p class="meta">报告 schema {_esc(report.get('schema_version'))} · 生成时间：{_esc(report.get('generated_at') or '—')}</p>
-<p class="meta">{_esc(report.get('note'))}</p>
+{_pack_html(report)}<p class="meta">{_esc(report.get('note'))}</p>
 <div class="summary">
 <div class="card">域<b>{_esc(summary.get('domains', 0))}</b></div>
 <div class="card">发现<b>{_esc(summary.get('findings', 0))}</b></div>
@@ -335,6 +356,7 @@ def render_unified_markdown(report: dict) -> str:
         f"报告 schema {_md(report.get('schema_version'))} · "
         f"生成时间：{_md(report.get('generated_at') or '—')}",
         "",
+        *_pack_md_lines(report),
         f"> {_md(report.get('note'))}",
         "",
         "## 汇总",

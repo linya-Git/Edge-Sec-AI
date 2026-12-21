@@ -52,6 +52,13 @@ python3 -m engine.main identity examples/identity-snapshots.jsonl
 python3 -m engine.main identity examples/identity-snapshots.jsonl --out-md /tmp/identity.md
 ```
 
+包级统一运行（按垂直包声明选择允许域并出统一报告，只读、离线）：
+
+```bash
+python3 -m engine.main runpack hospital-edge --log examples/sample-alerts.jsonl --host examples/host-snapshots.jsonl --inventory examples/passive-devices.jsonl --flow examples/network-flows.jsonl --web examples/web-access.jsonl --code examples/vulnerable --out-md /tmp/hospital-edge.md
+python3 -m engine.main runpack enterprise --identity examples/identity-snapshots.jsonl --cloud examples/cloud-resources.jsonl --flow examples/network-flows.jsonl --out-md /tmp/enterprise.md
+```
+
 跨域统一报告（一次汇总日志、主机、身份/账号、四类离线快照与代码扫描，只读、离线）：
 
 ```bash

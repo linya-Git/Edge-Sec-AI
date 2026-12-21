@@ -55,6 +55,7 @@ CLOUD_SUBCOMMAND = "cloud"
 WEB_SUBCOMMAND = "web"
 HOST_SUBCOMMAND = "host"
 IDENTITY_SUBCOMMAND = "identity"
+RUNPACK_SUBCOMMAND = "runpack"
 OVERVIEW_SUBCOMMAND = "overview"
 
 
@@ -104,6 +105,10 @@ def _is_host(argv: list[str]) -> bool:
 
 def _is_identity(argv: list[str]) -> bool:
     return bool(argv) and argv[0] == IDENTITY_SUBCOMMAND
+
+
+def _is_runpack(argv: list[str]) -> bool:
+    return bool(argv) and argv[0] == RUNPACK_SUBCOMMAND
 
 
 def _is_overview(argv: list[str]) -> bool:
@@ -312,6 +317,30 @@ def build_overview_parser() -> argparse.ArgumentParser:
         description="跨域统一报告：汇总日志研判、主机快照、身份/账号快照、被动设备/网络流/云配置/Web 访问日志快照与代码扫描的确定性发现（只读、离线、干跑）。",
     )
     parser.add_argument(OVERVIEW_SUBCOMMAND, help="子命令字面量（overview）")
+    parser.add_argument("--log", metavar="PATH", help="告警/日志文件（JSON/JSONL/文本，cpu 规则研判）")
+    parser.add_argument("--host", metavar="PATH", help="离线主机快照 JSONL")
+    parser.add_argument("--identity", metavar="PATH", help="离线身份/账号快照 JSONL")
+    parser.add_argument("--inventory", metavar="PATH", help="被动发现设备快照 JSONL")
+    parser.add_argument("--flow", metavar="PATH", help="离线网络流快照 JSONL")
+    parser.add_argument("--cloud", metavar="PATH", help="离线云资源配置快照 JSONL")
+    parser.add_argument("--web", metavar="PATH", help="离线 Web 访问日志快照 JSONL")
+    parser.add_argument("--code", metavar="PATH", help="代码目录（SAST 粗筛，不调用模型）")
+    parser.add_argument("--max-records", type=int, default=1000,
+                        help="每个域最多读取记录数/文件数（默认 1000）")
+    parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
+    parser.add_argument("--out-md", metavar="PATH", help="Markdown 报告输出路径")
+    parser.add_argument("--json", action="store_true", help="输出 JSON")
+    return parser
+
+
+def build_runpack_parser() -> argparse.ArgumentParser:
+    """包级统一运行子命令：按垂直包声明选择允许的域输入并出统一报告。"""
+    parser = argparse.ArgumentParser(
+        prog="edge-secai runpack",
+        description="包级统一运行：按垂直包声明的 provider 选择允许的域输入，汇总统一报告（只读、离线、干跑）。",
+    )
+    parser.add_argument(RUNPACK_SUBCOMMAND, help="子命令字面量（runpack）")
+    parser.add_argument("pack", nargs="?", help="垂直包 ID（如 hospital-edge / enterprise / code-security）")
     parser.add_argument("--log", metavar="PATH", help="告警/日志文件（JSON/JSONL/文本，cpu 规则研判）")
     parser.add_argument("--host", metavar="PATH", help="离线主机快照 JSONL")
     parser.add_argument("--identity", metavar="PATH", help="离线身份/账号快照 JSONL")
@@ -626,6 +655,8 @@ def run(argv: list[str] | None = None) -> int:
         return _run_host(argv)
     if _is_identity(argv):
         return _run_identity(argv)
+    if _is_runpack(argv):
+        return _run_runpack(argv)
     if _is_overview(argv):
         return _run_overview(argv)
     return _run_alert(argv)
@@ -1693,6 +1724,127 @@ def _run_identity(argv: list[str]) -> int:
             flush=True,
         )
     return EXIT_FINDINGS if findings else EXIT_OK
+
+
+def _run_runpack(argv: list[str]) -> int:
+    """包级统一运行：按垂直包声明的 provider 选择允许的域输入并出统一报告。"""
+    from .connectors import ConnectorError
+    from .packs.builtin import BUILTIN_PACKS
+    from .reporting.unified import (
+        DOMAIN_LABELS,
+        build_unified_report,
+        render_unified_html,
+        render_unified_markdown,
+    )
+
+    args = build_runpack_parser().parse_args(argv)
+    if not args.pack:
+        print("错误：需要指定垂直包 ID", file=sys.stderr)
+        return EXIT_USAGE
+    pack = next((item for item in BUILTIN_PACKS if item.id == args.pack), None)
+    if pack is None:
+        available = "/".join(sorted(item.id for item in BUILTIN_PACKS))
+        print(f"错误：未知垂直包：{args.pack}（可选：{available}）", file=sys.stderr)
+        return EXIT_USAGE
+    provider_by_domain = {
+        "logs": "logfile", "host": "host", "identity": "identity",
+        "inventory": "inventory", "flow": "flow", "cloud": "cloud",
+        "web": "web", "code": "codetree",
+    }
+    flag_by_domain = {
+        "logs": "--log", "host": "--host", "identity": "--identity",
+        "inventory": "--inventory", "flow": "--flow", "cloud": "--cloud",
+        "web": "--web", "code": "--code",
+    }
+    all_requested = [
+        ("logs", args.log, _overview_log_report),
+        ("host", args.host, _overview_host_report),
+        ("identity", args.identity, _overview_identity_report),
+        ("inventory", args.inventory, _overview_inventory_report),
+        ("flow", args.flow, _overview_flow_report),
+        ("cloud", args.cloud, _overview_cloud_report),
+        ("web", args.web, _overview_web_report),
+        ("code", args.code, _overview_code_report),
+    ]
+    allowed = [
+        (domain, path, builder) for domain, path, builder in all_requested
+        if provider_by_domain[domain] in pack.providers
+    ]
+    for domain, path, _ in all_requested:
+        if path and provider_by_domain[domain] not in pack.providers:
+            print(
+                f"错误：域 {DOMAIN_LABELS[domain]} 不属于包 {pack.title}（{pack.id}）",
+                file=sys.stderr,
+            )
+            return EXIT_USAGE
+    requested = [(domain, path, builder) for domain, path, builder in allowed if path]
+    if not requested:
+        flags = "/".join(flag_by_domain[domain] for domain, _, _ in allowed)
+        print(
+            f"错误：包 {pack.title}（{pack.id}）至少需要一个域的输入（{flags}）",
+            file=sys.stderr,
+        )
+        return EXIT_USAGE
+    if args.max_records <= 0:
+        print("错误：--max-records 必须为正", file=sys.stderr)
+        return EXIT_USAGE
+    parts: dict[str, dict] = {}
+    for domain, path, builder in requested:
+        try:
+            parts[domain] = builder(path, args.max_records)
+        except _InputError:
+            print(f"错误：{domain} 输入不可用：{path}", file=sys.stderr)
+            return EXIT_USAGE
+        except (ConnectorError, ValueError) as exc:
+            label = "输入不可用" if domain == "code" else "快照不可用"
+            print(f"错误：{domain} {label}：{exc}", file=sys.stderr)
+            return EXIT_USAGE
+    report = build_unified_report(parts)
+    report["pack"] = {
+        "id": pack.id,
+        "title": pack.title,
+        "status": pack.status,
+        "evidence_level": pack.evidence_level,
+        "domains": list(pack.domains),
+        "providers": list(pack.providers),
+    }
+    try:
+        if args.out_html:
+            Path(args.out_html).write_text(
+                render_unified_html(report), encoding="utf-8")
+        if args.out_md:
+            Path(args.out_md).write_text(
+                render_unified_markdown(report), encoding="utf-8")
+    except OSError as exc:
+        print(f"错误：报告写入失败：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False), flush=True)
+    else:
+        for entry in report["domains"]:
+            severity = "、".join(
+                f"{k}×{v}" for k, v in entry["by_severity"].items()
+            ) or "—"
+            print(
+                f"域 {DOMAIN_LABELS[entry['domain']]}：条目 {entry['items']} · "
+                f"发现 {entry['findings']} · 级别 {severity} · "
+                f"规则 {entry['rule_count']} 条 · 指纹 {entry['rules_fingerprint']}",
+                flush=True,
+            )
+            for row in entry["rows"]:
+                print(
+                    f"  [{row['severity']}] {row['category']}：{row['reason']}"
+                    f"（{row['evidence']}）· {row['target']} · "
+                    f"{row['finding_id']} · {row['verification_status']}",
+                    flush=True,
+                )
+        summary = report["summary"]
+        print(
+            f"包 {pack.title}（{pack.id}）· 域 {summary['domains']} 个 · "
+            f"发现 {summary['findings']} 条",
+            flush=True,
+        )
+    return EXIT_FINDINGS if report["summary"]["findings"] else EXIT_OK
 
 
 def _run_overview(argv: list[str]) -> int:
