@@ -63,11 +63,19 @@ python3 "$LAB_DIR/collect.py" \
 
 echo "==> 运行平台离线检测（overview）"
 cd "$ROOT_DIR"
+set +e
 python3 -m engine.main overview \
   --host "$RUN_DIR/host.jsonl" \
   --web "$RUN_DIR/web.jsonl" \
   --out-html "$RUN_DIR/report.html" \
   --out-md "$RUN_DIR/report.md"
+overview_code=$?
+set -e
+# overview：0=无发现，1=有候选发现（正常），>=2=输入或运行错误。
+if [ "$overview_code" -ge 2 ]; then
+  echo "检测失败（overview 退出码 $overview_code）" >&2
+  exit "$overview_code"
+fi
 
 echo "==> 完成：$RUN_DIR"
 echo "    报告：$RUN_DIR/report.html"

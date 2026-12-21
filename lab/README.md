@@ -32,6 +32,14 @@ bash lab/run.sh
 
 第一次会构建 `debian:bookworm-slim` 目标容器，需要能拉取基础镜像与安装 `nginx-light`、`socat`、`curl` 等包。
 
+如果拉取 Docker Hub 超时（国内常见），换一个可达的镜像站作基础镜像即可，apt 仍走 `deb.debian.org`：
+
+```bash
+BASE_IMAGE=docker.m.daocloud.io/library/debian:bookworm-slim bash lab/run.sh
+```
+
+也可以用任意本地已存在的 Debian 系镜像：`BASE_IMAGE=<你的镜像> bash lab/run.sh`。
+
 每次运行生成到：
 
 ```text

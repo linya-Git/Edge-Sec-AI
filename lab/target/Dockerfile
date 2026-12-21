@@ -12,6 +12,10 @@ RUN apt-get update \
 
 COPY nginx.conf /etc/nginx/nginx.conf
 
+# 一个正常首页：`/` 返回 200，未知路径返回 404，便于观察扫描类日志。
+RUN mkdir -p /usr/share/nginx/html \
+    && printf 'Sec-AI lab target\n' > /usr/share/nginx/html/index.html
+
 EXPOSE 80
 
 CMD ["nginx", "-g", "daemon off;"]
