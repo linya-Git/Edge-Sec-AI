@@ -53,6 +53,7 @@ INVENTORY_SUBCOMMAND = "inventory"
 FLOW_SUBCOMMAND = "flow"
 CLOUD_SUBCOMMAND = "cloud"
 WEB_SUBCOMMAND = "web"
+HOST_SUBCOMMAND = "host"
 OVERVIEW_SUBCOMMAND = "overview"
 
 
@@ -94,6 +95,10 @@ def _is_cloud(argv: list[str]) -> bool:
 
 def _is_web(argv: list[str]) -> bool:
     return bool(argv) and argv[0] == WEB_SUBCOMMAND
+
+
+def _is_host(argv: list[str]) -> bool:
+    return bool(argv) and argv[0] == HOST_SUBCOMMAND
 
 
 def _is_overview(argv: list[str]) -> bool:
@@ -249,6 +254,20 @@ def build_cloud_parser() -> argparse.ArgumentParser:
                         help="回放 cloud trace 文件（不重新检测）")
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
     parser.add_argument("--out-md", metavar="PATH", help="Markdown 报告输出路径")
+    parser.add_argument("--json", action="store_true", help="输出 JSON")
+    return parser
+
+
+def build_host_parser() -> argparse.ArgumentParser:
+    """主机快照检测子命令：只读离线快照→确定性规则→候选发现。"""
+    parser = argparse.ArgumentParser(
+        prog="edge-secai host",
+        description="主机/端点快照检测：只读离线快照→确定性规则→候选发现（不连主机、不执行命令）。",
+    )
+    parser.add_argument(HOST_SUBCOMMAND, help="子命令字面量（host）")
+    parser.add_argument("input", nargs="?", help="离线主机快照 JSONL")
+    parser.add_argument("--max-records", type=int, default=1000,
+                        help="最多读取主机记录数（默认 1000）")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
     return parser
 
@@ -568,6 +587,8 @@ def run(argv: list[str] | None = None) -> int:
         return _run_cloud(argv)
     if _is_web(argv):
         return _run_web(argv)
+    if _is_host(argv):
+        return _run_host(argv)
     if _is_overview(argv):
         return _run_overview(argv)
     return _run_alert(argv)
@@ -1326,6 +1347,66 @@ def _overview_code_report(path: str, max_records: int) -> dict:
         "compliance": build_code_compliance(rows),
         "findings": rows,
     }
+
+
+def _run_host(argv: list[str]) -> int:
+    """主机快照检测：只读离线快照→确定性规则→候选发现（不连主机、不执行命令）。"""
+    from .connectors import ConnectorError, HostSnapshotConnector
+    from .detect.host import HostDetector
+
+    args = build_host_parser().parse_args(argv)
+    if not args.input:
+        print("错误：需要指定主机快照文件", file=sys.stderr)
+        return EXIT_USAGE
+    if args.max_records <= 0:
+        print("错误：--max-records 必须为正", file=sys.stderr)
+        return EXIT_USAGE
+    try:
+        snapshots = HostSnapshotConnector(
+            args.input, max_records=args.max_records
+        ).records()
+    except (ConnectorError, ValueError) as exc:
+        print(f"错误：快照不可用：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+    detector = HostDetector()
+    findings = detector.detect(snapshots)
+    by_severity: dict[str, int] = {}
+    by_rule: dict[str, int] = {}
+    for finding in findings:
+        by_severity[finding.severity] = by_severity.get(finding.severity, 0) + 1
+        by_rule[finding.rule_id] = by_rule.get(finding.rule_id, 0) + 1
+    summary = {
+        "hosts": len(snapshots),
+        "findings": len(findings),
+        "by_severity": dict(sorted(by_severity.items())),
+        "by_rule": dict(sorted(by_rule.items())),
+    }
+    report = {
+        "schema_version": "1.0",
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "detector": {
+            "rule_count": detector.count,
+            "rules_fingerprint": detector.fingerprint,
+        },
+        "summary": summary,
+        "findings": [finding.to_dict() for finding in findings],
+    }
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False), flush=True)
+    else:
+        for finding in findings:
+            print(
+                f"[{finding.severity}] {finding.category}：{finding.reason}"
+                f"（{finding.evidence}）· {finding.hostname} · "
+                f"{finding.finding_id} · {finding.verification_status}",
+                flush=True,
+            )
+        print(
+            f"主机 {summary['hosts']} 台 · 发现 {summary['findings']} 条 · "
+            f"规则 {detector.count} 条 · 指纹 {detector.fingerprint}",
+            flush=True,
+        )
+    return EXIT_FINDINGS if findings else EXIT_OK
 
 
 def _run_overview(argv: list[str]) -> int:

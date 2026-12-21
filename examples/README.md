@@ -41,6 +41,7 @@ python3 -m engine.main doctor --web-file examples/web-access.jsonl
 
 ```bash
 python3 -m engine.main doctor --host-file examples/host-snapshots.jsonl
+python3 -m engine.main host examples/host-snapshots.jsonl
 ```
 
 跨域统一报告（一次汇总四类离线快照，只读、离线）：
