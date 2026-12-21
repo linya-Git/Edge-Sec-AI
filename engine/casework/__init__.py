@@ -11,6 +11,7 @@ from engine.casework.case import (
 from engine.casework.agent import AGENT_TOOLS, AgentRun, AgentStep, run_agent
 from engine.casework.cloud_case import CLOUD_BACKEND, run_cloud_case
 from engine.casework.flow_case import FLOW_BACKEND, run_flow_case
+from engine.casework.host_case import HOST_BACKEND, run_host_case
 from engine.casework.inventory_case import INVENTORY_BACKEND, run_inventory_case
 from engine.casework.web_case import WEB_BACKEND, run_web_case
 from engine.casework.summary import Summary, SummaryBackend, summarize_case
@@ -42,6 +43,7 @@ __all__ = [
     "CodeFindingProvider",
     "Evidence",
     "FLOW_BACKEND",
+    "HOST_BACKEND",
     "INVENTORY_BACKEND",
     "OllamaChat",
     "ReplayReport",
@@ -63,6 +65,7 @@ __all__ = [
     "replay_record",
     "run_case",
     "run_flow_case",
+    "run_host_case",
     "run_inventory_case",
     "run_web_case",
     "summarize_case",

@@ -268,6 +268,10 @@ def build_host_parser() -> argparse.ArgumentParser:
     parser.add_argument("input", nargs="?", help="离线主机快照 JSONL")
     parser.add_argument("--max-records", type=int, default=1000,
                         help="最多读取主机记录数（默认 1000）")
+    parser.add_argument("--trace", metavar="PATH",
+                        help="把每条规则命中写成 case JSONL trace（元数据）")
+    parser.add_argument("--replay", metavar="TRACE",
+                        help="回放 host trace 文件（不重新检测）")
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
     parser.add_argument("--out-md", metavar="PATH", help="Markdown 报告输出路径")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
@@ -1357,6 +1361,29 @@ def _run_host(argv: list[str]) -> int:
     from .detect.host import HostDetector
 
     args = build_host_parser().parse_args(argv)
+    if args.replay:
+        if args.input:
+            print("错误：--replay 不接受 input 参数", file=sys.stderr)
+            return EXIT_USAGE
+        from .casework.trace import TraceError, replay
+
+        try:
+            result = replay(args.replay)
+        except (TraceError, OSError) as exc:
+            print(f"错误：trace 不可回放：{exc}", file=sys.stderr)
+            return EXIT_USAGE
+        if args.json:
+            print(json.dumps(result.to_dict(), ensure_ascii=False), flush=True)
+        else:
+            print(f"回放：检查 {result.checked} 条，匹配 {result.matched} 条，"
+                  f"跳过 {len(result.skipped)} 条", flush=True)
+            for item in result.mismatches:
+                print(f"  不一致：{item}", flush=True)
+            for item in result.skipped:
+                print(f"  跳过：{item}", flush=True)
+            if result.ok and not result.skipped:
+                print("回放通过", flush=True)
+        return EXIT_OK if result.ok else EXIT_FINDINGS
     if not args.input:
         print("错误：需要指定主机快照文件", file=sys.stderr)
         return EXIT_USAGE
@@ -1376,6 +1403,8 @@ def _run_host(argv: list[str]) -> int:
     findings = detector.detect(snapshots)
     snapshots_by_key = {snapshot.host_key: snapshot for snapshot in snapshots}
     finding_rows = []
+    cases = []
+    case_index = 0
     by_severity: dict[str, int] = {}
     by_rule: dict[str, int] = {}
     for finding in findings:
@@ -1385,6 +1414,14 @@ def _run_host(argv: list[str]) -> int:
         row = finding.to_dict()
         row["contracts"] = host_contracts(
             finding, rule_version=detector.fingerprint, snapshot=snapshot)
+        if args.trace:
+            from .casework.host_case import run_host_case
+
+            cases.append(run_host_case(
+                finding, rule_version=detector.fingerprint,
+                snapshot=snapshot, index=case_index,
+            ))
+            case_index += 1
         finding_rows.append(row)
     summary = {
         "hosts": len(snapshots),
@@ -1406,6 +1443,14 @@ def _run_host(argv: list[str]) -> int:
         "compliance": build_host_compliance(finding_rows),
         "findings": finding_rows,
     }
+    if args.trace:
+        from .casework.trace import write_traces
+
+        try:
+            write_traces(args.trace, cases)
+        except OSError as exc:
+            print(f"错误：trace 写入失败：{exc}", file=sys.stderr)
+            return EXIT_USAGE
     try:
         if args.out_html:
             Path(args.out_html).write_text(
