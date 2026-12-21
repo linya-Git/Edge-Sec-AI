@@ -145,6 +145,9 @@ class FlowPlatformTest(unittest.TestCase):
         self.assertTrue(entry["connector"]["ok"])
         self.assertEqual(entry["connector"]["checked"], 3)
         self.assertEqual(entry["connector"]["schema_version"], "1.0")
+        pack = next(p for p in report["packs"] if p["id"] == "hospital-edge")
+        self.assertIn("flow", pack["providers"])
+        self.assertIn("网络", pack["domains"])
 
     def test_doctor_reports_invalid_flow_as_issue(self):
         with tempfile.TemporaryDirectory() as td:
