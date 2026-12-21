@@ -12,8 +12,11 @@ from pathlib import Path
 from engine import main as engine_main
 from engine.connectors.inventory import DeviceObservation
 from engine.detect.inventory import (
+    BASELINE_RULES,
     INVENTORY_RULES,
     InventoryDetector,
+    baseline_rules_fingerprint,
+    build_baseline,
     inventory_rules_fingerprint,
 )
 
@@ -86,6 +89,45 @@ class InventoryDetectorTest(unittest.TestCase):
         )
         self.assertNotEqual(inventory_rules_fingerprint(changed), base)
         self.assertEqual(InventoryDetector().count, len(INVENTORY_RULES))
+
+
+class InventoryBaselineTest(unittest.TestCase):
+    def test_build_baseline_merges_same_ip(self):
+        first = _observation(ip="192.0.2.30", open_ports=[80], protocols=["HTTP"])
+        second = _observation(ip="192.0.2.30", open_ports=[443],
+                              protocols=["https"], observed_at="2026-12-19T08:00:00Z")
+        baseline = build_baseline([first, second])
+        self.assertEqual(set(baseline), {"192.0.2.30"})
+        self.assertEqual(baseline["192.0.2.30"].ports, frozenset({80, 443}))
+        self.assertEqual(baseline["192.0.2.30"].protocols,
+                         frozenset({"http", "https"}))
+
+    def test_baseline_drift_findings(self):
+        detector = InventoryDetector()
+        baseline = build_baseline([_observation(ip="192.0.2.30", open_ports=[80],
+                                                protocols=["http"])])
+        same = _observation(ip="192.0.2.30", open_ports=[80], protocols=["http"])
+        self.assertEqual(detector.detect(same, baseline=baseline), ())
+        self.assertEqual(detector.detect(same), ())
+        new_port = _observation(ip="192.0.2.30", open_ports=[80, 8080],
+                                protocols=["http"])
+        findings = detector.detect(new_port, baseline=baseline)
+        self.assertEqual([f.rule_id for f in findings], ["baseline_new_port"])
+        self.assertEqual(findings[0].category, "基线漂移")
+        self.assertIn("端口 8080", findings[0].evidence)
+        new_protocol = _observation(ip="192.0.2.30", open_ports=[80],
+                                    protocols=["http", "https"])
+        findings = detector.detect(new_protocol, baseline=baseline)
+        self.assertEqual([f.rule_id for f in findings], ["baseline_new_protocol"])
+        new_device = _observation(ip="192.0.2.31", open_ports=[443])
+        findings = detector.detect(new_device, baseline=baseline)
+        self.assertEqual([f.rule_id for f in findings], ["baseline_new_device"])
+        self.assertEqual(findings[0].verification_status, "UNCONFIRMED")
+
+    def test_baseline_rules_fingerprint(self):
+        self.assertEqual(len(baseline_rules_fingerprint()), 16)
+        self.assertNotEqual(baseline_rules_fingerprint(),
+                            inventory_rules_fingerprint())
 
 
 class InventoryCliTest(unittest.TestCase):
@@ -170,6 +212,42 @@ class InventoryCliTest(unittest.TestCase):
             self.assertIn("必须为正", err)
 
 
+    def test_inventory_cli_with_baseline(self):
+        with tempfile.TemporaryDirectory() as td:
+            baseline = self._write(td, [
+                self._obs_dict(ip="192.0.2.20", open_ports=[80]),
+            ])
+            current = Path(td) / "current.jsonl"
+            current.write_text("".join(json.dumps(item, ensure_ascii=False) + "\n" for item in [
+                self._obs_dict(ip="192.0.2.20", open_ports=[23, 80]),
+                self._obs_dict(ip="192.0.2.21", open_ports=[443]),
+            ]), encoding="utf-8")
+            code, out, _ = self._run(
+                ["inventory", str(current), "--baseline", str(baseline)])
+            self.assertEqual(code, 1)
+            self.assertIn("基线漂移", out)
+            self.assertIn("基线 1 台（漂移规则 3 条）", out)
+            code, out, _ = self._run([
+                "inventory", str(current), "--baseline", str(baseline), "--json",
+            ])
+            report = json.loads(out)
+            self.assertTrue(report["detector"]["baseline"]["enabled"])
+            self.assertEqual(report["detector"]["baseline"]["devices"], 1)
+            self.assertEqual(report["detector"]["baseline"]["rule_count"], 3)
+            self.assertEqual(report["summary"]["by_rule"]["baseline_new_port"], 1)
+            self.assertEqual(report["summary"]["by_rule"]["baseline_new_device"], 1)
+
+    def test_inventory_cli_bad_baseline(self):
+        with tempfile.TemporaryDirectory() as td:
+            current = self._write(td, [self._obs_dict(open_ports=[443])])
+            code, _, err = self._run([
+                "inventory", str(current), "--baseline",
+                str(Path(td) / "missing.jsonl"),
+            ])
+        self.assertEqual(code, 2)
+        self.assertIn("基线快照不可用", err)
+
+
 class InventoryGateTest(unittest.TestCase):
     def test_gate_passes_and_covers_every_rule(self):
         from bench.inventory_gate import load_cases, run_gate
@@ -182,7 +260,11 @@ class InventoryGateTest(unittest.TestCase):
             for case in load_cases()
             for rule_id in case["expect_rules"]
         }
-        self.assertEqual(covered, {rule.rule_id for rule in INVENTORY_RULES})
+        self.assertEqual(
+            covered,
+            {rule.rule_id for rule in INVENTORY_RULES}
+            | {rule.rule_id for rule in BASELINE_RULES},
+        )
 
     def test_gate_detects_tampered_expectation(self):
         from bench.inventory_gate import load_cases, run_gate

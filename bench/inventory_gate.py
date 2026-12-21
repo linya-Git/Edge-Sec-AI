@@ -38,7 +38,7 @@ def load_cases(path: Path = CASES) -> list[dict]:
 
 def run_gate(cases: list[dict] | None = None) -> dict:
     from engine.connectors.inventory import DeviceObservation
-    from engine.detect.inventory import InventoryDetector
+    from engine.detect.inventory import InventoryDetector, build_baseline
 
     cases = load_cases() if cases is None else cases
     detector = InventoryDetector()
@@ -47,7 +47,16 @@ def run_gate(cases: list[dict] | None = None) -> dict:
     for i, item in enumerate(cases):
         observation = DeviceObservation.from_dict(
             item["observation"], where=f"case {i}")
-        got = [finding.rule_id for finding in detector.detect(observation)]
+        baseline = None
+        if "baseline" in item:
+            baseline = build_baseline([
+                DeviceObservation.from_dict(raw, where=f"case {i} baseline[{j}]")
+                for j, raw in enumerate(item["baseline"])
+            ])
+        got = [
+            finding.rule_id
+            for finding in detector.detect(observation, baseline=baseline)
+        ]
         expect = list(item["expect_rules"])
         if got == expect:
             passed += 1

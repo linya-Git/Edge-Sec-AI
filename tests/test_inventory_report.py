@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from engine import main as engine_main
-from engine.detect.inventory import INVENTORY_RULES
+from engine.detect.inventory import BASELINE_RULES, INVENTORY_RULES
 from engine.reporting import render_inventory_html, render_inventory_markdown
 from engine.reporting.compliance import (
     CONTROL_TITLES,
@@ -44,7 +44,9 @@ def _report(devices=None) -> dict:
 
 class InventoryComplianceTest(unittest.TestCase):
     def test_all_inventory_rule_categories_are_mapped(self):
-        categories = {rule.category for rule in INVENTORY_RULES}
+        categories = {
+            rule.category for rule in INVENTORY_RULES + BASELINE_RULES
+        }
         for category in categories:
             refs = inventory_category_controls(category)
             self.assertTrue(refs, category)

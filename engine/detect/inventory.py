@@ -116,6 +116,90 @@ INVENTORY_RULES: tuple[InventoryRule, ...] = (
 )
 
 
+BASELINE_RULES: tuple[InventoryRule, ...] = (
+    InventoryRule(
+        rule_id="baseline_new_device",
+        category="基线漂移",
+        severity="medium",
+        reason="新设备出现（基线中未见过）",
+        recommendation="人工核对设备归属与接入审批；确认是否为临时接入。",
+    ),
+    InventoryRule(
+        rule_id="baseline_new_port",
+        category="基线漂移",
+        severity="high",
+        reason="设备新增开放端口（基线中未见）",
+        recommendation="人工核对新增端口用途；确认是否为配置变更或异常开放。",
+    ),
+    InventoryRule(
+        rule_id="baseline_new_protocol",
+        category="基线漂移",
+        severity="medium",
+        reason="设备新增协议（基线中未见）",
+        recommendation="人工核对新增协议用途；确认是否在预期网段与业务内。",
+    ),
+)
+
+
+@dataclass(frozen=True)
+class DeviceBaseline:
+    """基线里某台设备的观测面（端口/协议并集）。"""
+
+    ip: str
+    ports: frozenset[int]
+    protocols: frozenset[str]
+
+
+def build_baseline(observations) -> dict[str, DeviceBaseline]:
+    """按 IP 汇总基线快照的端口与协议并集；同一 IP 多条观测取并集。"""
+    merged: dict[str, tuple[set[int], set[str]]] = {}
+    for observation in observations:
+        ports, protocols = merged.setdefault(observation.ip, (set(), set()))
+        ports.update(observation.open_ports)
+        protocols.update(item.lower() for item in observation.protocols)
+    return {
+        ip: DeviceBaseline(ip=ip, ports=frozenset(ports),
+                           protocols=frozenset(protocols))
+        for ip, (ports, protocols) in merged.items()
+    }
+
+
+def baseline_rules_fingerprint(
+    rules: tuple[InventoryRule, ...] | None = None,
+) -> str:
+    rules = BASELINE_RULES if rules is None else tuple(rules)
+    lines = [
+        f"{rule.rule_id}|{rule.category}|{rule.severity}\n"
+        for rule in rules
+    ]
+    return hashlib.sha256("".join(lines).encode("utf-8")).hexdigest()[:16]
+
+
+def _baseline_findings(
+    observation: DeviceObservation,
+    baseline: dict[str, DeviceBaseline],
+) -> tuple[InventoryFinding, ...]:
+    rules = {rule.rule_id: rule for rule in BASELINE_RULES}
+    out: list[InventoryFinding] = []
+    profile = baseline.get(observation.ip)
+    if profile is None:
+        rule = rules["baseline_new_device"]
+        out.append(_make_finding(observation, rule, f"基线无该 IP：{observation.ip}"))
+        return tuple(out)
+    new_ports = sorted(set(observation.open_ports) - set(profile.ports))
+    if new_ports:
+        rule = rules["baseline_new_port"]
+        evidence = "、".join(f"端口 {port}" for port in new_ports)
+        out.append(_make_finding(observation, rule, evidence))
+    new_protocols = sorted(
+        {item.lower() for item in observation.protocols} - set(profile.protocols))
+    if new_protocols:
+        rule = rules["baseline_new_protocol"]
+        evidence = "、".join(f"协议 {item}" for item in new_protocols)
+        out.append(_make_finding(observation, rule, evidence))
+    return tuple(out)
+
+
 @dataclass(frozen=True)
 class InventoryFinding:
     finding_id: str
@@ -151,6 +235,22 @@ def _finding_id(observation_id: str, rule_id: str) -> str:
     return "if-" + digest.hexdigest()[:16]
 
 
+def _make_finding(observation: DeviceObservation, rule: InventoryRule,
+                  evidence: str) -> InventoryFinding:
+    return InventoryFinding(
+        finding_id=_finding_id(observation.observation_id, rule.rule_id),
+        observation_id=observation.observation_id,
+        rule_id=rule.rule_id,
+        category=rule.category,
+        severity=rule.severity,
+        reason=rule.reason,
+        evidence=evidence,
+        ip=observation.ip,
+        device_class=observation.device_class,
+        recommendation=rule.recommendation,
+    )
+
+
 def inventory_rules_fingerprint(
     rules: tuple[InventoryRule, ...] | None = None,
 ) -> str:
@@ -177,31 +277,32 @@ class InventoryDetector:
     def fingerprint(self) -> str:
         return inventory_rules_fingerprint(self.rules)
 
-    def detect(self, observation: DeviceObservation) -> tuple[InventoryFinding, ...]:
+    def detect(
+        self,
+        observation: DeviceObservation,
+        *,
+        baseline: dict[str, DeviceBaseline] | None = None,
+    ) -> tuple[InventoryFinding, ...]:
+        """跑规则；给出 baseline 时再追加基线漂移发现（None 表示不做基线对比）。"""
         findings: list[InventoryFinding] = []
         for rule in self.rules:
             evidence = rule.evidence(observation)
             if not evidence:
                 continue
-            findings.append(InventoryFinding(
-                finding_id=_finding_id(observation.observation_id, rule.rule_id),
-                observation_id=observation.observation_id,
-                rule_id=rule.rule_id,
-                category=rule.category,
-                severity=rule.severity,
-                reason=rule.reason,
-                evidence=evidence,
-                ip=observation.ip,
-                device_class=observation.device_class,
-                recommendation=rule.recommendation,
-            ))
+            findings.append(_make_finding(observation, rule, evidence))
+        if baseline is not None:
+            findings.extend(_baseline_findings(observation, baseline))
         return tuple(findings)
 
 
 __all__ = [
+    "BASELINE_RULES",
     "INVENTORY_RULES",
+    "DeviceBaseline",
     "InventoryDetector",
     "InventoryFinding",
     "InventoryRule",
+    "baseline_rules_fingerprint",
+    "build_baseline",
     "inventory_rules_fingerprint",
 ]

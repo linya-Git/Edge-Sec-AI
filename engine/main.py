@@ -169,6 +169,8 @@ def build_inventory_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(INVENTORY_SUBCOMMAND, help="子命令字面量（inventory）")
     parser.add_argument("input", nargs="?", help="被动发现设备快照 JSONL")
+    parser.add_argument("--baseline", metavar="PATH",
+                        help="基线快照 JSONL（对比出新设备/新增端口/新增协议）")
     parser.add_argument("--max-records", type=int, default=1000,
                         help="最多读取观测条数（默认 1000）")
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
@@ -659,6 +661,18 @@ def _run_inventory(argv: list[str]) -> int:
     except (ConnectorError, ValueError) as exc:
         print(f"错误：快照不可用：{exc}", file=sys.stderr)
         return EXIT_USAGE
+    baseline = None
+    if args.baseline:
+        from .detect.inventory import build_baseline
+
+        try:
+            baseline_observations = InventoryConnector(
+                args.baseline, max_records=args.max_records
+            ).records()
+        except (ConnectorError, ValueError) as exc:
+            print(f"错误：基线快照不可用：{exc}", file=sys.stderr)
+            return EXIT_USAGE
+        baseline = build_baseline(baseline_observations)
     from .contracts.inventory import (
         device_asset,
         inventory_contracts,
@@ -671,7 +685,7 @@ def _run_inventory(argv: list[str]) -> int:
     by_rule: dict[str, int] = {}
     total = 0
     for observation in observations:
-        findings = detector.detect(observation)
+        findings = detector.detect(observation, baseline=baseline)
         total += len(findings)
         asset = device_asset(observation)
         observation_ev = observation_evidence(observation)
@@ -702,12 +716,22 @@ def _run_inventory(argv: list[str]) -> int:
         render_inventory_markdown,
     )
 
+    from .detect.inventory import BASELINE_RULES, baseline_rules_fingerprint
+
     report = {
         "schema_version": "1.0",
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "detector": {
             "rule_count": detector.count,
             "rules_fingerprint": detector.fingerprint,
+            "baseline": {
+                "enabled": baseline is not None,
+                "devices": len(baseline) if baseline is not None else 0,
+                "rule_count": len(BASELINE_RULES) if baseline is not None else 0,
+                "rules_fingerprint": (
+                    baseline_rules_fingerprint() if baseline is not None else None
+                ),
+            },
         },
         "summary": summary,
         "compliance": build_inventory_compliance(devices),
@@ -742,9 +766,14 @@ def _run_inventory(argv: list[str]) -> int:
                     f"{finding['finding_id']} · {finding['verification_status']}",
                     flush=True,
                 )
+        baseline_text = (
+            f" · 基线 {len(baseline)} 台（漂移规则 {len(BASELINE_RULES)} 条）"
+            if baseline is not None else ""
+        )
         print(
             f"设备 {summary['devices']} 台 · 发现 {summary['findings']} 条 · "
-            f"规则 {detector.count} 条 · 指纹 {detector.fingerprint}",
+            f"规则 {detector.count} 条 · 指纹 {detector.fingerprint}"
+            f"{baseline_text}",
             flush=True,
         )
     return EXIT_FINDINGS if total else EXIT_OK
