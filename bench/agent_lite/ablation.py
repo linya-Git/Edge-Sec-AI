@@ -10,7 +10,9 @@
 - `single_alert`：单轮，只给告警元数据与预览，不给任何证据，只输出 verdict。
 
 口径：
-- 三种模式用同一批 12 条固定样例、同一模型、同一重复次数；
+- 三种模式用同一批 12 条开发集样例、同一模型、同一重复次数（`cases_dev.json`
+  已被多轮调参使用，结果仅作开发集回归，评测结论不可引用，详见
+  `bench/agent_lite/README.md` 与 `prereg/phase-b-v2.json`）；
 - 参照 verdict 来自 cpu 规则管线（E2，不是地面真值）；
 - `single_*` 只调用一次模型（无工具循环），schema 合法 = 单次输出能解析为
   符合约定的 JSON；
@@ -406,13 +408,17 @@ def _pct(value) -> str:
     return f"{value * 100:.0f}%"
 
 
-def to_markdown(summary: dict, timestamp: str, models: list[str]) -> str:
+def to_markdown(summary: dict, timestamp: str, models: list[str],
+                eval_set: dict | None = None) -> str:
     lines = [
         f"# 阶段 B 消融：多步循环 vs 单轮直接研判（{timestamp}）",
         "",
         "> E2：12 条固定样例、x86 CPU、参照为 cpu 规则管线结论，不是地面真值。",
         "> `loop`=受约束工具循环（≤3 步）；`single_evidence`=单轮内联同等证据；",
         "> `single_evidence_repair`=单轮证据 + 至多一轮校验修复；`single_alert`=单轮仅告警预览。",
+        f"> 评测集状态：{(eval_set or {}).get('status', 'unknown')}"
+        f"（版本 {(eval_set or {}).get('eval_set_version') or 'unknown'}）；"
+        "结论口径：开发集回归通过（盲测待做），评测结论不可引用。",
         "",
     ]
     for model in models:
@@ -458,7 +464,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="阶段 B 多步 vs 单轮消融")
     parser.add_argument("--models", nargs="+", default=["qwen3.5-2b:q4"])
     parser.add_argument("--repeats", type=int, default=3)
-    parser.add_argument("--cases", default=str(HERE / "cases.json"))
+    parser.add_argument("--cases", default=str(HERE / "cases_dev.json"))
     parser.add_argument("--modes", nargs="+", default=list(MODES),
                         choices=list(MODES))
     parser.add_argument("--only", nargs="+", help="只跑这些 case id")
@@ -467,7 +473,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-steps", type=int, default=3)
     args = parser.parse_args(argv)
 
-    cases = run_eval.load_cases(Path(args.cases))
+    case_set = run_eval.load_case_set(Path(args.cases))
+    cases = case_set["cases"]
+    eval_set = case_set["meta"]
+    if eval_set["conclusion_scope"] != "eval":
+        print(f"[note] 评测集状态 {eval_set['status']}：结果仅作开发集回归，"
+              "评测结论不可引用", file=sys.stderr, flush=True)
     prepared = run_eval.prepare(cases, run_eval._pipeline())
     if args.only:
         wanted = set(args.only)
@@ -534,6 +545,7 @@ def main(argv: list[str] | None = None) -> int:
         "models": args.models,
         "repeats": args.repeats,
         "modes": args.modes,
+        "eval_set": eval_set,
         "cases": [p["case"] for p in prepared],
         "summary": summary,
         "records": records,
@@ -541,7 +553,8 @@ def main(argv: list[str] | None = None) -> int:
     }
     json_path.write_text(json.dumps(report, ensure_ascii=False, indent=2),
                          encoding="utf-8")
-    md_path.write_text(to_markdown(summary, stamp, args.models), encoding="utf-8")
+    md_path.write_text(to_markdown(summary, stamp, args.models, eval_set),
+                       encoding="utf-8")
     for model, modes in summary.items():
         for mode, row in modes.items():
             print(

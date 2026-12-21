@@ -37,7 +37,7 @@ class PrepareTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.cases = evalmod.load_cases(
-            Path("bench/agent_lite/cases.json"))
+            Path("bench/agent_lite/cases_dev.json"))
         cls.prepared = evalmod.prepare(cls.cases, evalmod._pipeline())
 
     def test_cases_have_three_reference_verdicts(self):

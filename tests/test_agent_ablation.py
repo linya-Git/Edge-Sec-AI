@@ -22,7 +22,7 @@ class _FakeChat:
 class PrepareTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cases = evalmod.load_cases(Path("bench/agent_lite/cases.json"))
+        cases = evalmod.load_cases(Path("bench/agent_lite/cases_dev.json"))
         cls.prepared = evalmod.prepare(cases, evalmod._pipeline())
         cls.by_id = {p["case"]["id"]: p for p in cls.prepared}
 
@@ -164,7 +164,7 @@ class RunSingleTurnTest(unittest.TestCase):
 class RepairTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cases = evalmod.load_cases(Path("bench/agent_lite/cases.json"))
+        cases = evalmod.load_cases(Path("bench/agent_lite/cases_dev.json"))
         cls.prepared = evalmod.prepare(cases, evalmod._pipeline())
         cls.by_id = {p["case"]["id"]: p for p in cls.prepared}
 
