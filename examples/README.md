@@ -18,3 +18,9 @@ python3 -m engine.main scan examples/vulnerable --no-llm
 ```bash
 python3 -m engine.main doctor --inventory-file examples/passive-devices.jsonl
 ```
+
+`network-flows.jsonl` 是合成离线网络流快照（被动导出格式，schema 1.0），用来检查 flow provider 与连接器 schema：
+
+```bash
+python3 -m engine.main doctor --flow-file examples/network-flows.jsonl
+```

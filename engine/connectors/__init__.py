@@ -7,6 +7,11 @@ from engine.connectors.base import (
     RECORD_SCHEMA_VERSION,
     Record,
 )
+from engine.connectors.flows import (
+    FLOW_SCHEMA_VERSION,
+    FlowConnector,
+    FlowRecord,
+)
 from engine.connectors.inventory import (
     DeviceObservation,
     InventoryConnector,
@@ -18,6 +23,9 @@ __all__ = [
     "Connector",
     "ConnectorError",
     "DeviceObservation",
+    "FLOW_SCHEMA_VERSION",
+    "FlowConnector",
+    "FlowRecord",
     "InventoryConnector",
     "LogConnector",
     "MAX_RECORD_CHARS",
