@@ -229,21 +229,26 @@ def identity_domain(gate: dict | None) -> dict:
     }
 
 
-def deps_domain(gate: dict | None) -> dict:
+def deps_domain(gate: dict | None,
+                advisory_gate: dict | None = None) -> dict:
     gate = gate or {}
+    advisory_gate = advisory_gate or {}
     return {
         "domain": "代码/供应链（依赖清单规则）",
-        "dataset": "合成依赖清单固定集",
+        "dataset": "合成依赖清单与合成离线通告固定集",
         "evidence_level": "E2（合成）",
-        "sources": ["bench/deps_gate.py"],
+        "sources": ["bench/deps_gate.py", "bench/advisory_gate.py"],
         "rule_count": gate.get("rule_count"),
         "rules_fingerprint": gate.get("fingerprint"),
         "metrics": {
             "gate_ok": gate.get("ok"),
             "gate_cases": gate.get("case_count"),
             "gate_passed": gate.get("passed"),
+            "advisory_gate_ok": advisory_gate.get("ok"),
+            "advisory_gate_cases": advisory_gate.get("case_count"),
+            "advisory_gate_passed": advisory_gate.get("passed"),
         },
-        "caveat": "固定集合成清单，无真实项目依赖清单与已知漏洞匹配；只防回退，不联网",
+        "caveat": "固定集合成清单与合成通告，无真实项目依赖清单与真实漏洞通告源；只防回退，不联网",
     }
 
 
@@ -262,11 +267,13 @@ def evaluate(*, with_gates: bool = True, root: Path = ROOT) -> dict:
     host_gate = None
     identity_gate = None
     deps_gate = None
+    advisory_gate = None
     if with_gates:
         from bench.cloud_gate import run_gate as run_cloud_gate
         from bench.codescan_gate import run_gate as run_codescan_gate
         from bench.flow_gate import run_gate as run_flow_gate
         from bench.host_gate import run_gate as run_host_gate
+        from bench.advisory_gate import run_gate as run_advisory_gate
         from bench.deps_gate import run_gate as run_deps_gate
         from bench.identity_gate import run_gate as run_identity_gate
         from bench.web_gate import run_gate as run_web_gate
@@ -282,6 +289,7 @@ def evaluate(*, with_gates: bool = True, root: Path = ROOT) -> dict:
         host_gate = run_host_gate()
         identity_gate = run_identity_gate()
         deps_gate = run_deps_gate()
+        advisory_gate = run_advisory_gate()
 
     csic_rules = _load_json(real / "csic_rules_report.json")
     csic_gbdt = _load_json(real / "csic_gbdt_report.json")
@@ -310,7 +318,7 @@ def evaluate(*, with_gates: bool = True, root: Path = ROOT) -> dict:
     if identity_gate is not None:
         domains.append(identity_domain(identity_gate))
     if deps_gate is not None:
-        domains.append(deps_domain(deps_gate))
+        domains.append(deps_domain(deps_gate, advisory_gate))
 
     return {
         "generated_at": dt.datetime.now().astimezone().isoformat(
@@ -326,6 +334,7 @@ def evaluate(*, with_gates: bool = True, root: Path = ROOT) -> dict:
             "host_rules": host_gate,
             "identity_rules": identity_gate,
             "deps_rules": deps_gate,
+            "advisory_matches": advisory_gate,
         },
         "domains": domains,
     }
@@ -364,7 +373,7 @@ def render_md(report: dict) -> str:
             or gates.get("inventory_rules") or gates.get("flow_rules")
             or gates.get("cloud_rules") or gates.get("web_rules")
             or gates.get("host_rules") or gates.get("identity_rules")
-            or gates.get("deps_rules")):
+            or gates.get("deps_rules") or gates.get("advisory_matches")):
         lines += ["", "## 规则门禁", ""]
         rg = gates.get("detect_rules")
         if rg:
@@ -428,6 +437,13 @@ def render_md(report: dict) -> str:
                 f"- 依赖清单规则门禁：{dpg['passed']}/{dpg['case_count']} 通过，"
                 f"{dpg['rule_count']} 条规则，指纹 `{dpg['fingerprint']}`"
                 + ("" if dpg.get("ok") else "（有失败）")
+            )
+        ag = gates.get("advisory_matches")
+        if ag:
+            lines.append(
+                f"- 离线通告匹配门禁：{ag['passed']}/{ag['case_count']} 通过"
+                f"（含通告校验拒绝用例）"
+                + ("" if ag.get("ok") else "（有失败）")
             )
     lines += [
         "",

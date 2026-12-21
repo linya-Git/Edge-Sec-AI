@@ -170,13 +170,19 @@ class DomainTest(unittest.TestCase):
         d = deps_domain(None)
         self.assertIsNone(d["rule_count"])
         self.assertIsNone(d["metrics"]["gate_ok"])
+        self.assertIsNone(d["metrics"]["advisory_gate_ok"])
         gate = {"ok": True, "case_count": 12, "passed": 12,
                 "rule_count": 4, "fingerprint": "fp"}
-        d = deps_domain(gate)
+        advisory = {"ok": True, "case_count": 13, "passed": 13}
+        d = deps_domain(gate, advisory)
         self.assertTrue(d["metrics"]["gate_ok"])
         self.assertEqual(d["rule_count"], 4)
         self.assertEqual(d["metrics"]["gate_cases"], 12)
+        self.assertTrue(d["metrics"]["advisory_gate_ok"])
+        self.assertEqual(d["metrics"]["advisory_gate_cases"], 13)
+        self.assertEqual(d["metrics"]["advisory_gate_passed"], 13)
         self.assertEqual(d["evidence_level"], "E2（合成）")
+        self.assertIn("bench/advisory_gate.py", d["sources"])
 
 
 class ReportTest(unittest.TestCase):
@@ -198,6 +204,7 @@ class ReportTest(unittest.TestCase):
         self.assertIsNone(report["gates"]["host_rules"])
         self.assertIsNone(report["gates"]["identity_rules"])
         self.assertIsNone(report["gates"]["deps_rules"])
+        self.assertIsNone(report["gates"]["advisory_matches"])
         self.assertNotIn("OT/医疗设备（被动快照）",
                          [d["domain"] for d in report["domains"]])
         self.assertNotIn("网络（流快照规则）",
@@ -260,6 +267,12 @@ class ReportTest(unittest.TestCase):
         self.assertIn("代码/供应链（依赖清单规则）", domains)
         self.assertIn("依赖清单规则门禁", md)
         self.assertIn(deps["fingerprint"], md)
+        advisory = report["gates"]["advisory_matches"]
+        self.assertTrue(advisory["ok"])
+        self.assertEqual(advisory["passed"], advisory["case_count"])
+        self.assertEqual(advisory["case_count"], 13)
+        self.assertIn("离线通告匹配门禁", md)
+        self.assertIn("13/13", md)
 
     def test_cli_writes_files_without_gates(self):
         with tempfile.TemporaryDirectory() as tmp:
