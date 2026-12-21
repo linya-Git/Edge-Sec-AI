@@ -24,21 +24,37 @@
 
 ## 运行
 
+### 方式一：操控面板（不用代码）
+
+双击仓库根目录的 `Sec-AI靶场.desktop`（或运行下面命令），在窗口里勾选场景，点“运行检测”，完成后点“打开报告”：
+
+```bash
+python3 lab/panel.py
+```
+
+面板里“添加行为脚本…”可以把别人给的 `*.sh` 复制进 `behaviors/` 并勾选；不需要写代码。
+
+### 方式二：命令行
+
 在仓库根目录执行：
 
 ```bash
 bash lab/run.sh
 ```
 
-第一次会构建 `debian:bookworm-slim` 目标容器，需要能拉取基础镜像与安装 `nginx-light`、`socat`、`curl` 等包。
-
-如果拉取 Docker Hub 超时（国内常见），换一个可达的镜像站作基础镜像即可，apt 仍走 `deb.debian.org`：
+只跑某几个场景（逗号分隔文件名）：
 
 ```bash
-BASE_IMAGE=docker.m.daocloud.io/library/debian:bookworm-slim bash lab/run.sh
+bash lab/run.sh --behaviors 20_web_sqli.sh,50_web_scan_404.sh
 ```
 
-也可以用任意本地已存在的 Debian 系镜像：`BASE_IMAGE=<你的镜像> bash lab/run.sh`。
+第一次会构建 `debian:bookworm-slim` 目标容器。若拉取 Docker Hub 超时（国内常见），会自动改用镜像站重试；也可手动指定：
+
+```bash
+bash lab/run.sh --base-image docker.m.daocloud.io/library/debian:bookworm-slim
+```
+
+排查问题时加 `--keep` 可在结束后保留容器（不自动删除）。
 
 每次运行生成到：
 

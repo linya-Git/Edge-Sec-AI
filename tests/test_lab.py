@@ -12,6 +12,8 @@ _LAB = _REPO / "lab"
 sys.path.insert(0, str(_LAB))
 
 import collect  # noqa: E402
+import labrun  # noqa: E402
+import panel  # noqa: E402
 
 from engine.connectors.base import ConnectorError  # noqa: E402
 from engine.detect.host import HostDetector  # noqa: E402
@@ -160,6 +162,36 @@ class CollectCliTests(unittest.TestCase):
             self.assertEqual(len(host_lines), 1)
             self.assertEqual(json.loads(host_lines[0])["hostname"], "lab-target")
             self.assertEqual((out / "web.jsonl").read_text(encoding="utf-8"), "")
+
+
+class LabRunnerHelpersTests(unittest.TestCase):
+    def test_available_behaviors_sorted(self) -> None:
+        names = labrun.available_behaviors()
+        self.assertIn("20_web_sqli.sh", names)
+        self.assertEqual(names, sorted(names))
+
+    def test_behavior_label_reads_comment(self) -> None:
+        label = labrun.behavior_label("20_web_sqli.sh")
+        self.assertTrue(label)
+        self.assertNotEqual(label, "20_web_sqli.sh")
+
+    def test_select_behaviors_filters_and_warns(self) -> None:
+        messages: list[str] = []
+        out = labrun._select_behaviors(
+            ["20_web_sqli.sh", "nope.sh"], messages.append)
+        self.assertEqual(out, ["20_web_sqli.sh"])
+        self.assertTrue(any("nope.sh" in m for m in messages))
+
+    def test_select_behaviors_defaults_to_all(self) -> None:
+        self.assertEqual(
+            labrun._select_behaviors(None, lambda m: None),
+            labrun.available_behaviors(),
+        )
+
+    def test_panel_scenarios_match_behaviors(self) -> None:
+        items = panel.scenario_items()
+        self.assertEqual([name for name, _ in items], labrun.available_behaviors())
+        self.assertTrue(all(label for _, label in items))
 
 
 if __name__ == "__main__":
