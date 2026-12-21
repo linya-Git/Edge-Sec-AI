@@ -23,6 +23,7 @@ from engine.casework.tools import (
     ToolResult,
 )
 from engine.ingest.ingest import Alert
+from engine.policy import AuthorizationRegistry, PolicyGate, PolicyRequest
 from engine.redact import redact_quoted
 
 CORE_TOOLS = ("get_alert_context", "get_detection", "get_plan_preview")
@@ -164,9 +165,16 @@ def run_case(
     *,
     code_provider: Optional[CodeFindingProvider] = None,
     summary_backend: Optional[SummaryBackend] = None,
+    policy: Optional[PolicyGate] = None,
+    asset_id: Optional[str] = None,
 ) -> Case:
-    """单条 Event → 确定性案件；默认模板摘要，不调用模型。"""
+    """单条 Event → 确定性案件；默认模板摘要，不调用模型。
+
+    核心工具调用先过策略门（read-only）；拒绝时不执行工具、记入 failures。
+    """
     alert: Alert = event.alert
+    gate = policy or PolicyGate(AuthorizationRegistry())
+    target_asset = asset_id or alert.source or "unknown"
     box = ToolBox(alert, event.detection, event.plan,
                   code_provider=code_provider)
     calls: list[ToolCall] = []
@@ -174,6 +182,15 @@ def run_case(
     failures: list[str] = []
 
     for name in CORE_TOOLS:
+        decision = gate.check(PolicyRequest(
+            asset_id=target_asset, side_effect="read-only", tier="read-only"))
+        if not decision.allowed:
+            calls.append(ToolCall(
+                name=name, arguments={}, ok=False,
+                error="policy_denied", details=("policy_denied",),
+            ))
+            failures.append(f"{name}:policy_denied")
+            continue
         result = box.call(name, {})
         calls.append(ToolCall(
             name=name, arguments={}, ok=result.ok,

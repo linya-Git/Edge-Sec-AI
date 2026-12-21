@@ -309,6 +309,39 @@ class CaseTest(unittest.TestCase):
         self.assertEqual(case.summary.generated_by, "template")
 
 
+class _DenyFirstGate:
+    def __init__(self):
+        self.requests = []
+
+    def check(self, request):
+        from engine.policy import PolicyDecision
+
+        allowed = bool(self.requests)
+        self.requests.append(request)
+        return PolicyDecision(allowed, "测试拒绝" if not allowed else "允许")
+
+
+class CasePolicyGateTest(unittest.TestCase):
+    def test_policy_denied_tool_is_not_executed(self):
+        gate = _DenyFirstGate()
+        case = run_case(_event(), policy=gate, asset_id="asset-case")
+        self.assertEqual(len(gate.requests), 3)
+        self.assertEqual(gate.requests[0].asset_id, "asset-case")
+        self.assertEqual(gate.requests[0].side_effect, "read-only")
+        self.assertEqual(gate.requests[0].tier, "read-only")
+        self.assertEqual(case.tool_calls[0].error, "policy_denied")
+        self.assertFalse(case.tool_calls[0].ok)
+        self.assertNotIn("ev-alert", [item.evidence_id for item in case.evidence])
+        self.assertIn("get_alert_context:policy_denied", case.failures)
+        self.assertEqual(len(case.evidence), 2)
+        self.assertIn("工具失败", case.summary.text)
+
+    def test_default_asset_is_alert_source(self):
+        gate = _DenyFirstGate()
+        run_case(_event(), policy=gate)
+        self.assertEqual(gate.requests[0].asset_id, "auth")
+
+
 class TraceTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -511,6 +544,20 @@ class CaseCliTest(unittest.TestCase):
         code, out, _ = self._run(["case", "--replay", str(trace)])
         self.assertEqual(code, 0)
         self.assertIn("回放通过", out)
+
+    def test_case_cli_audits_policy_checks_metadata_only(self):
+        code, _, _ = self._run(["case", str(self._input())])
+        self.assertEqual(code, 1)
+        files = list((self.dir / "audit").glob("audit-*.jsonl"))
+        self.assertEqual(len(files), 1)
+        text = files[0].read_text(encoding="utf-8")
+        rows = [json.loads(line) for line in text.splitlines()]
+        policy_rows = [row for row in rows if row["event"] == "policy_check"]
+        self.assertEqual(len(policy_rows), 3)
+        self.assertEqual(policy_rows[0]["outcome"], "allowed")
+        self.assertEqual(policy_rows[0]["tier"], "read-only")
+        self.assertEqual(policy_rows[0]["target"], "unknown")
+        self.assertNotIn("Failed password", text)
 
     def test_default_backend_is_cpu(self):
         import engine.main as main_module

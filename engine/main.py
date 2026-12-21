@@ -372,7 +372,10 @@ def _run_case(argv: list[str]) -> int:
         print(f"警告：ingest 阶段超预算：{ingest_ms}ms", file=sys.stderr)
 
     events = pipeline.process_alerts(alerts)
-    cases = [run_case(event) for event in events]
+    from .policy import AuthorizationRegistry, PolicyGate
+
+    policy = PolicyGate(AuthorizationRegistry(), audit=audit)
+    cases = [run_case(event, policy=policy) for event in events]
 
     if args.trace:
         try:
