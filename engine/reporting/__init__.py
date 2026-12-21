@@ -7,6 +7,10 @@ from engine.reporting.flows import (
     render_flow_html,
     render_flow_markdown,
 )
+from engine.reporting.host import (
+    render_host_html,
+    render_host_markdown,
+)
 from engine.reporting.inventory import (
     render_inventory_html,
     render_inventory_markdown,
@@ -29,6 +33,8 @@ __all__ = [
     "render_cloud_markdown",
     "render_flow_html",
     "render_flow_markdown",
+    "render_host_html",
+    "render_host_markdown",
     "render_html",
     "render_inventory_html",
     "render_inventory_markdown",

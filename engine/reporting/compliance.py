@@ -83,6 +83,16 @@ WEB_CATEGORY_CONTROLS: dict[str, tuple[str, ...]] = {
 }
 
 
+# 主机快照规则类别 → 控制项编号（与其它域分开，避免混用）。
+HOST_CATEGORY_CONTROLS: dict[str, tuple[str, ...]] = {
+    "明文管理端口": ("8.1.4.1", "8.1.4.4"),
+    "远程桌面暴露": ("8.1.4.1", "8.1.4.4"),
+    "数据库端口暴露": ("8.1.4.2", "8.1.4.4"),
+    "文件共享端口暴露": ("8.1.4.2", "8.1.4.4"),
+    "高危服务运行": ("8.1.4.4",),
+}
+
+
 # 代码扫描规则类别（codescan vuln_type）→ 控制项编号（与其它域分开，避免混用）。
 CODE_CATEGORY_CONTROLS: dict[str, tuple[str, ...]] = {
     "SQL注入": ("8.1.4.4",),
@@ -121,6 +131,11 @@ def cloud_category_controls(category: str) -> tuple[str, ...]:
 def web_category_controls(category: str) -> tuple[str, ...]:
     """Web 访问日志类别对应的控制项编号；未知类别返回空元组（不猜测）。"""
     return WEB_CATEGORY_CONTROLS.get(category, ())
+
+
+def host_category_controls(category: str) -> tuple[str, ...]:
+    """主机快照类别对应的控制项编号；未知类别返回空元组（不猜测）。"""
+    return HOST_CATEGORY_CONTROLS.get(category, ())
 
 
 def code_category_controls(category: str) -> tuple[str, ...]:
@@ -277,6 +292,35 @@ def build_web_compliance(findings: list[dict]) -> dict:
     }
 
 
+def build_host_compliance(findings: list[dict]) -> dict:
+    """按主机快照规则命中统计控制项（只看 findings 的类别元数据）。"""
+    controls: dict[str, dict] = {}
+    unmapped: set[str] = set()
+    for finding in findings or []:
+        category = finding.get("category") or "unknown"
+        refs = host_category_controls(category)
+        if not refs:
+            unmapped.add(category)
+            continue
+        for ref in refs:
+            entry = controls.setdefault(ref, {"count": 0, "categories": set()})
+            entry["count"] += 1
+            entry["categories"].add(category)
+    ordered = {
+        control_title(ref): {
+            "count": entry["count"],
+            "categories": sorted(entry["categories"]),
+        }
+        for ref, entry in sorted(controls.items())
+    }
+    return {
+        "standard": STANDARD,
+        "note": "参考映射，不构成合规结论；仅统计主机快照规则命中，结论仍需人工复核。",
+        "controls": ordered,
+        "unmapped_categories": sorted(unmapped),
+    }
+
+
 def build_code_compliance(findings: list[dict]) -> dict:
     """按代码扫描规则命中统计控制项（只看 findings 的类别元数据）。"""
     controls: dict[str, dict] = {}
@@ -312,6 +356,7 @@ __all__ = [
     "CLOUD_CATEGORY_CONTROLS",
     "CONTROL_TITLES",
     "FLOW_CATEGORY_CONTROLS",
+    "HOST_CATEGORY_CONTROLS",
     "WEB_CATEGORY_CONTROLS",
     "INVENTORY_CATEGORY_CONTROLS",
     "NOTE",
@@ -320,6 +365,7 @@ __all__ = [
     "build_code_compliance",
     "build_compliance",
     "build_flow_compliance",
+    "build_host_compliance",
     "build_inventory_compliance",
     "build_web_compliance",
     "category_controls",
@@ -327,6 +373,7 @@ __all__ = [
     "code_category_controls",
     "control_title",
     "flow_category_controls",
+    "host_category_controls",
     "inventory_category_controls",
     "web_category_controls",
 ]
