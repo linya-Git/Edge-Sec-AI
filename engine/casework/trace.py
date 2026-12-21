@@ -144,6 +144,55 @@ def read_trace(path) -> list[dict]:
     return records
 
 
+def _check_contracts(case: dict, contracts: object) -> str | None:
+    """校验 trace 中契约对象的内部一致性；不一致返回说明，否则 None。"""
+    if not isinstance(contracts, dict):
+        return "contracts 不是对象"
+    for key in ("asset", "evidence", "verdict", "finding", "plan"):
+        if key not in contracts:
+            return f"contracts 缺字段：{key}"
+    evidence = contracts.get("evidence")
+    if not isinstance(evidence, list):
+        return "contracts.evidence 不是数组"
+    evidence_ids: set[str] = set()
+    for item in evidence:
+        if not isinstance(item, dict) or not isinstance(item.get("evidence_id"), str):
+            return "contracts.evidence 项缺 evidence_id"
+        evidence_ids.add(item["evidence_id"])
+    verdict = contracts.get("verdict")
+    if not isinstance(verdict, dict):
+        return "contracts.verdict 不是对象"
+    adjudication_verdict = (
+        (case.get("adjudication") or {}).get("verdict") or "unknown"
+    )
+    if verdict.get("verdict") != adjudication_verdict:
+        return "契约结论与研判结论不一致"
+    finding = contracts.get("finding")
+    plan = contracts.get("plan")
+    if verdict.get("verdict") == "attack":
+        if not isinstance(finding, dict):
+            return "attack 结论缺契约 Finding"
+        if not isinstance(plan, dict):
+            return "attack 结论缺契约 Plan"
+    elif finding is not None or plan is not None:
+        return "非 attack 结论不应有 Finding/Plan"
+    if finding is not None:
+        refs = finding.get("evidence")
+        if not isinstance(refs, list) or not refs or not set(refs) <= evidence_ids:
+            return "Finding 引用了不存在的契约证据"
+        if finding.get("verification_status") != "UNCONFIRMED":
+            return "Finding 验证状态必须是 UNCONFIRMED"
+    if plan is not None:
+        if finding is None or plan.get("finding_id") != finding.get("finding_id"):
+            return "Plan 未挂在对应 Finding 上"
+        if plan.get("dry_run") is not True:
+            return "Plan 不是干跑计划"
+        for action in plan.get("actions") or []:
+            if not isinstance(action, dict) or action.get("requires_approval") is not True:
+                return "Plan 动作缺少人工审批"
+    return None
+
+
 def replay_record(record: dict) -> tuple[str, str]:
     """返回 (match|mismatch|skipped, 说明)。"""
     case = record["case"]
@@ -152,6 +201,10 @@ def replay_record(record: dict) -> tuple[str, str]:
         return "mismatch", "载荷摘要不符（trace 被改动）"
     if case.get("case_id") != case_id_from_meta(case["alert"]):
         return "mismatch", "case_id 与告警元数据不符"
+    if "contracts" in case:
+        problem = _check_contracts(case, case["contracts"])
+        if problem:
+            return "mismatch", f"契约不一致：{problem}"
     evidence = case["evidence"]
     for item in evidence:
         if not item["evidence_id"].startswith("ev-"):

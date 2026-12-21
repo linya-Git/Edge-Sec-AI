@@ -351,6 +351,47 @@ class TraceTest(unittest.TestCase):
         self.assertFalse(report.ok)
         self.assertIn("载荷摘要", report.mismatches[0])
 
+    def _tamper_case(self, mutate):
+        path = self._write(run_case(_event()))
+        record = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
+        mutate(record["case"])
+        record["case_digest"] = canonical_digest(record["case"])
+        path.write_text(json.dumps(record, ensure_ascii=False) + "\n",
+                        encoding="utf-8")
+        return replay(path)
+
+    def test_replay_detects_contract_verdict_mismatch(self):
+        report = self._tamper_case(
+            lambda case: case["contracts"]["verdict"].__setitem__("verdict", "benign")
+        )
+        self.assertFalse(report.ok)
+        self.assertIn("契约结论", report.mismatches[0])
+
+    def test_replay_detects_finding_with_unknown_evidence(self):
+        report = self._tamper_case(
+            lambda case: case["contracts"]["finding"].__setitem__(
+                "evidence", ["ev-unknown"]
+            )
+        )
+        self.assertFalse(report.ok)
+        self.assertIn("Finding 引用了不存在的契约证据", report.mismatches[0])
+
+    def test_replay_detects_plan_not_dry_run(self):
+        report = self._tamper_case(
+            lambda case: case["contracts"]["plan"].__setitem__("dry_run", False)
+        )
+        self.assertFalse(report.ok)
+        self.assertIn("干跑", report.mismatches[0])
+
+    def test_replay_detects_plan_finding_mismatch(self):
+        report = self._tamper_case(
+            lambda case: case["contracts"]["plan"].__setitem__(
+                "finding_id", "finding-0000000000000000"
+            )
+        )
+        self.assertFalse(report.ok)
+        self.assertIn("Plan 未挂在对应 Finding 上", report.mismatches[0])
+
     def test_replay_detects_summary_tamper(self):
         path = self._write(run_case(_event()))
         record = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
