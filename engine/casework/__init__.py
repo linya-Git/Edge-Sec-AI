@@ -12,6 +12,7 @@ from engine.casework.agent import AGENT_TOOLS, AgentRun, AgentStep, run_agent
 from engine.casework.cloud_case import CLOUD_BACKEND, run_cloud_case
 from engine.casework.flow_case import FLOW_BACKEND, run_flow_case
 from engine.casework.inventory_case import INVENTORY_BACKEND, run_inventory_case
+from engine.casework.web_case import WEB_BACKEND, run_web_case
 from engine.casework.summary import Summary, SummaryBackend, summarize_case
 from engine.casework.tools import (
     CodeFindingProvider,
@@ -50,6 +51,7 @@ __all__ = [
     "ToolCall",
     "ToolResult",
     "TraceError",
+    "WEB_BACKEND",
     "build_trace",
     "canonical_digest",
     "case_id_from_meta",
@@ -62,6 +64,7 @@ __all__ = [
     "run_case",
     "run_flow_case",
     "run_inventory_case",
+    "run_web_case",
     "summarize_case",
     "validate_tool_call",
     "write_traces",
