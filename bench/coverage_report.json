@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T22:47:45-07:00",
+  "generated_at": "2026-12-20T22:53:33-07:00",
   "note": "域覆盖状态与五件套判定见 docs/能力覆盖矩阵.md；本报告只汇总评测证据与门禁结果。",
   "gates": {
     "detect_rules": {
@@ -78,15 +78,15 @@
     "deps_rules": {
       "fingerprint": "2a997e0f4845813a",
       "rule_count": 4,
-      "case_count": 17,
-      "passed": 17,
+      "case_count": 22,
+      "passed": 22,
       "failed": 0,
       "ok": true,
       "mismatches": []
     },
     "advisory_matches": {
-      "case_count": 13,
-      "passed": 13,
+      "case_count": 14,
+      "passed": 14,
       "failed": 0,
       "ok": true,
       "mismatches": []
@@ -276,11 +276,11 @@
       "rules_fingerprint": "2a997e0f4845813a",
       "metrics": {
         "gate_ok": true,
-        "gate_cases": 17,
-        "gate_passed": 17,
+        "gate_cases": 22,
+        "gate_passed": 22,
         "advisory_gate_ok": true,
-        "advisory_gate_cases": 13,
-        "advisory_gate_passed": 13
+        "advisory_gate_cases": 14,
+        "advisory_gate_passed": 14
       },
       "caveat": "固定集合成清单与合成通告，无真实项目依赖清单与真实漏洞通告源；只防回退，不联网"
     }

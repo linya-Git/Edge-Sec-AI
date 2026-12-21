@@ -138,6 +138,19 @@ class AdvisoryMatchTest(unittest.TestCase):
         self.assertIn("2.32.0", match.recommendation)
         self.assertIn("UNCONFIRMED", match.verification_status)
 
+    def test_poetry_lock_pinned_entries_match_advisory(self):
+        from engine.detect.deps import parse_poetry_lock
+
+        entries = parse_poetry_lock(
+            '[[package]]\nname = "requests"\nversion = "2.31.0"\n',
+            "poetry.lock")
+        matches = match_advisories(
+            entries, [Advisory.from_dict(_adv(fixed_version="2.32.0"))])
+        self.assertEqual(len(matches), 1)
+        self.assertEqual((matches[0].name, matches[0].version, matches[0].source),
+                         ("requests", "2.31.0", "poetry.lock"))
+        self.assertEqual(matches[0].verification_status, "UNCONFIRMED")
+
     def test_unpinned_and_ecosystem_mismatch_are_skipped(self):
         entries = self._entries({
             "package.json": json.dumps(
@@ -466,7 +479,7 @@ class AdvisoryGateTest(unittest.TestCase):
 
         result = run_gate()
         self.assertTrue(result["ok"], result["mismatches"])
-        self.assertEqual(result["case_count"], 13)
+        self.assertEqual(result["case_count"], 14)
         self.assertEqual(result["failed"], 0)
 
 

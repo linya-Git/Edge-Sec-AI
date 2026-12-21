@@ -1,10 +1,11 @@
 """离线依赖清单（SCA 首片）解析与确定性规则：纯 CPU，不联网、不执行。
 
 口径：
-- 只读扫描目录内的 `requirements*.txt`、`package.json` 与 `pyproject.toml`（PEP 621
+- 只读扫描目录内的 `requirements*.txt`、`package.json`、`pyproject.toml`（PEP 621
   `project.dependencies`、`project.optional-dependencies` 与 PEP 735
-  `dependency-groups`），只提取依赖名、版本声明、源文件相对路径与行号（元数据；
-  TOML 清单无稳定行号记为 0），不保存依赖清单原文；
+  `dependency-groups`）、`package-lock.json` 与 `poetry.lock`（锁定文件按锁定版本
+  转成精确版本声明，供离线通告快照匹配使用），只提取依赖名、版本声明、源文件
+  相对路径与行号（元数据；TOML/JSON 清单无稳定行号记为 0），不保存依赖清单原文；
 - 配置卫生规则（明文依赖源 / 版本通配 / 版本未锁定 / 同一依赖多版本声明）之外，
   可选接离线通告快照做版本区间匹配；命中只是候选，证据须带通告 ID/来源/区间，
   仍标 UNCONFIRMED——版本字符串不等于漏洞存在，且只匹配精确锁定的版本声明，
@@ -218,8 +219,132 @@ def parse_pyproject_toml(text: str, relative: str
     return tuple(entries)
 
 
+def _npm_lock_version(version, relative: str, field: str) -> str:
+    if not isinstance(version, str) or len(version) > 256:
+        raise ManifestError(f"{relative}：字段 {field} 版本必须是字符串")
+    spec = re.sub(r"\s+", " ", version).strip()
+    if not _NPM_EXACT_RE.match(spec):
+        raise ManifestError(f"{relative}：字段 {field} 版本格式不支持")
+    return spec
+
+
+def parse_package_lock(text: str, relative: str
+                       ) -> tuple[DependencyEntry, ...]:
+    """解析 package-lock.json（v2/v3 packages 优先，回退 v1 dependencies）。"""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ManifestError(
+            f"{relative}：JSON 无法解析（line {exc.lineno}）") from None
+    if not isinstance(data, dict):
+        raise ManifestError(f"{relative}：顶层必须是对象")
+    entries: list[DependencyEntry] = []
+    packages = data.get("packages")
+    if isinstance(packages, dict):
+        for key in sorted(packages):
+            block = packages[key]
+            if not isinstance(block, dict):
+                raise ManifestError(f"{relative}：字段 packages 条目必须是对象")
+            if not key:
+                continue
+            marker = "node_modules/"
+            index = key.rfind(marker)
+            if index < 0:
+                continue
+            raw_name = key[index + len(marker):]
+            if not raw_name or "/node_modules/" in raw_name:
+                continue
+            if block.get("link") is True or "version" not in block:
+                continue
+            spec = _npm_lock_version(
+                block["version"], relative, f"packages.{key}.version")
+            entries.append(DependencyEntry(
+                ecosystem="npm",
+                name=_normalize_name(raw_name, "npm"),
+                spec=spec, source=relative, line=0,
+            ))
+        return tuple(entries)
+    dependencies = data.get("dependencies")
+    if dependencies is None:
+        return ()
+    if not isinstance(dependencies, dict):
+        raise ManifestError(f"{relative}：字段 dependencies 必须是对象")
+
+    def walk(block: dict, depth: int) -> None:
+        if depth > 20:
+            raise ManifestError(f"{relative}：字段 dependencies 嵌套过深")
+        for raw_name in sorted(block):
+            item = block[raw_name]
+            if not isinstance(item, dict):
+                raise ManifestError(
+                    f"{relative}：字段 dependencies 条目必须是对象")
+            if "version" not in item:
+                raise ManifestError(
+                    f"{relative}：字段 dependencies.{raw_name} 缺少 version")
+            spec = _npm_lock_version(
+                item["version"], relative, f"dependencies.{raw_name}.version")
+            name = _normalize_name(raw_name, "npm")
+            if not name or len(name) > 214:
+                raise ManifestError(f"{relative}：字段 dependencies 依赖名非法")
+            entries.append(DependencyEntry(
+                ecosystem="npm", name=name, spec=spec,
+                source=relative, line=0,
+            ))
+            nested = item.get("dependencies")
+            if isinstance(nested, dict):
+                walk(nested, depth + 1)
+            elif nested is not None:
+                raise ManifestError(
+                    f"{relative}：字段 dependencies.{raw_name}.dependencies 必须是对象")
+
+    walk(dependencies, 0)
+    return tuple(entries)
+
+
+def parse_poetry_lock(text: str, relative: str
+                      ) -> tuple[DependencyEntry, ...]:
+    """解析 poetry.lock 的 [[package]] 锁定版本（只读、不执行）。"""
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        raise ManifestError(f"{relative}：TOML 无法解析") from None
+    if not isinstance(data, dict):
+        raise ManifestError(f"{relative}：顶层必须是表")
+    packages = data.get("package")
+    if packages is None:
+        return ()
+    if not isinstance(packages, list):
+        raise ManifestError(f"{relative}：字段 package 必须是数组")
+    entries: list[DependencyEntry] = []
+    for item in packages:
+        if not isinstance(item, dict):
+            raise ManifestError(f"{relative}：字段 package 元素必须是表")
+        raw_name = item.get("name")
+        version = item.get("version")
+        if not isinstance(raw_name, str) or not raw_name.strip():
+            raise ManifestError(f"{relative}：字段 package.name 必须是字符串")
+        if len(raw_name) > 214:
+            raise ManifestError(f"{relative}：字段 package.name 过长")
+        if not isinstance(version, str) or len(version) > 256:
+            raise ManifestError(f"{relative}：字段 package.version 必须是字符串")
+        version = version.strip()
+        if version.startswith("v") or version.startswith("V"):
+            version = version[1:]
+        spec = f"=={version}"
+        if not _PYPI_EXACT_RE.match(spec) or ".*" in spec:
+            raise ManifestError(
+                f"{relative}：字段 package.version 版本格式不支持")
+        entries.append(DependencyEntry(
+            ecosystem="pypi",
+            name=_normalize_name(raw_name, "pypi"),
+            spec=spec, source=relative, line=0,
+        ))
+    return tuple(entries)
+
+
 def _is_manifest_name(filename: str, relative: str) -> bool:
-    if filename in ("package.json", "pyproject.toml"):
+    if filename in ("package.json", "pyproject.toml",
+                    "package-lock.json", "poetry.lock"):
         return True
     return filename.startswith("requirements") and filename.endswith(".txt")
 
@@ -258,6 +383,10 @@ def parse_manifest(relative: str, text: str) -> tuple[DependencyEntry, ...]:
         return parse_package_json(text, relative)
     if filename == "pyproject.toml":
         return parse_pyproject_toml(text, relative)
+    if filename == "package-lock.json":
+        return parse_package_lock(text, relative)
+    if filename == "poetry.lock":
+        return parse_poetry_lock(text, relative)
     return parse_requirements(text, relative)
 
 
@@ -625,6 +754,8 @@ __all__ = [
     "match_advisories",
     "parse_manifest",
     "parse_package_json",
+    "parse_package_lock",
+    "parse_poetry_lock",
     "parse_pyproject_toml",
     "parse_requirements",
     "scan_manifests",

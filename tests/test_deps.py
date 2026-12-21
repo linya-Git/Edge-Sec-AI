@@ -147,6 +147,109 @@ class ParsePyprojectTomlTest(unittest.TestCase):
                 scan_manifests(td)
 
 
+class ParseLockfilesTest(unittest.TestCase):
+    def test_package_lock_v3_packages_and_scoped_names(self):
+        from engine.detect.deps import parse_package_lock
+
+        entries = parse_package_lock(json.dumps({
+            "lockfileVersion": 3,
+            "packages": {
+                "": {"name": "demo"},
+                "node_modules/express": {"version": "4.18.2"},
+                "node_modules/@scope/pkg": {"version": "1.0.0"},
+                "node_modules/link": {"link": True},
+                "packages/other": {"version": "9.9.9"},
+            },
+        }), "package-lock.json")
+        self.assertEqual(
+            [(e.ecosystem, e.name, e.spec, e.line) for e in entries],
+            [("npm", "@scope/pkg", "1.0.0", 0),
+             ("npm", "express", "4.18.2", 0)],
+        )
+
+    def test_package_lock_v1_nested_dependencies(self):
+        from engine.detect.deps import parse_package_lock
+
+        entries = parse_package_lock(json.dumps({
+            "lockfileVersion": 1,
+            "dependencies": {
+                "express": {"version": "4.18.2", "dependencies": {
+                    "ms": {"version": "2.0.0"}}},
+            },
+        }), "package-lock.json")
+        self.assertEqual(
+            [(e.name, e.spec) for e in entries],
+            [("express", "4.18.2"), ("ms", "2.0.0")],
+        )
+
+    def test_package_lock_bad_inputs_rejected_without_raw(self):
+        from engine.detect.deps import parse_package_lock
+
+        for text in (
+            "{broken secret-token",
+            json.dumps([]),
+            json.dumps({"packages": {"node_modules/x": "1.0.0"}}),
+            json.dumps({"packages": {"node_modules/x": {"version": "latest"}}}),
+            json.dumps({"dependencies": {"x": {"version": "file:../secret-token"}}}),
+            json.dumps({"dependencies": {"x": {}}}),
+            json.dumps({"dependencies": "x"}),
+        ):
+            with self.subTest(text=text):
+                with self.assertRaises(ManifestError) as ctx:
+                    parse_package_lock(text, "package-lock.json")
+                self.assertNotIn("secret-token", str(ctx.exception))
+
+    def test_poetry_lock_parses_pinned_versions(self):
+        from engine.detect.deps import parse_poetry_lock
+
+        entries = parse_poetry_lock(
+            '[[package]]\nname = "requests"\nversion = "2.31.0"\n'
+            '[[package]]\nname = "PyYAML"\nversion = "v6.0.1"\n',
+            "poetry.lock")
+        self.assertEqual(
+            [(e.ecosystem, e.name, e.spec) for e in entries],
+            [("pypi", "requests", "==2.31.0"),
+             ("pypi", "pyyaml", "==6.0.1")],
+        )
+        self.assertEqual(parse_poetry_lock("[metadata]\nlock-version = \"2.0\"\n",
+                                           "poetry.lock"), ())
+
+    def test_poetry_lock_bad_inputs_rejected_without_raw(self):
+        from engine.detect.deps import parse_poetry_lock
+
+        for text in (
+            "[[[ secret-token",
+            'package = "x"\n',
+            '[[package]]\nname = "x"\n',
+            '[[package]]\nname = "x"\nversion = "latest-secret-token"\n',
+            '[[package]]\nversion = "1.0.0"\n',
+            '[[package]]\nname = "x"\nversion = 1\n',
+        ):
+            with self.subTest(text=text):
+                with self.assertRaises(ManifestError) as ctx:
+                    parse_poetry_lock(text, "poetry.lock")
+                self.assertNotIn("secret-token", str(ctx.exception))
+
+    def test_lockfiles_discovered_and_fed_to_rules(self):
+        with tempfile.TemporaryDirectory() as td:
+            Path(td, "poetry.lock").write_text(
+                '[[package]]\nname = "requests"\nversion = "2.31.0"\n',
+                encoding="utf-8")
+            Path(td, "package-lock.json").write_text(json.dumps({
+                "lockfileVersion": 1,
+                "dependencies": {
+                    "express": {"version": "4.18.2", "dependencies": {
+                        "express": {"version": "4.17.0"}}},
+                },
+            }), encoding="utf-8")
+            scan = scan_manifests(td)
+            self.assertEqual(scan.manifest_count, 2)
+            findings = DepsDetector().detect(scan.entries)
+            self.assertEqual(
+                [(f.rule_id, f.source) for f in findings],
+                [("duplicate_dependency", "package-lock.json")])
+
+
 class ScanManifestsTest(unittest.TestCase):
     def test_scan_skips_excluded_dirs_and_reports_counts(self):
         with tempfile.TemporaryDirectory() as td:
@@ -243,8 +346,8 @@ class DepsGateTest(unittest.TestCase):
         self.assertTrue(result["ok"], result["mismatches"])
         self.assertEqual(result["fingerprint"], "2a997e0f4845813a")
         self.assertEqual(result["rule_count"], 4)
-        self.assertEqual(result["case_count"], 17)
-        self.assertEqual(result["passed"], 17)
+        self.assertEqual(result["case_count"], 22)
+        self.assertEqual(result["passed"], 22)
 
 
 class DepsCliTest(unittest.TestCase):

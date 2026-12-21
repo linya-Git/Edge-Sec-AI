@@ -270,9 +270,9 @@ class ReportTest(unittest.TestCase):
         advisory = report["gates"]["advisory_matches"]
         self.assertTrue(advisory["ok"])
         self.assertEqual(advisory["passed"], advisory["case_count"])
-        self.assertEqual(advisory["case_count"], 13)
+        self.assertEqual(advisory["case_count"], 14)
         self.assertIn("离线通告匹配门禁", md)
-        self.assertIn("13/13", md)
+        self.assertIn("14/14", md)
 
     def test_cli_writes_files_without_gates(self):
         with tempfile.TemporaryDirectory() as tmp:
