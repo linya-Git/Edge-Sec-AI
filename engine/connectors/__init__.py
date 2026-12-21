@@ -12,6 +12,11 @@ from engine.connectors.advisories import (
     Advisory,
     AdvisoryConnector,
 )
+from engine.connectors.reviews import (
+    REVIEW_SCHEMA_VERSION,
+    ReviewConnector,
+    ReviewRecord,
+)
 from engine.connectors.cloud import (
     CLOUD_SCHEMA_VERSION,
     CloudConnector,
@@ -50,6 +55,9 @@ __all__ = [
     "ADVISORY_SCHEMA_VERSION",
     "Advisory",
     "AdvisoryConnector",
+    "REVIEW_SCHEMA_VERSION",
+    "ReviewConnector",
+    "ReviewRecord",
     "CLOUD_SCHEMA_VERSION",
     "CloudConnector",
     "CloudResource",

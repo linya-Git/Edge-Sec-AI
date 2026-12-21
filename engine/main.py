@@ -57,6 +57,7 @@ HOST_SUBCOMMAND = "host"
 IDENTITY_SUBCOMMAND = "identity"
 RUNPACK_SUBCOMMAND = "runpack"
 DEPS_SUBCOMMAND = "deps"
+REVIEW_SUBCOMMAND = "review"
 OVERVIEW_SUBCOMMAND = "overview"
 
 
@@ -114,6 +115,10 @@ def _is_deps(argv: list[str]) -> bool:
 
 def _is_runpack(argv: list[str]) -> bool:
     return bool(argv) and argv[0] == RUNPACK_SUBCOMMAND
+
+
+def _is_review(argv: list[str]) -> bool:
+    return bool(argv) and argv[0] == REVIEW_SUBCOMMAND
 
 
 def _is_overview(argv: list[str]) -> bool:
@@ -311,6 +316,21 @@ def build_identity_parser() -> argparse.ArgumentParser:
                         help="回放 identity trace 文件（不重新检测）")
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
     parser.add_argument("--out-md", metavar="PATH", help="Markdown 报告输出路径")
+    parser.add_argument("--json", action="store_true", help="输出 JSON")
+    return parser
+
+
+def build_review_parser() -> argparse.ArgumentParser:
+    """离线人工评审记录汇总子命令：只读校验评审 JSONL，可叠加报告算评审覆盖。"""
+    parser = argparse.ArgumentParser(
+        prog="edge-secai review",
+        description="人工评审记录汇总：只读离线评审 JSONL（元数据）→校验→汇总；可选叠加一份 JSON 报告算评审覆盖与控制项批准状态（不改写检测结论、不执行）。",
+    )
+    parser.add_argument(REVIEW_SUBCOMMAND, help="子命令字面量（review）")
+    parser.add_argument("input", nargs="?", help="人工评审记录 JSONL")
+    parser.add_argument("--report", metavar="PATH",
+                        help="可选 JSON 报告（deps/overview/runpack --json 输出）")
+    parser.add_argument("--out-md", metavar="PATH", help="Markdown 汇总输出路径")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
     return parser
 
@@ -690,6 +710,8 @@ def run(argv: list[str] | None = None) -> int:
         return _run_identity(argv)
     if _is_deps(argv):
         return _run_deps(argv)
+    if _is_review(argv):
+        return _run_review(argv)
     if _is_runpack(argv):
         return _run_runpack(argv)
     if _is_overview(argv):
@@ -1996,6 +2018,65 @@ def apply_advisories(requested, args):
         else:
             updated.append((domain, path, builder))
     return updated
+
+
+def _run_review(argv: list[str]) -> int:
+    """人工评审记录汇总：只读校验、元数据汇总，可叠加报告算评审覆盖。"""
+    from .connectors import ConnectorError
+    from .connectors.reviews import ReviewConnector
+    from .reporting.review import build_review_summary, render_review_markdown
+
+    args = build_review_parser().parse_args(argv)
+    if not args.input:
+        print("错误：需要指定人工评审记录文件", file=sys.stderr)
+        return EXIT_USAGE
+    try:
+        records = ReviewConnector(args.input).records()
+    except ConnectorError as exc:
+        print(f"错误：评审记录不可用：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+    report = None
+    if args.report:
+        try:
+            report = json.loads(Path(args.report).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            print("错误：报告不可用：无法读取或不是合法 JSON", file=sys.stderr)
+            return EXIT_USAGE
+        if not isinstance(report, dict):
+            print("错误：报告不可用：顶层必须是对象", file=sys.stderr)
+            return EXIT_USAGE
+    summary = build_review_summary(records, report)
+    try:
+        if args.out_md:
+            Path(args.out_md).write_text(
+                render_review_markdown(summary), encoding="utf-8")
+    except OSError as exc:
+        print(f"错误：汇总写入失败：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+    if args.json:
+        print(json.dumps(summary, ensure_ascii=False), flush=True)
+        return EXIT_OK
+    stats = summary["summary"]
+    decisions = "、".join(
+        f"{key}×{value}" for key, value in stats["by_decision"].items()) or "—"
+    print(
+        f"评审记录 {stats['records']} 条（映射评审 {stats['mapping_reviews']} · "
+        f"发现评审 {stats['finding_reviews']}）· 决定 {decisions}",
+        flush=True,
+    )
+    coverage = summary.get("review_coverage")
+    if coverage:
+        controls = coverage["compliance_controls"]
+        print(
+            f"发现评审覆盖：{coverage['reviewed']}/{coverage['findings_total']} · "
+            f"未评审 {coverage['unreviewed']} 条 · "
+            f"合规控制项已批准 {len(controls['approved'])}/{controls['total']}",
+            flush=True,
+        )
+        if coverage["unknown_finding_ids"]:
+            print("未知发现 ID：" + "、".join(coverage["unknown_finding_ids"]),
+                  flush=True)
+    return EXIT_OK
 
 
 def _run_runpack(argv: list[str]) -> int:

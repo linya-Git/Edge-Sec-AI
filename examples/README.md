@@ -67,6 +67,13 @@ python3 -m engine.main overview --deps examples/supply-chain --advisories exampl
 python3 -m engine.main runpack code-security --deps examples/supply-chain --advisories examples/advisories.jsonl
 ```
 
+`reviews.jsonl` 是合成人工评审记录（映射评审 + 发现评审，schema 1.0，非真实评审），用来演示 `review` 子命令的校验、汇总与评审覆盖（只登记人工决定，不改写检测结论）：
+
+```bash
+python3 -m engine.main review examples/reviews.jsonl
+python3 -m engine.main review examples/reviews.jsonl --report /tmp/deps.json --out-md /tmp/review.md
+```
+
 包级统一运行（按垂直包声明选择允许域并出统一报告，只读、离线）：
 
 ```bash
