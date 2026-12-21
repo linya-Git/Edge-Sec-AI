@@ -1,0 +1,12 @@
+{"name": "clean-pinned-requirements", "files": {"requirements.txt": "requests==2.31.0\nflask==3.0.0\n# comment\n\n"}, "expect_rules": []}
+{"name": "clean-pinned-package-json", "files": {"package.json": "{\"dependencies\": {\"express\": \"4.18.2\"}, \"devDependencies\": {\"eslint\": \"8.56.0\"}}"}, "expect_rules": []}
+{"name": "wildcard-requirements-bare-name", "files": {"requirements.txt": "requests\n"}, "expect_rules": ["wildcard_dependency"]}
+{"name": "wildcard-npm-star-and-caret", "files": {"package.json": "{\"dependencies\": {\"lodash\": \"*\", \"react\": \"^18.2.0\"}}"}, "expect_rules": ["wildcard_dependency", "unpinned_dependency"]}
+{"name": "unpinned-pypi-range", "files": {"requirements.txt": "flask>=2.0\n"}, "expect_rules": ["unpinned_dependency"]}
+{"name": "unpinned-npm-tilde", "files": {"package.json": "{\"dependencies\": {\"vite\": \"~5.0.0\"}}"}, "expect_rules": ["unpinned_dependency"]}
+{"name": "requirements-exact-with-marker-clean", "files": {"requirements.txt": "urllib3==2.0.7 ; python_version >= '3.8'\n"}, "expect_rules": []}
+{"name": "plaintext-index-url", "files": {"requirements.txt": "--index-url http://pypi.internal.example/simple\nrequests==2.31.0\n"}, "expect_rules": ["plaintext_source"]}
+{"name": "https-index-url-clean", "files": {"requirements.txt": "--index-url https://pypi.org/simple\nrequests==2.31.0\n"}, "expect_rules": []}
+{"name": "duplicate-dependency-same-file", "files": {"requirements.txt": "requests==2.31.0\nRequests==2.30.0\n"}, "expect_rules": ["duplicate_dependency"]}
+{"name": "include-option-not-expanded-clean", "files": {"requirements.txt": "-r base.txt\n--hash=sha256:deadbeef\nrequests==2.31.0\n"}, "expect_rules": []}
+{"name": "multi-rule-order", "files": {"requirements.txt": "--extra-index-url http://mirror.example/simple\nflask\nrequests==2.31.0\nrequests>=2.0\n"}, "expect_rules": ["plaintext_source", "wildcard_dependency", "unpinned_dependency", "duplicate_dependency"]}

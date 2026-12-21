@@ -1,0 +1,423 @@
+"""离线依赖清单（SCA 首片）解析与确定性规则：纯 CPU，不联网、不执行。
+
+口径：
+- 只读扫描目录内的 `requirements*.txt` 与 `package.json`，只提取依赖名、版本声明、
+  源文件相对路径与行号（元数据），不保存依赖清单原文；
+- 只给配置卫生类规则（明文依赖源 / 版本通配 / 版本未锁定 / 同一依赖多版本声明），
+  不判定已知漏洞：版本字符串不等于漏洞存在，漏洞匹配需另接离线通告快照；
+- 依赖名统一小写（PyPI 把 `_`/`.` 归一为 `-`），同一清单内按名称排序；
+- 引用类选项（`-r`/`-c`）不展开，避免越界读取。
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from urllib.parse import urlparse
+
+MAX_MANIFEST_FILES = 200
+MAX_MANIFEST_BYTES = 1_000_000
+_MAX_MANIFEST_LINE_CHARS = 4096
+_SKIP_DIRS = frozenset({
+    ".git", ".hg", ".svn", "node_modules", ".venv", "venv", "__pycache__",
+    ".tox", ".mypy_cache", ".pytest_cache",
+})
+_REQ_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)(\[[^\]]*\])?\s*(.*)$")
+_PYPI_EXACT_RE = re.compile(r"^==\s*[0-9][A-Za-z0-9.+!-]*$")
+_NPM_EXACT_RE = re.compile(
+    r"^v?\d+(\.\d+){1,2}([-+][0-9A-Za-z.-]+)?$")
+_WILDCARD_RE = re.compile(r"(^|[^A-Za-z0-9])[xX*]([^A-Za-z0-9]|$)")
+_NPM_SECTIONS = ("dependencies", "devDependencies", "optionalDependencies")
+
+
+class ManifestError(ValueError):
+    """依赖清单解析失败（错误只带文件名/字段名，不带原文）。"""
+
+
+@dataclass(frozen=True)
+class DependencyEntry:
+    ecosystem: str
+    name: str
+    spec: str
+    source: str
+    line: int
+    kind: str = "package"  # package | index
+
+    def to_dict(self) -> dict:
+        return {
+            "ecosystem": self.ecosystem,
+            "name": self.name,
+            "spec": self.spec,
+            "source": self.source,
+            "line": self.line,
+            "kind": self.kind,
+        }
+
+
+@dataclass(frozen=True)
+class ManifestScan:
+    entries: tuple[DependencyEntry, ...]
+    manifest_count: int
+    skipped: int = 0
+
+
+def _normalize_name(name: str, ecosystem: str) -> str:
+    lowered = name.strip().lower()
+    if ecosystem == "pypi":
+        return re.sub(r"[-_.]+", "-", lowered)
+    return lowered
+
+
+def parse_requirements(text: str, relative: str) -> tuple[DependencyEntry, ...]:
+    entries: list[DependencyEntry] = []
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line or len(line) > _MAX_MANIFEST_LINE_CHARS:
+            continue
+        if line.startswith("#"):
+            continue
+        line = re.split(r"\s+#", line, maxsplit=1)[0].strip()
+        if not line:
+            continue
+        if line.startswith("-"):
+            tokens = line.split()
+            option = tokens[0]
+            if option in ("--index-url", "-i", "--extra-index-url"):
+                for token in tokens[1:]:
+                    if token.lower().startswith("http://"):
+                        host = (urlparse(token).hostname or "unknown").lower()
+                        entries.append(DependencyEntry(
+                            ecosystem="pypi", name=host, spec="",
+                            source=relative, line=lineno, kind="index",
+                        ))
+            continue
+        req = line.split(";", 1)[0].strip()
+        match = _REQ_RE.match(req)
+        if not match:
+            continue
+        name = _normalize_name(match.group(1), "pypi")
+        spec = re.sub(r"\s+", " ", match.group(3)).strip()
+        spec = re.sub(r"^(==|>=|<=|!=|~=|===|>|<)\s+", r"\1", spec)
+        entries.append(DependencyEntry(
+            ecosystem="pypi", name=name, spec=spec,
+            source=relative, line=lineno,
+        ))
+    return tuple(entries)
+
+
+def parse_package_json(text: str, relative: str) -> tuple[DependencyEntry, ...]:
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ManifestError(f"{relative}：JSON 无法解析（line {exc.lineno}）") from None
+    if not isinstance(data, dict):
+        raise ManifestError(f"{relative}：顶层必须是对象")
+    entries: list[DependencyEntry] = []
+    for section in _NPM_SECTIONS:
+        if section not in data:
+            continue
+        block = data[section]
+        if not isinstance(block, dict):
+            raise ManifestError(f"{relative}：字段 {section} 必须是对象")
+        for raw_name in sorted(block):
+            spec = block[raw_name]
+            if not isinstance(spec, str):
+                raise ManifestError(f"{relative}：字段 {section} 版本声明必须是字符串")
+            if len(spec) > 256:
+                raise ManifestError(f"{relative}：字段 {section} 版本声明过长")
+            name = _normalize_name(raw_name, "npm")
+            if not name or len(name) > 214:
+                raise ManifestError(f"{relative}：字段 {section} 依赖名非法")
+            entries.append(DependencyEntry(
+                ecosystem="npm", name=name,
+                spec=re.sub(r"\s+", " ", spec).strip(),
+                source=relative, line=0,
+            ))
+    return tuple(entries)
+
+
+def _is_manifest_name(filename: str, relative: str) -> bool:
+    if filename == "package.json":
+        return True
+    return filename.startswith("requirements") and filename.endswith(".txt")
+
+
+def discover_manifests(root: str | Path,
+                       max_files: int = MAX_MANIFEST_FILES
+                       ) -> tuple[list[tuple[str, Path]], bool]:
+    base = Path(root)
+    if not base.exists():
+        raise ManifestError(f"目录不可用：{base}")
+    if not base.is_dir():
+        raise ManifestError(f"不是目录：{base}")
+    found: list[tuple[str, Path]] = []
+    truncated = False
+    for dirpath, dirnames, filenames in os.walk(base):
+        dirnames[:] = sorted(
+            name for name in dirnames
+            if name not in _SKIP_DIRS and not name.startswith(".")
+        )
+        for filename in sorted(filenames):
+            path = Path(dirpath) / filename
+            if not _is_manifest_name(filename, filename):
+                continue
+            relative = path.relative_to(base).as_posix()
+            if len(found) >= max_files:
+                truncated = True
+                return found, truncated
+            found.append((relative, path))
+    found.sort(key=lambda item: item[0])
+    return found, truncated
+
+
+def parse_manifest(relative: str, text: str) -> tuple[DependencyEntry, ...]:
+    filename = relative.rsplit("/", 1)[-1]
+    if filename == "package.json":
+        return parse_package_json(text, relative)
+    return parse_requirements(text, relative)
+
+
+def scan_manifests(root: str | Path,
+                   max_files: int = MAX_MANIFEST_FILES) -> ManifestScan:
+    found, _ = discover_manifests(root, max_files=max_files)
+    entries: list[DependencyEntry] = []
+    skipped = 0
+    for relative, path in found:
+        try:
+            size = path.stat().st_size
+            if size > MAX_MANIFEST_BYTES:
+                skipped += 1
+                continue
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            skipped += 1
+            continue
+        entries.extend(parse_manifest(relative, text))
+    return ManifestScan(
+        entries=tuple(entries),
+        manifest_count=len(found) - skipped,
+        skipped=skipped,
+    )
+
+
+@dataclass(frozen=True)
+class DependencyRule:
+    rule_id: str
+    category: str
+    severity: str
+    reason: str
+    recommendation: str
+
+
+DEPENDENCY_RULES: tuple[DependencyRule, ...] = (
+    DependencyRule(
+        rule_id="plaintext_source",
+        category="明文依赖源",
+        severity="high",
+        reason="依赖清单引用明文 HTTP 依赖源",
+        recommendation="人工核对依赖源与完整性校验；确认是否改用受信任的 HTTPS 源。",
+    ),
+    DependencyRule(
+        rule_id="wildcard_dependency",
+        category="依赖版本通配",
+        severity="high",
+        reason="依赖版本声明为通配或空值，无法复现构建",
+        recommendation="人工核对依赖声明；确认是否固定到具体版本。",
+    ),
+    DependencyRule(
+        rule_id="unpinned_dependency",
+        category="依赖版本未锁定",
+        severity="medium",
+        reason="依赖版本声明未锁定到精确版本",
+        recommendation="人工核对版本声明与锁定文件；确认是否锁定到精确版本。",
+    ),
+    DependencyRule(
+        rule_id="duplicate_dependency",
+        category="同一依赖多版本声明",
+        severity="medium",
+        reason="同一清单内同一依赖出现多个不同版本声明",
+        recommendation="人工核对重复声明；确认保留唯一版本并清理清单。",
+    ),
+)
+
+
+@dataclass(frozen=True)
+class DependencyFinding:
+    finding_id: str
+    ecosystem: str
+    name: str
+    rule_id: str
+    category: str
+    severity: str
+    reason: str
+    evidence: str
+    source: str
+    recommendation: str
+    verification_status: str = "UNCONFIRMED"
+
+    def to_dict(self) -> dict:
+        return {
+            "finding_id": self.finding_id,
+            "ecosystem": self.ecosystem,
+            "name": self.name,
+            "rule_id": self.rule_id,
+            "category": self.category,
+            "severity": self.severity,
+            "reason": self.reason,
+            "evidence": self.evidence,
+            "source": self.source,
+            "recommendation": self.recommendation,
+            "verification_status": self.verification_status,
+        }
+
+
+def _finding_id(rule_id: str, ecosystem: str, name: str, source: str) -> str:
+    digest = hashlib.sha256(
+        f"{rule_id}|{ecosystem}|{name}|{source}".encode("utf-8"))
+    return "df-" + digest.hexdigest()[:16]
+
+
+def _is_wildcard(ecosystem: str, spec: str) -> bool:
+    if spec in ("", "*", "latest", ">=0", ">=0.0", ">=0.0.0"):
+        return True
+    if _WILDCARD_RE.search(spec):
+        return True
+    return ecosystem == "npm" and spec in ("^", "~")
+
+
+def _is_exact(ecosystem: str, spec: str) -> bool:
+    if ecosystem == "pypi":
+        return bool(_PYPI_EXACT_RE.match(spec)) and ".*" not in spec \
+            and "," not in spec
+    return bool(_NPM_EXACT_RE.match(spec))
+
+
+def _loc(source: str, line: int) -> str:
+    return f"{source}:{line}" if line else source
+
+
+def dependency_rules_fingerprint(
+    rules: tuple[DependencyRule, ...] | None = None,
+) -> str:
+    rules = DEPENDENCY_RULES if rules is None else tuple(rules)
+    lines = [f"{rule.rule_id}|{rule.category}|{rule.severity}\n"
+             for rule in rules]
+    return hashlib.sha256("".join(lines).encode("utf-8")).hexdigest()[:16]
+
+
+class DepsDetector:
+    """对依赖清单条目跑确定性配置卫生规则（不判定已知漏洞）。"""
+
+    def __init__(self, rules: tuple[DependencyRule, ...] | None = None) -> None:
+        self.rules = DEPENDENCY_RULES if rules is None else tuple(rules)
+
+    @property
+    def count(self) -> int:
+        return len(self.rules)
+
+    @property
+    def fingerprint(self) -> str:
+        return dependency_rules_fingerprint(self.rules)
+
+    def detect(self, entries) -> tuple[DependencyFinding, ...]:
+        entries = tuple(entries)
+        by_rule = {rule.rule_id: rule for rule in self.rules}
+        findings: list[DependencyFinding] = []
+
+        def add(rule: DependencyRule, *, ecosystem: str, name: str,
+                evidence: str, source: str) -> None:
+            findings.append(DependencyFinding(
+                finding_id=_finding_id(rule.rule_id, ecosystem, name, source),
+                ecosystem=ecosystem, name=name, rule_id=rule.rule_id,
+                category=rule.category, severity=rule.severity,
+                reason=rule.reason, evidence=evidence, source=source,
+                recommendation=rule.recommendation,
+            ))
+
+        sources = []
+        for entry in entries:
+            if entry.source not in sources:
+                sources.append(entry.source)
+
+        for source in sources:
+            file_entries = [e for e in entries if e.source == source]
+            if "plaintext_source" in by_rule:
+                hosts = []
+                first_line = 0
+                for entry in file_entries:
+                    if entry.kind != "index":
+                        continue
+                    if entry.name not in hosts:
+                        hosts.append(entry.name)
+                    if not first_line:
+                        first_line = entry.line
+                if hosts:
+                    add(by_rule["plaintext_source"], ecosystem="",
+                        name="、".join(hosts),
+                        evidence=(f"明文依赖源 {'、'.join(hosts)}"
+                                  f"（{_loc(source, first_line)}）"),
+                        source=source)
+            packages = [e for e in file_entries if e.kind == "package"]
+            if "wildcard_dependency" in by_rule:
+                for entry in packages:
+                    if not _is_wildcard(entry.ecosystem, entry.spec):
+                        continue
+                    if entry.spec:
+                        evidence = (f"{entry.name} 版本声明 {entry.spec}"
+                                    f"（{_loc(source, entry.line)}）")
+                    else:
+                        evidence = (f"{entry.name} 版本声明为空"
+                                    f"（{_loc(source, entry.line)}）")
+                    add(by_rule["wildcard_dependency"],
+                        ecosystem=entry.ecosystem, name=entry.name,
+                        evidence=evidence, source=source)
+            if "unpinned_dependency" in by_rule:
+                for entry in packages:
+                    if _is_wildcard(entry.ecosystem, entry.spec) \
+                            or _is_exact(entry.ecosystem, entry.spec):
+                        continue
+                    add(by_rule["unpinned_dependency"],
+                        ecosystem=entry.ecosystem, name=entry.name,
+                        evidence=(f"{entry.name} 版本声明 {entry.spec}"
+                                  f"（{_loc(source, entry.line)}）"),
+                        source=source)
+            if "duplicate_dependency" in by_rule:
+                grouped: dict[tuple[str, str], list[str]] = {}
+                order: list[tuple[str, str]] = []
+                for entry in packages:
+                    key = (entry.ecosystem, entry.name)
+                    if key not in grouped:
+                        grouped[key] = []
+                        order.append(key)
+                    if entry.spec not in grouped[key]:
+                        grouped[key].append(entry.spec)
+                for ecosystem, name in order:
+                    specs = grouped[(ecosystem, name)]
+                    if len(specs) < 2:
+                        continue
+                    shown = "、".join(spec or "（空）" for spec in specs)
+                    add(by_rule["duplicate_dependency"],
+                        ecosystem=ecosystem, name=name,
+                        evidence=f"{name}：{shown}（{source}）",
+                        source=source)
+        return tuple(findings)
+
+
+__all__ = [
+    "DEPENDENCY_RULES",
+    "DependencyEntry",
+    "DependencyFinding",
+    "DependencyRule",
+    "DepsDetector",
+    "ManifestError",
+    "ManifestScan",
+    "dependency_rules_fingerprint",
+    "discover_manifests",
+    "parse_manifest",
+    "parse_package_json",
+    "parse_requirements",
+    "scan_manifests",
+]

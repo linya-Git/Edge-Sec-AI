@@ -52,6 +52,12 @@ python3 -m engine.main identity examples/identity-snapshots.jsonl
 python3 -m engine.main identity examples/identity-snapshots.jsonl --out-md /tmp/identity.md
 ```
 
+`supply-chain/` 是合成依赖清单示例（`requirements.txt` 与 `package.json`，非真实项目），用来检查 `deps` 离线依赖清单规则：
+
+```bash
+python3 -m engine.main deps examples/supply-chain
+```
+
 包级统一运行（按垂直包声明选择允许域并出统一报告，只读、离线）：
 
 ```bash

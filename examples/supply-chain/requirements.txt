@@ -1,0 +1,6 @@
+# 合成示例依赖清单（非真实项目）
+--extra-index-url http://mirror.hospital.example/simple
+flask>=2.0
+requests==2.31.0
+requests>=2.0
+pyyaml

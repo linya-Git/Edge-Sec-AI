@@ -56,6 +56,7 @@ WEB_SUBCOMMAND = "web"
 HOST_SUBCOMMAND = "host"
 IDENTITY_SUBCOMMAND = "identity"
 RUNPACK_SUBCOMMAND = "runpack"
+DEPS_SUBCOMMAND = "deps"
 OVERVIEW_SUBCOMMAND = "overview"
 
 
@@ -105,6 +106,10 @@ def _is_host(argv: list[str]) -> bool:
 
 def _is_identity(argv: list[str]) -> bool:
     return bool(argv) and argv[0] == IDENTITY_SUBCOMMAND
+
+
+def _is_deps(argv: list[str]) -> bool:
+    return bool(argv) and argv[0] == DEPS_SUBCOMMAND
 
 
 def _is_runpack(argv: list[str]) -> bool:
@@ -353,6 +358,20 @@ def build_runpack_parser() -> argparse.ArgumentParser:
                         help="每个域最多读取记录数/文件数（默认 1000）")
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
     parser.add_argument("--out-md", metavar="PATH", help="Markdown 报告输出路径")
+    parser.add_argument("--json", action="store_true", help="输出 JSON")
+    return parser
+
+
+def build_deps_parser() -> argparse.ArgumentParser:
+    """离线依赖清单检测子命令：只读清单→确定性配置卫生规则→候选发现。"""
+    parser = argparse.ArgumentParser(
+        prog="edge-secai deps",
+        description="离线依赖清单检测：只读 requirements*.txt / package.json→确定性规则→候选发现（不联网、不判定已知漏洞）。",
+    )
+    parser.add_argument(DEPS_SUBCOMMAND, help="子命令字面量（deps）")
+    parser.add_argument("input", nargs="?", help="代码/项目目录（扫描依赖清单）")
+    parser.add_argument("--max-files", type=int, default=200,
+                        help="最多读取依赖清单文件数（默认 200）")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
     return parser
 
@@ -655,6 +674,8 @@ def run(argv: list[str] | None = None) -> int:
         return _run_host(argv)
     if _is_identity(argv):
         return _run_identity(argv)
+    if _is_deps(argv):
+        return _run_deps(argv)
     if _is_runpack(argv):
         return _run_runpack(argv)
     if _is_overview(argv):
@@ -1719,6 +1740,68 @@ def _run_identity(argv: list[str]) -> int:
             )
         print(
             f"身份域 {summary['identity_domains']} 个 · 账号 {summary['users']} 个 · "
+            f"发现 {summary['findings']} 条 · 规则 {detector.count} 条 · "
+            f"指纹 {detector.fingerprint}",
+            flush=True,
+        )
+    return EXIT_FINDINGS if findings else EXIT_OK
+
+
+def _run_deps(argv: list[str]) -> int:
+    """离线依赖清单检测：只读清单→确定性配置卫生规则→候选发现（不联网、不判定已知漏洞）。"""
+    from .detect.deps import DepsDetector, ManifestError, scan_manifests
+
+    args = build_deps_parser().parse_args(argv)
+    if not args.input:
+        print("错误：需要指定代码/项目目录", file=sys.stderr)
+        return EXIT_USAGE
+    if args.max_files <= 0:
+        print("错误：--max-files 必须为正", file=sys.stderr)
+        return EXIT_USAGE
+    try:
+        scan = scan_manifests(args.input, max_files=args.max_files)
+    except ManifestError as exc:
+        print(f"错误：清单不可用：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+    detector = DepsDetector()
+    findings = detector.detect(scan.entries)
+    by_severity: dict[str, int] = {}
+    by_rule: dict[str, int] = {}
+    for finding in findings:
+        by_severity[finding.severity] = by_severity.get(finding.severity, 0) + 1
+        by_rule[finding.rule_id] = by_rule.get(finding.rule_id, 0) + 1
+    summary = {
+        "manifests": scan.manifest_count,
+        "skipped_manifests": scan.skipped,
+        "dependencies": sum(1 for e in scan.entries if e.kind == "package"),
+        "findings": len(findings),
+        "by_severity": dict(sorted(by_severity.items())),
+        "by_rule": dict(sorted(by_rule.items())),
+    }
+    report = {
+        "schema_version": "1.0",
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "detector": {
+            "rule_count": detector.count,
+            "rules_fingerprint": detector.fingerprint,
+        },
+        "summary": summary,
+        "findings": [finding.to_dict() for finding in findings],
+    }
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False), flush=True)
+    else:
+        for finding in findings:
+            target = (f"{finding.ecosystem}/{finding.name}"
+                      if finding.ecosystem else finding.source)
+            print(
+                f"[{finding.severity}] {finding.category}：{finding.reason}"
+                f"（{finding.evidence}）· {target} · "
+                f"{finding.finding_id} · {finding.verification_status}",
+                flush=True,
+            )
+        print(
+            f"清单 {summary['manifests']} 个 · 依赖 {summary['dependencies']} 条 · "
             f"发现 {summary['findings']} 条 · 规则 {detector.count} 条 · "
             f"指纹 {detector.fingerprint}",
             flush=True,

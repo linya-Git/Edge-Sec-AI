@@ -1,0 +1,252 @@
+"""离线依赖清单解析、确定性规则、固定集门禁与 deps 子命令单测。"""
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from bench.deps_gate import run_gate
+from engine import main as engine_main
+from engine.detect.deps import (
+    DEPENDENCY_RULES,
+    DepsDetector,
+    ManifestError,
+    dependency_rules_fingerprint,
+    parse_manifest,
+    parse_package_json,
+    parse_requirements,
+    scan_manifests,
+)
+
+
+class ParseRequirementsTest(unittest.TestCase):
+    def test_parses_exact_and_range_with_line_numbers(self):
+        entries = parse_requirements(
+            "# comment\n\nrequests==2.31.0\nflask>=2.0 ; python_version >= '3.8'\n"
+            "PyYAML[x]  ==  6.0  # inline\n", "requirements.txt")
+        self.assertEqual(
+            [(e.ecosystem, e.name, e.spec, e.line) for e in entries],
+            [("pypi", "requests", "==2.31.0", 3),
+             ("pypi", "flask", ">=2.0", 4),
+             ("pypi", "pyyaml", "==6.0", 5)],
+        )
+        self.assertTrue(all(e.kind == "package" for e in entries))
+
+    def test_plaintext_index_url_records_host_only(self):
+        entries = parse_requirements(
+            "--index-url http://user:secret@mirror.example/simple?x=1\n"
+            "-i https://pypi.org/simple\n--extra-index-url http://extra.example/simple\n",
+            "requirements.txt")
+        self.assertEqual(
+            [(e.kind, e.name, e.line) for e in entries],
+            [("index", "mirror.example", 1), ("index", "extra.example", 3)],
+        )
+        self.assertNotIn("secret", json.dumps(
+            [e.to_dict() for e in entries], ensure_ascii=False))
+
+    def test_include_options_are_not_expanded_and_garbage_skipped(self):
+        entries = parse_requirements(
+            "-r base.txt\n-c constraints.txt\n--hash=sha256:abc\n!!bad line\n",
+            "requirements.txt")
+        self.assertEqual(entries, ())
+
+    def test_line_length_is_bounded(self):
+        long_line = "requests==" + "1" * 10000
+        entries = parse_requirements(long_line + "\n", "requirements.txt")
+        self.assertEqual(entries, ())
+
+
+class ParsePackageJsonTest(unittest.TestCase):
+    def test_parses_sections_sorted(self):
+        text = json.dumps({
+            "dependencies": {"zod": "3.22.4", "express": "4.18.2"},
+            "devDependencies": {"eslint": "8.56.0"},
+            "optionalDependencies": {"fsevents": "^2.3.0"},
+            "name": "demo",
+        })
+        entries = parse_package_json(text, "web/package.json")
+        self.assertEqual(
+            [(e.ecosystem, e.name, e.spec, e.line) for e in entries],
+            [("npm", "express", "4.18.2", 0), ("npm", "zod", "3.22.4", 0),
+             ("npm", "eslint", "8.56.0", 0), ("npm", "fsevents", "^2.3.0", 0)],
+        )
+
+    def test_bad_json_and_bad_sections_rejected_without_raw(self):
+        with self.assertRaises(ManifestError) as ctx:
+            parse_package_json("{broken secret=abc", "package.json")
+        self.assertIn("package.json", str(ctx.exception))
+        self.assertNotIn("secret", str(ctx.exception))
+        with self.assertRaises(ManifestError):
+            parse_package_json("[]", "package.json")
+        with self.assertRaises(ManifestError):
+            parse_package_json('{"dependencies": []}', "package.json")
+        with self.assertRaises(ManifestError):
+            parse_package_json('{"dependencies": {"a": 1}}', "package.json")
+
+
+class ScanManifestsTest(unittest.TestCase):
+    def test_scan_skips_excluded_dirs_and_reports_counts(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "requirements.txt").write_text("requests==2.31.0\n", encoding="utf-8")
+            sub = root / "svc"
+            sub.mkdir()
+            (sub / "package.json").write_text(
+                json.dumps({"dependencies": {"express": "4.18.2"}}), encoding="utf-8")
+            node_modules = root / "node_modules" / "x"
+            node_modules.mkdir(parents=True)
+            (node_modules / "package.json").write_text("{}", encoding="utf-8")
+            hidden = root / ".hidden"
+            hidden.mkdir()
+            (hidden / "requirements-dev.txt").write_text("a==1.0\n", encoding="utf-8")
+            scan = scan_manifests(root)
+        self.assertEqual(scan.manifest_count, 2)
+        self.assertEqual(scan.skipped, 0)
+        self.assertEqual(sorted(e.source for e in scan.entries),
+                         ["requirements.txt", "svc/package.json"])
+
+    def test_missing_dir_raises(self):
+        with self.assertRaises(ManifestError):
+            scan_manifests("/nonexistent/path/for/deps")
+
+
+class DepsRuleTest(unittest.TestCase):
+    def _detect(self, relative, text):
+        detector = DepsDetector()
+        return detector.detect(parse_manifest(relative, text))
+
+    def test_rule_table_and_fingerprint_stable(self):
+        self.assertEqual(len(DEPENDENCY_RULES), 4)
+        self.assertEqual(dependency_rules_fingerprint(), "2a997e0f4845813a")
+        self.assertEqual(DepsDetector().fingerprint, "2a997e0f4845813a")
+
+    def test_exact_pins_clean(self):
+        self.assertEqual(self._detect(
+            "requirements.txt", "requests==2.31.0\nflask==3.0.0\n"), ())
+        self.assertEqual(self._detect(
+            "package.json", json.dumps({"dependencies": {"express": "4.18.2"}})), ())
+
+    def test_wildcard_and_empty(self):
+        findings = self._detect("requirements.txt", "pyyaml\n")
+        self.assertEqual([f.rule_id for f in findings], ["wildcard_dependency"])
+        self.assertEqual(findings[0].evidence,
+                         "pyyaml 版本声明为空（requirements.txt:1）")
+        self.assertEqual(findings[0].severity, "high")
+        self.assertEqual(findings[0].verification_status, "UNCONFIRMED")
+        self.assertTrue(findings[0].finding_id.startswith("df-"))
+
+    def test_unpinned_range(self):
+        findings = self._detect("requirements.txt", "flask>=2.0\n")
+        self.assertEqual([f.rule_id for f in findings], ["unpinned_dependency"])
+        self.assertEqual(findings[0].evidence,
+                         "flask 版本声明 >=2.0（requirements.txt:1）")
+
+    def test_plaintext_source_aggregates_hosts(self):
+        findings = self._detect(
+            "requirements.txt",
+            "--index-url http://a.example/simple\n--extra-index-url http://b.example/s\n"
+            "requests==2.31.0\n")
+        self.assertEqual([f.rule_id for f in findings], ["plaintext_source"])
+        self.assertEqual(findings[0].evidence,
+                         "明文依赖源 a.example、b.example（requirements.txt:1）")
+        self.assertEqual(findings[0].source, "requirements.txt")
+
+    def test_duplicate_dependency_distinct_specs(self):
+        findings = self._detect(
+            "requirements.txt", "requests==2.31.0\nRequests==2.30.0\nrequests==2.31.0\n")
+        self.assertEqual([f.rule_id for f in findings], ["duplicate_dependency"])
+        self.assertIn("requests：==2.31.0、==2.30.0", findings[0].evidence)
+
+    def test_finding_id_stable_and_source_scoped(self):
+        detector = DepsDetector()
+        a = detector.detect(parse_requirements("pyyaml\n", "a/requirements.txt"))
+        b = detector.detect(parse_requirements("pyyaml\n", "a/requirements.txt"))
+        c = detector.detect(parse_requirements("pyyaml\n", "b/requirements.txt"))
+        self.assertEqual(a[0].finding_id, b[0].finding_id)
+        self.assertNotEqual(a[0].finding_id, c[0].finding_id)
+
+    def test_detector_rule_order_follows_table(self):
+        findings = self._detect(
+            "requirements.txt",
+            "--index-url http://mirror.example/simple\nflask\nrequests==2.31.0\nrequests>=2.0\n")
+        self.assertEqual([f.rule_id for f in findings],
+                         ["plaintext_source", "wildcard_dependency",
+                          "unpinned_dependency", "duplicate_dependency"])
+
+
+class DepsGateTest(unittest.TestCase):
+    def test_fixed_set_gate_passes(self):
+        result = run_gate()
+        self.assertTrue(result["ok"], result["mismatches"])
+        self.assertEqual(result["fingerprint"], "2a997e0f4845813a")
+        self.assertEqual(result["rule_count"], 4)
+        self.assertEqual(result["case_count"], 12)
+        self.assertEqual(result["passed"], 12)
+
+
+class DepsCliTest(unittest.TestCase):
+    def _run(self, argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = engine_main.run(argv)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_deps_example_text_and_json(self):
+        code, out, err = self._run([
+            "deps", "examples/supply-chain", "--json"])
+        self.assertEqual(code, 1, err)
+        report = json.loads(out)
+        self.assertEqual(report["detector"]["rule_count"], 4)
+        self.assertEqual(report["detector"]["rules_fingerprint"],
+                         "2a997e0f4845813a")
+        self.assertEqual(report["summary"]["manifests"], 2)
+        self.assertEqual(report["summary"]["dependencies"], 6)
+        self.assertEqual(report["summary"]["findings"], 6)
+        self.assertEqual(report["summary"]["by_rule"], {
+            "duplicate_dependency": 1, "plaintext_source": 1,
+            "unpinned_dependency": 2, "wildcard_dependency": 2,
+        })
+        self.assertTrue(all(f["verification_status"] == "UNCONFIRMED"
+                            for f in report["findings"]))
+        code, out, _ = self._run(["deps", "examples/supply-chain"])
+        self.assertEqual(code, 1)
+        self.assertIn("明文依赖源", out)
+        self.assertIn("清单 2 个 · 依赖 6 条 · 发现 6 条 · 规则 4 条", out)
+
+    def test_deps_clean_dir_exits_ok(self):
+        with tempfile.TemporaryDirectory() as td:
+            Path(td, "requirements.txt").write_text(
+                "requests==2.31.0\n", encoding="utf-8")
+            code, out, _ = self._run(["deps", td])
+        self.assertEqual(code, 0)
+        self.assertIn("发现 0 条", out)
+
+    def test_deps_usage_errors_and_bad_manifest(self):
+        code, _, err = self._run(["deps"])
+        self.assertEqual(code, 2)
+        self.assertIn("需要指定代码/项目目录", err)
+        code, _, err = self._run(["deps", "examples/supply-chain", "--max-files", "0"])
+        self.assertEqual(code, 2)
+        self.assertIn("必须为正", err)
+        with tempfile.TemporaryDirectory() as td:
+            Path(td, "package.json").write_text("{broken secret=x", encoding="utf-8")
+            code, _, err = self._run(["deps", td])
+        self.assertEqual(code, 2)
+        self.assertIn("清单不可用", err)
+        self.assertNotIn("secret=x", err)
+
+    def test_deps_max_files_limits_manifests(self):
+        code, out, _ = self._run([
+            "deps", "examples/supply-chain", "--max-files", "1", "--json"])
+        self.assertEqual(code, 1)
+        report = json.loads(out)
+        self.assertEqual(report["summary"]["manifests"], 1)
+        self.assertTrue(all(f["source"] == "package.json"
+                            for f in report["findings"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
