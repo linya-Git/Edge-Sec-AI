@@ -186,6 +186,10 @@ class IdentityPlatformTest(unittest.TestCase):
         self.assertTrue(entry["connector"]["ok"])
         self.assertEqual(entry["connector"]["checked"], 2)
         self.assertEqual(entry["connector"]["schema_version"], "1.0")
+        pack = next(p for p in report["packs"] if p["id"] == "enterprise")
+        self.assertEqual(pack["status"], "partial")
+        self.assertIn("identity", pack["providers"])
+        self.assertIn("身份/账号", pack["domains"])
 
     def test_doctor_reports_invalid_identity_as_issue(self):
         with tempfile.TemporaryDirectory() as td:

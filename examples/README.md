@@ -44,15 +44,16 @@ python3 -m engine.main doctor --host-file examples/host-snapshots.jsonl
 python3 -m engine.main host examples/host-snapshots.jsonl
 ```
 
-`identity-snapshots.jsonl` 是合成离线身份/账号快照（示例域，非真实账号，schema 1.0），用来检查 identity provider、连接器 schema 与确定性规则：
+`identity-snapshots.jsonl` 是合成离线身份/账号快照（示例域，非真实账号，schema 1.0），用来检查 identity provider、连接器 schema、确定性规则与报告：
 
 ```bash
 python3 -m engine.main doctor --identity-file examples/identity-snapshots.jsonl
 python3 -m engine.main identity examples/identity-snapshots.jsonl
+python3 -m engine.main identity examples/identity-snapshots.jsonl --out-md /tmp/identity.md
 ```
 
-跨域统一报告（一次汇总日志、主机、四类离线快照与代码扫描，只读、离线）：
+跨域统一报告（一次汇总日志、主机、身份/账号、四类离线快照与代码扫描，只读、离线）：
 
 ```bash
-python3 -m engine.main overview --log examples/sample-alerts.jsonl --host examples/host-snapshots.jsonl --inventory examples/passive-devices.jsonl --flow examples/network-flows.jsonl --cloud examples/cloud-resources.jsonl --web examples/web-access.jsonl --code examples/vulnerable --out-md /tmp/overview.md
+python3 -m engine.main overview --log examples/sample-alerts.jsonl --host examples/host-snapshots.jsonl --identity examples/identity-snapshots.jsonl --inventory examples/passive-devices.jsonl --flow examples/network-flows.jsonl --cloud examples/cloud-resources.jsonl --web examples/web-access.jsonl --code examples/vulnerable --out-md /tmp/overview.md
 ```

@@ -155,6 +155,27 @@ def _host_report(findings=None) -> dict:
     }
 
 
+def _identity_report(findings=None) -> dict:
+    return {
+        "schema_version": "1.0",
+        "detector": {"rule_count": 6, "rules_fingerprint": "fp-identity"},
+        "summary": {"identity_domains": 2, "users": 6, "findings": 1},
+        "compliance": {
+            "standard": "S", "note": "N",
+            "controls": {"8.1.4.1 身份鉴别": {"count": 1, "categories": ["弱口令策略"]}},
+            "unmapped_categories": [],
+        },
+        "findings": findings if findings is not None else [{
+            "finding_id": "idf-1", "identity_key": "idn-1",
+            "rule_id": "weak_password_policy", "category": "弱口令策略",
+            "severity": "high", "reason": "身份域口令最小长度低于安全基线",
+            "evidence": "最小口令长度 6，低于 8",
+            "domain": "hospital.example", "idp": "ldap",
+            "verification_status": "UNCONFIRMED",
+        }],
+    }
+
+
 def _code_report(findings=None) -> dict:
     return {
         "schema_version": "1.0",
@@ -275,6 +296,25 @@ class UnifiedBuildTest(unittest.TestCase):
         self.assertEqual(row["verification_status"], "UNCONFIRMED")
         merged = report["compliance"]["controls"]["8.1.4.1 身份鉴别"]
         self.assertEqual(merged["count"], 2)
+
+    def test_identity_domain_maps_rows_and_items(self):
+        report = build_unified_report({
+            "identity": _identity_report(), "host": _host_report(),
+            "logs": _log_report(),
+        })
+        self.assertEqual([d["domain"] for d in report["domains"]],
+                         ["logs", "host", "identity"])
+        entry = report["domains"][2]
+        self.assertEqual(entry["label"], "身份/账号快照检测")
+        self.assertEqual(entry["items"], 2)
+        self.assertEqual(entry["findings"], 1)
+        self.assertEqual(entry["rules_fingerprint"], "fp-identity")
+        row = entry["rows"][0]
+        self.assertEqual(row["target"], "hospital.example（ldap）")
+        self.assertEqual(row["finding_id"], "idf-1")
+        self.assertEqual(row["verification_status"], "UNCONFIRMED")
+        merged = report["compliance"]["controls"]["8.1.4.1 身份鉴别"]
+        self.assertEqual(merged["count"], 3)
 
     def test_code_domain_maps_rows_and_items(self):
         report = build_unified_report({

@@ -309,11 +309,12 @@ def build_overview_parser() -> argparse.ArgumentParser:
     """跨域统一报告子命令：一次汇总多个域快照的确定性规则发现。"""
     parser = argparse.ArgumentParser(
         prog="edge-secai overview",
-        description="跨域统一报告：汇总日志研判、主机快照、被动设备/网络流/云配置/Web 访问日志快照与代码扫描的确定性发现（只读、离线、干跑）。",
+        description="跨域统一报告：汇总日志研判、主机快照、身份/账号快照、被动设备/网络流/云配置/Web 访问日志快照与代码扫描的确定性发现（只读、离线、干跑）。",
     )
     parser.add_argument(OVERVIEW_SUBCOMMAND, help="子命令字面量（overview）")
     parser.add_argument("--log", metavar="PATH", help="告警/日志文件（JSON/JSONL/文本，cpu 规则研判）")
     parser.add_argument("--host", metavar="PATH", help="离线主机快照 JSONL")
+    parser.add_argument("--identity", metavar="PATH", help="离线身份/账号快照 JSONL")
     parser.add_argument("--inventory", metavar="PATH", help="被动发现设备快照 JSONL")
     parser.add_argument("--flow", metavar="PATH", help="离线网络流快照 JSONL")
     parser.add_argument("--cloud", metavar="PATH", help="离线云资源配置快照 JSONL")
@@ -1223,6 +1224,35 @@ def _overview_host_report(path: str, max_records: int) -> dict:
     }
 
 
+def _overview_identity_report(path: str, max_records: int) -> dict:
+    from .connectors import IdentitySnapshotConnector
+    from .detect.identity import IdentityDetector
+    from .reporting.compliance import build_identity_compliance
+
+    snapshots = IdentitySnapshotConnector(path, max_records=max_records).records()
+    detector = IdentityDetector()
+    findings = detector.detect(snapshots)
+    rows = [finding.to_dict() for finding in findings]
+    by_severity: dict[str, int] = {}
+    for row in rows:
+        by_severity[row["severity"]] = by_severity.get(row["severity"], 0) + 1
+    return {
+        "schema_version": "1.0",
+        "detector": {
+            "rule_count": detector.count,
+            "rules_fingerprint": detector.fingerprint,
+        },
+        "summary": {
+            "identity_domains": len(snapshots),
+            "users": sum(len(snapshot.users) for snapshot in snapshots),
+            "findings": len(rows),
+            "by_severity": dict(sorted(by_severity.items())),
+        },
+        "compliance": build_identity_compliance(rows),
+        "findings": rows,
+    }
+
+
 def _overview_inventory_report(path: str, max_records: int) -> dict:
     from .connectors import ConnectorError, InventoryConnector
     from .detect.inventory import InventoryDetector
@@ -1679,6 +1709,7 @@ def _run_overview(argv: list[str]) -> int:
     requested = [
         ("logs", args.log, _overview_log_report),
         ("host", args.host, _overview_host_report),
+        ("identity", args.identity, _overview_identity_report),
         ("inventory", args.inventory, _overview_inventory_report),
         ("flow", args.flow, _overview_flow_report),
         ("cloud", args.cloud, _overview_cloud_report),
@@ -1687,7 +1718,7 @@ def _run_overview(argv: list[str]) -> int:
     ]
     if not any(path for _, path, _ in requested):
         print(
-            "错误：至少需要一个域的输入（--log/--host/--inventory/--flow/--cloud/--web/--code）",
+            "错误：至少需要一个域的输入（--log/--host/--identity/--inventory/--flow/--cloud/--web/--code）",
             file=sys.stderr,
         )
         return EXIT_USAGE

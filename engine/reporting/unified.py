@@ -1,7 +1,7 @@
 """跨域统一报告：把多个域的检测报告 dict 汇总成一份统一报告（JSON/HTML/Markdown）。
 
 口径：
-- 输入是各域 `report` dict（inventory / flow / cloud / web 子命令生成的 JSON 报告），
+- 输入是各域 `report` dict（各域子命令生成的 JSON 报告），
   只提取元数据字段（规则命中、依据、目标标识、验证状态、合规参考映射）；
 - HTML 自包含（内联样式、无外部资源），所有动态文本做 HTML 转义；Markdown 表格转义；
 - 合规参考映射按控制项合并计数，明确标注“参考映射，非合规结论”；
@@ -16,12 +16,14 @@ from engine.reporting.cloud import _target as _cloud_target
 from engine.reporting.compliance import STANDARD, control_title
 from engine.reporting.flows import _target as _flow_target
 from engine.reporting.host import _target as _host_target
+from engine.reporting.identity import _target as _identity_target
 from engine.reporting.web import _target as _web_target
 
-UNIFIED_DOMAINS = ("logs", "host", "inventory", "flow", "cloud", "web", "code")
+UNIFIED_DOMAINS = ("logs", "host", "identity", "inventory", "flow", "cloud", "web", "code")
 DOMAIN_LABELS = {
     "logs": "主机/端点（日志研判）",
     "host": "主机快照检测",
+    "identity": "身份/账号快照检测",
     "inventory": "被动设备发现（OT/医疗设备）",
     "flow": "网络流检测",
     "cloud": "云配置检测",
@@ -95,7 +97,7 @@ def _item_count(domain: str, report: dict) -> int:
         return len(report.get("devices") or [])
     key = {
         "flow": "flows", "cloud": "resources", "web": "records",
-        "code": "files", "host": "hosts",
+        "code": "files", "host": "hosts", "identity": "identity_domains",
     }[domain]
     summary = report.get("summary") or {}
     if key in summary:
@@ -110,6 +112,8 @@ def _target(domain: str, observation, finding: dict) -> str:
         return finding.get("target") or "-"
     if domain == "host":
         return _host_target(finding)
+    if domain == "identity":
+        return _identity_target(finding)
     if domain == "inventory":
         ip = (observation or {}).get("ip") or finding.get("ip") or "-"
         device_class = (observation or {}).get("device_class") or finding.get("device_class") or ""

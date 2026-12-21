@@ -80,6 +80,28 @@ class OverviewCliTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("域 主机快照检测：条目 2 · 发现 2", out)
 
+    def test_overview_includes_identity_domain(self):
+        code, out, err = self._run([
+            "overview", "--identity", "examples/identity-snapshots.jsonl",
+            "--json",
+        ])
+        self.assertEqual(code, 1, err)
+        report = json.loads(out)
+        self.assertEqual([d["domain"] for d in report["domains"]], ["identity"])
+        entry = report["domains"][0]
+        self.assertEqual(entry["label"], "身份/账号快照检测")
+        self.assertEqual(entry["items"], 2)
+        self.assertEqual(entry["findings"], 4)
+        self.assertEqual(entry["rules_fingerprint"], "49cb0a912f20e6d0")
+        self.assertEqual(entry["rows"][0]["target"], "hospital.example（ldap）")
+        self.assertEqual(
+            report["compliance"]["controls"]["8.1.4.1 身份鉴别"]["count"], 4)
+        code, out, _ = self._run([
+            "overview", "--identity", "examples/identity-snapshots.jsonl",
+        ])
+        self.assertEqual(code, 1)
+        self.assertIn("域 身份/账号快照检测：条目 2 · 发现 4", out)
+
     def test_overview_includes_code_domain(self):
         code, out, err = self._run(["overview", "--code", "examples/vulnerable", "--json"])
         self.assertEqual(code, 1, err)
@@ -111,19 +133,22 @@ class OverviewCliTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("code 输入不可用", err)
 
-    def test_overview_all_domains_with_host_and_code(self):
+    def test_overview_all_domains_with_host_identity_and_code(self):
         code, out, err = self._run([
             "overview", "--log", "examples/sample-alerts.jsonl",
             "--host", "examples/host-snapshots.jsonl",
+            "--identity", "examples/identity-snapshots.jsonl",
             *_ALL_ARGS, "--code", "examples/vulnerable", "--json",
         ])
         self.assertEqual(code, 1, err)
         report = json.loads(out)
         self.assertEqual([d["domain"] for d in report["domains"]],
-                         ["logs", "host", "inventory", "flow", "cloud", "web", "code"])
-        self.assertEqual(report["summary"]["domains"], 7)
-        self.assertEqual(report["summary"]["findings"], 19)
+                         ["logs", "host", "identity", "inventory", "flow",
+                          "cloud", "web", "code"])
+        self.assertEqual(report["summary"]["domains"], 8)
+        self.assertEqual(report["summary"]["findings"], 23)
         self.assertEqual(report["summary"]["by_domain"]["host"], 2)
+        self.assertEqual(report["summary"]["by_domain"]["identity"], 4)
         self.assertEqual(report["summary"]["by_domain"]["code"], 2)
 
     def test_overview_bad_log_input_returns_usage(self):
