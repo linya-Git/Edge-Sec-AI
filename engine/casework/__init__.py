@@ -9,6 +9,7 @@ from engine.casework.case import (
     run_case,
 )
 from engine.casework.agent import AGENT_TOOLS, AgentRun, AgentStep, run_agent
+from engine.casework.inventory_case import INVENTORY_BACKEND, run_inventory_case
 from engine.casework.summary import Summary, SummaryBackend, summarize_case
 from engine.casework.tools import (
     CodeFindingProvider,
@@ -36,6 +37,7 @@ __all__ = [
     "Case",
     "CodeFindingProvider",
     "Evidence",
+    "INVENTORY_BACKEND",
     "OllamaChat",
     "ReplayReport",
     "Summary",
@@ -53,6 +55,7 @@ __all__ = [
     "replay",
     "replay_record",
     "run_case",
+    "run_inventory_case",
     "summarize_case",
     "validate_tool_call",
     "write_traces",

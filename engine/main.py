@@ -175,6 +175,10 @@ def build_inventory_parser() -> argparse.ArgumentParser:
                         help="最多读取观测条数（默认 1000）")
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
     parser.add_argument("--out-md", metavar="PATH", help="Markdown 报告输出路径")
+    parser.add_argument("--trace", metavar="PATH",
+                        help="把每条规则命中写成 case JSONL trace（元数据）")
+    parser.add_argument("--replay", metavar="TRACE",
+                        help="回放 inventory trace 文件（不重新检测）")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
     return parser
 
@@ -648,6 +652,29 @@ def _run_inventory(argv: list[str]) -> int:
     from .detect.inventory import InventoryDetector
 
     args = build_inventory_parser().parse_args(argv)
+    if args.replay:
+        if args.input:
+            print("错误：--replay 不接受 input 参数", file=sys.stderr)
+            return EXIT_USAGE
+        from .casework.trace import TraceError, replay
+
+        try:
+            result = replay(args.replay)
+        except (TraceError, OSError) as exc:
+            print(f"错误：trace 不可回放：{exc}", file=sys.stderr)
+            return EXIT_USAGE
+        if args.json:
+            print(json.dumps(result.to_dict(), ensure_ascii=False), flush=True)
+        else:
+            print(f"回放：检查 {result.checked} 条，匹配 {result.matched} 条，"
+                  f"跳过 {len(result.skipped)} 条", flush=True)
+            for item in result.mismatches:
+                print(f"  不一致：{item}", flush=True)
+            for item in result.skipped:
+                print(f"  跳过：{item}", flush=True)
+            if result.ok and not result.skipped:
+                print("回放通过", flush=True)
+        return EXIT_OK if result.ok else EXIT_FINDINGS
     if not args.input:
         print("错误：需要指定被动发现快照文件", file=sys.stderr)
         return EXIT_USAGE
@@ -683,9 +710,11 @@ def _run_inventory(argv: list[str]) -> int:
     detector = InventoryDetector()
     baseline_fingerprint = baseline_rules_fingerprint()
     devices = []
+    cases = []
     by_severity: dict[str, int] = {}
     by_rule: dict[str, int] = {}
     total = 0
+    case_index = 0
     for observation in observations:
         findings = detector.detect(observation, baseline=baseline)
         total += len(findings)
@@ -706,6 +735,16 @@ def _run_inventory(argv: list[str]) -> int:
                 rule_version=rule_version,
                 asset=asset, observation_ev=observation_ev,
             )
+            if args.trace:
+                from .casework.inventory_case import run_inventory_case
+
+                cases.append(run_inventory_case(
+                    observation, finding,
+                    rule_version=rule_version,
+                    index=case_index,
+                    asset=asset, observation_ev=observation_ev,
+                ))
+                case_index += 1
             finding_rows.append(row)
         devices.append({
             "observation": observation.to_dict(),
@@ -744,6 +783,14 @@ def _run_inventory(argv: list[str]) -> int:
         "compliance": build_inventory_compliance(devices),
         "devices": devices,
     }
+    if args.trace:
+        from .casework.trace import write_traces
+
+        try:
+            write_traces(args.trace, cases)
+        except OSError as exc:
+            print(f"错误：trace 写入失败：{exc}", file=sys.stderr)
+            return EXIT_USAGE
     try:
         if args.out_html:
             Path(args.out_html).write_text(
