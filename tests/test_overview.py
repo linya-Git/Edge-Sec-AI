@@ -42,6 +42,31 @@ class OverviewCliTest(unittest.TestCase):
         self.assertIn("Web 访问日志检测", out)
         self.assertIn("UNCONFIRMED", out)
 
+    def test_overview_includes_log_domain(self):
+        code, out, err = self._run([
+            "overview", "--log", "examples/sample-alerts.jsonl",
+            "--web", "examples/web-access.jsonl", "--json",
+        ])
+        self.assertEqual(code, 1, err)
+        report = json.loads(out)
+        self.assertEqual([d["domain"] for d in report["domains"]],
+                         ["logs", "web"])
+        self.assertEqual(report["summary"]["by_domain"],
+                         {"logs": 4, "web": 2})
+        self.assertEqual(report["domains"][0]["items"], 6)
+        self.assertEqual(report["domains"][0]["rules_fingerprint"],
+                         "a0481a4f5580968b")
+        row = report["domains"][0]["rows"][0]
+        self.assertEqual(row["verification_status"], "UNCONFIRMED")
+        self.assertTrue(row["finding_id"].startswith("finding-"))
+
+    def test_overview_bad_log_input_returns_usage(self):
+        with tempfile.TemporaryDirectory() as td:
+            missing = Path(td) / "nope.jsonl"
+            code, _, err = self._run(["overview", "--log", str(missing)])
+        self.assertEqual(code, 2)
+        self.assertIn("logs 输入不可用", err)
+
     def test_overview_writes_html_and_markdown(self):
         with tempfile.TemporaryDirectory() as td:
             html_path = Path(td) / "overview.html"

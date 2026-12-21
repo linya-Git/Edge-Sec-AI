@@ -17,8 +17,9 @@ from engine.reporting.compliance import STANDARD, control_title
 from engine.reporting.flows import _target as _flow_target
 from engine.reporting.web import _target as _web_target
 
-UNIFIED_DOMAINS = ("inventory", "flow", "cloud", "web")
+UNIFIED_DOMAINS = ("logs", "inventory", "flow", "cloud", "web")
 DOMAIN_LABELS = {
+    "logs": "主机/端点（日志研判）",
     "inventory": "被动设备发现（OT/医疗设备）",
     "flow": "网络流检测",
     "cloud": "云配置检测",
@@ -37,7 +38,42 @@ def _md(value) -> str:
     return text.replace("|", "\\|").replace("<", "&lt;").replace(">", "&gt;")
 
 
+def _log_row(event: dict) -> dict | None:
+    """把日志研判事件（带契约 Finding）转成统一报告行；无 Finding 返回 None。"""
+    finding = event.get("finding") or {}
+    if not finding:
+        return None
+    event = event or {}
+    verdict = event.get("verdict") or {}
+    alert = event.get("alert") or {}
+    asset = event.get("asset") or {}
+    identifiers = asset.get("identifiers") or []
+    target = "/".join(str(part) for part in identifiers) or asset.get("name") or "-"
+    summaries = [
+        ev.get("summary") or ""
+        for ev in event.get("evidence") or [] if ev.get("summary")
+    ]
+    evidence = "；".join(summaries)
+    if len(evidence) > 160:
+        evidence = evidence[:160] + "…"
+    return {
+        "finding_id": finding.get("finding_id"),
+        "severity": finding.get("severity") or alert.get("severity"),
+        "category": finding.get("category") or verdict.get("category"),
+        "reason": verdict.get("reason"),
+        "evidence": evidence,
+        "target": target,
+        "verification_status": finding.get("verification_status"),
+    }
+
+
 def _iter_findings(domain: str, report: dict):
+    if domain == "logs":
+        for event in report.get("events") or []:
+            row = _log_row(event)
+            if row is not None:
+                yield None, row
+        return
     if domain == "inventory":
         for device in report.get("devices") or []:
             observation = device.get("observation") or {}
@@ -49,6 +85,9 @@ def _iter_findings(domain: str, report: dict):
 
 
 def _item_count(domain: str, report: dict) -> int:
+    if domain == "logs":
+        events = report.get("events") or []
+        return int((report.get("summary") or {}).get("total", len(events)))
     if domain == "inventory":
         return len(report.get("devices") or [])
     key = {
@@ -61,6 +100,8 @@ def _item_count(domain: str, report: dict) -> int:
 
 
 def _target(domain: str, observation, finding: dict) -> str:
+    if domain == "logs":
+        return finding.get("target") or "-"
     if domain == "inventory":
         ip = (observation or {}).get("ip") or finding.get("ip") or "-"
         device_class = (observation or {}).get("device_class") or finding.get("device_class") or ""
@@ -109,7 +150,7 @@ def build_unified_report(parts: dict[str, dict], *,
         if report is None:
             continue
         merged_inputs.append(report)
-        detector = report.get("detector") or {}
+        detector = report.get("detector") or (report.get("summary") or {}).get("detector") or {}
         findings = []
         by_severity: dict[str, int] = {}
         for observation, finding in _iter_findings(key, report):

@@ -11,6 +11,41 @@ from engine.reporting.unified import (
 )
 
 
+def _log_report() -> dict:
+    return {
+        "report_schema_version": "1.0",
+        "summary": {
+            "total": 2,
+            "detector": {"rule_count": 21, "rules_fingerprint": "fp-log"},
+        },
+        "compliance": {
+            "standard": "S", "note": "N",
+            "controls": {"8.1.4.1 身份鉴别": {"count": 1, "categories": ["暴力破解"]}},
+            "unmapped_categories": [],
+        },
+        "events": [
+            {
+                "alert": {"source": "auth", "severity": "high"},
+                "asset": {"name": "auth", "identifiers": ["10.0.0.1"]},
+                "verdict": {"verdict": "attack", "category": "暴力破解",
+                            "reason": "规则命中：多次失败认证"},
+                "finding": {"finding_id": "finding-1", "severity": "medium",
+                            "category": "暴力破解",
+                            "verification_status": "UNCONFIRMED"},
+                "evidence": [{"summary": "来源=auth"}],
+            },
+            {
+                "alert": {"source": "auth", "severity": "low"},
+                "asset": {"name": "auth", "identifiers": []},
+                "verdict": {"verdict": "benign", "category": "",
+                            "reason": "正常登录"},
+                "finding": None,
+                "evidence": [],
+            },
+        ],
+    }
+
+
 def _inventory_report(findings=None) -> dict:
     return {
         "schema_version": "1.0",
@@ -164,6 +199,22 @@ class UnifiedBuildTest(unittest.TestCase):
         self.assertEqual(report["domains"], [])
         self.assertEqual(report["summary"]["findings"], 0)
         self.assertEqual(report["compliance"]["controls"], {})
+
+    def test_logs_domain_maps_events_with_finding(self):
+        report = build_unified_report({"logs": _log_report()})
+        self.assertEqual([d["domain"] for d in report["domains"]], ["logs"])
+        entry = report["domains"][0]
+        self.assertEqual(entry["label"], "主机/端点（日志研判）")
+        self.assertEqual(entry["items"], 2)
+        self.assertEqual(entry["findings"], 1)
+        self.assertEqual(entry["rules_fingerprint"], "fp-log")
+        row = entry["rows"][0]
+        self.assertEqual(row["target"], "10.0.0.1")
+        self.assertEqual(row["finding_id"], "finding-1")
+        self.assertEqual(row["severity"], "medium")
+        self.assertEqual(row["verification_status"], "UNCONFIRMED")
+        merged = report["compliance"]["controls"]["8.1.4.1 身份鉴别"]
+        self.assertEqual(merged["count"], 1)
 
     def test_unknown_domain_is_ignored(self):
         report = build_unified_report({"unknown": _web_report()})

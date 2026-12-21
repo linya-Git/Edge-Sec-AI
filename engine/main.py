@@ -258,6 +258,7 @@ def build_overview_parser() -> argparse.ArgumentParser:
         description="跨域统一报告：汇总被动设备/网络流/云配置/Web 访问日志快照的确定性规则发现（只读、离线、干跑）。",
     )
     parser.add_argument(OVERVIEW_SUBCOMMAND, help="子命令字面量（overview）")
+    parser.add_argument("--log", metavar="PATH", help="告警/日志文件（JSON/JSONL/文本，cpu 规则研判）")
     parser.add_argument("--inventory", metavar="PATH", help="被动发现设备快照 JSONL")
     parser.add_argument("--flow", metavar="PATH", help="离线网络流快照 JSONL")
     parser.add_argument("--cloud", metavar="PATH", help="离线云资源配置快照 JSONL")
@@ -1116,6 +1117,21 @@ def _run_flow(argv: list[str]) -> int:
     return EXIT_FINDINGS if findings else EXIT_OK
 
 
+def _overview_log_report(path: str, max_records: int) -> dict:
+    from .reporting import build_report
+
+    try:
+        config = load({"MODEL_BACKEND": "cpu"})
+    except ConfigError as exc:
+        raise ValueError(f"配置错误：{exc}") from exc
+    pipeline = _build_pipeline(config, None)
+    payload = _load_input(path)
+    deduper = Deduper(config.dedupe_seconds)
+    alerts, _ = pipeline.prepare_payload(payload, deduper)
+    events = pipeline.process_alerts(alerts)
+    return build_report(events, detector=pipeline.detector)
+
+
 def _overview_inventory_report(path: str, max_records: int) -> dict:
     from .connectors import ConnectorError, InventoryConnector
     from .detect.inventory import InventoryDetector
@@ -1244,13 +1260,14 @@ def _run_overview(argv: list[str]) -> int:
 
     args = build_overview_parser().parse_args(argv)
     requested = [
+        ("logs", args.log, _overview_log_report),
         ("inventory", args.inventory, _overview_inventory_report),
         ("flow", args.flow, _overview_flow_report),
         ("cloud", args.cloud, _overview_cloud_report),
         ("web", args.web, _overview_web_report),
     ]
     if not any(path for _, path, _ in requested):
-        print("错误：至少需要一个域的输入（--inventory/--flow/--cloud/--web）",
+        print("错误：至少需要一个域的输入（--log/--inventory/--flow/--cloud/--web）",
               file=sys.stderr)
         return EXIT_USAGE
     if args.max_records <= 0:
@@ -1262,6 +1279,9 @@ def _run_overview(argv: list[str]) -> int:
             continue
         try:
             parts[domain] = builder(path, args.max_records)
+        except _InputError:
+            print(f"错误：{domain} 输入不可用：{path}", file=sys.stderr)
+            return EXIT_USAGE
         except (ConnectorError, ValueError) as exc:
             print(f"错误：{domain} 快照不可用：{exc}", file=sys.stderr)
             return EXIT_USAGE
