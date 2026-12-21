@@ -721,10 +721,52 @@ def _run_case(argv: list[str]) -> int:
     return EXIT_FINDINGS if attacks else EXIT_OK
 
 
+def _handle_discovery(argv: list[str]) -> tuple[bool, int]:
+    """处理顶层帮助/版本/未知子命令提示；返回 (是否已处理, 退出码)。"""
+    from .cli_help import (
+        VERSION,
+        render_command_help,
+        render_overview,
+        unknown_command_suggestion,
+    )
+
+    if not argv:
+        print(render_overview())
+        return True, EXIT_USAGE
+    head = argv[0]
+    if head in ("help", "--help", "-h"):
+        if len(argv) == 1:
+            print(render_overview())
+            return True, EXIT_OK
+        topic = argv[1]
+        text = render_command_help(topic)
+        if text is None:
+            print(f"错误：未知帮助主题：{topic}", file=sys.stderr)
+            print("运行 python3 -m engine.main help 查看全部命令",
+                  file=sys.stderr)
+            return True, EXIT_USAGE
+        print(text)
+        return True, EXIT_OK
+    if head in ("--version", "-V"):
+        print(VERSION)
+        return True, EXIT_OK
+    suggestion = unknown_command_suggestion(head)
+    if suggestion is not None:
+        print(f"错误：未知子命令：{head}", file=sys.stderr)
+        if suggestion:
+            print(f"是否想用：{suggestion}？", file=sys.stderr)
+        print("运行 python3 -m engine.main help 查看全部命令", file=sys.stderr)
+        return True, EXIT_USAGE
+    return False, EXIT_OK
+
+
 def run(argv: list[str] | None = None) -> int:
     # argv=None 时 argparse 自己读 sys.argv[1:]；分派只在 argv 显式传入时做，
     # 否则把 sys.argv[1:] 传进来统一处理。
     argv = argv if argv is not None else sys.argv[1:]
+    handled, exit_code = _handle_discovery(argv)
+    if handled:
+        return exit_code
     if _is_scan(argv):
         return _run_scan(argv)
     if _is_case(argv):
@@ -847,6 +889,10 @@ def _run_doctor(argv: list[str]) -> int:
             )
         for issue in report["issues"]:
             print(f"  问题：{issue}", flush=True)
+        if all(item["status"] == "unconfigured" for item in report["providers"]):
+            print("提示：当前没有指定任何输入。可从示例开始：", flush=True)
+            print("  python3 -m engine.main doctor --log-file examples/sample-alerts.jsonl --falco-file examples/falco-alerts.jsonl", flush=True)
+            print("  python3 -m engine.main help   # 查看全部命令", flush=True)
     return EXIT_OK if report["ready"] else EXIT_FINDINGS
 
 

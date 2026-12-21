@@ -48,6 +48,13 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+先看全部命令（推荐入口；`python3 -m engine` 与 `python3 -m engine.main` 等价）：
+
+```bash
+python3 -m engine help
+python3 -m engine.main help falco
+```
+
 单批研判示例告警（cpu = 纯规则后端）：
 
 ```bash
