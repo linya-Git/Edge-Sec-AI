@@ -255,7 +255,7 @@ def build_overview_parser() -> argparse.ArgumentParser:
     """跨域统一报告子命令：一次汇总多个域快照的确定性规则发现。"""
     parser = argparse.ArgumentParser(
         prog="edge-secai overview",
-        description="跨域统一报告：汇总被动设备/网络流/云配置/Web 访问日志快照的确定性规则发现（只读、离线、干跑）。",
+        description="跨域统一报告：汇总日志研判、被动设备/网络流/云配置/Web 访问日志快照与代码扫描的确定性发现（只读、离线、干跑）。",
     )
     parser.add_argument(OVERVIEW_SUBCOMMAND, help="子命令字面量（overview）")
     parser.add_argument("--log", metavar="PATH", help="告警/日志文件（JSON/JSONL/文本，cpu 规则研判）")
@@ -263,8 +263,9 @@ def build_overview_parser() -> argparse.ArgumentParser:
     parser.add_argument("--flow", metavar="PATH", help="离线网络流快照 JSONL")
     parser.add_argument("--cloud", metavar="PATH", help="离线云资源配置快照 JSONL")
     parser.add_argument("--web", metavar="PATH", help="离线 Web 访问日志快照 JSONL")
+    parser.add_argument("--code", metavar="PATH", help="代码目录（SAST 粗筛，不调用模型）")
     parser.add_argument("--max-records", type=int, default=1000,
-                        help="每个域最多读取记录数（默认 1000）")
+                        help="每个域最多读取记录数/文件数（默认 1000）")
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
     parser.add_argument("--out-md", metavar="PATH", help="Markdown 报告输出路径")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
@@ -1248,6 +1249,81 @@ def _overview_web_report(path: str, max_records: int) -> dict:
     }
 
 
+def _overview_code_report(path: str, max_records: int) -> dict:
+    """代码目录 SAST 粗筛：只读扫描，不调用模型、不落盘、不执行被扫描代码。"""
+    from codescan.baseline import annotate
+    from codescan.cli import _NoModelJudge, _build_scanner
+    from codescan.pipeline import analyze
+    from codescan.report import FileReport, _public_finding
+    from codescan.scanner import rules_digest
+    from codescan.tree import (
+        DEFAULT_MAX_FILE_BYTES,
+        TreeError,
+        collect_python_files,
+        read_source,
+    )
+
+    from .reporting.compliance import build_code_compliance
+
+    try:
+        plan = collect_python_files(path, max_files=max_records)
+    except TreeError as exc:
+        raise ValueError(str(exc)) from exc
+    scanner = _build_scanner(plan.root)
+    judge = _NoModelJudge().judge
+    rows: list[dict] = []
+    by_severity: dict[str, int] = {}
+    severity_map = {"ERROR": "high", "WARNING": "medium", "INFO": "low"}
+    for source in plan.files:
+        code, error = read_source(source.path, DEFAULT_MAX_FILE_BYTES)
+        if error:
+            continue
+        try:
+            analysis = analyze(code, scanner=scanner, judge=judge)
+        except Exception:
+            continue
+        annotate(analysis.findings, source.relative, code, set())
+        for finding in analysis.findings:
+            if finding.get("status") not in ("confirmed", "degraded"):
+                continue
+            public = _public_finding(finding)
+            severity = severity_map.get(
+                str(public.get("severity") or "").upper(), "unknown")
+            line = int(public.get("line") or 0)
+            target = f"{source.relative}:{line}" if line else source.relative
+            rule_id = public.get("rule_id") or "rule"
+            evidence = (
+                f"{rule_id} · {source.relative}:{line or '-'} · "
+                f"判定 {public.get('status')}"
+            )
+            by_severity[severity] = by_severity.get(severity, 0) + 1
+            rows.append({
+                "finding_id": f"cs-{public.get('fingerprint')}",
+                "rule_id": rule_id,
+                "category": public.get("vuln_type") or "未知",
+                "severity": severity,
+                "reason": public.get("message") or public.get("note") or "",
+                "evidence": evidence,
+                "target": target,
+                "verification_status": "UNCONFIRMED",
+                "status": public.get("status"),
+            })
+    return {
+        "schema_version": "1.0",
+        "detector": {
+            "rule_count": scanner.rule_count(),
+            "rules_fingerprint": rules_digest(scanner.rule_files()),
+        },
+        "summary": {
+            "files": len(plan.files), "findings": len(rows),
+            "by_severity": dict(sorted(by_severity.items())),
+            "truncated": bool(plan.truncated),
+        },
+        "compliance": build_code_compliance(rows),
+        "findings": rows,
+    }
+
+
 def _run_overview(argv: list[str]) -> int:
     """跨域统一报告：一次汇总多个域快照的确定性规则发现（只读、离线、干跑）。"""
     from .connectors import ConnectorError
@@ -1265,10 +1341,13 @@ def _run_overview(argv: list[str]) -> int:
         ("flow", args.flow, _overview_flow_report),
         ("cloud", args.cloud, _overview_cloud_report),
         ("web", args.web, _overview_web_report),
+        ("code", args.code, _overview_code_report),
     ]
     if not any(path for _, path, _ in requested):
-        print("错误：至少需要一个域的输入（--log/--inventory/--flow/--cloud/--web）",
-              file=sys.stderr)
+        print(
+            "错误：至少需要一个域的输入（--log/--inventory/--flow/--cloud/--web/--code）",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
     if args.max_records <= 0:
         print("错误：--max-records 必须为正", file=sys.stderr)
@@ -1283,7 +1362,8 @@ def _run_overview(argv: list[str]) -> int:
             print(f"错误：{domain} 输入不可用：{path}", file=sys.stderr)
             return EXIT_USAGE
         except (ConnectorError, ValueError) as exc:
-            print(f"错误：{domain} 快照不可用：{exc}", file=sys.stderr)
+            label = "输入不可用" if domain == "code" else "快照不可用"
+            print(f"错误：{domain} {label}：{exc}", file=sys.stderr)
             return EXIT_USAGE
     report = build_unified_report(parts)
     try:

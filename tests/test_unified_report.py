@@ -134,6 +134,27 @@ def _web_report(findings=None) -> dict:
     }
 
 
+def _code_report(findings=None) -> dict:
+    return {
+        "schema_version": "1.0",
+        "detector": {"rule_count": 19, "rules_fingerprint": "fp-code"},
+        "summary": {"files": 4, "findings": 1},
+        "compliance": {
+            "standard": "S", "note": "N",
+            "controls": {"8.1.4.4 入侵防范": {"count": 1, "categories": ["命令注入"]}},
+            "unmapped_categories": [],
+        },
+        "findings": findings if findings is not None else [{
+            "finding_id": "cs-1", "rule_id": "py-command-injection",
+            "category": "命令注入", "severity": "high",
+            "reason": "使用外部输入执行系统命令",
+            "evidence": "py-command-injection · command_injection.py:9 · 判定 degraded",
+            "target": "command_injection.py:9",
+            "verification_status": "UNCONFIRMED",
+        }],
+    }
+
+
 class UnifiedBuildTest(unittest.TestCase):
     def test_build_merges_domains_in_fixed_order(self):
         report = build_unified_report({
@@ -215,6 +236,24 @@ class UnifiedBuildTest(unittest.TestCase):
         self.assertEqual(row["verification_status"], "UNCONFIRMED")
         merged = report["compliance"]["controls"]["8.1.4.1 身份鉴别"]
         self.assertEqual(merged["count"], 1)
+
+    def test_code_domain_maps_rows_and_items(self):
+        report = build_unified_report({
+            "code": _code_report(), "web": _web_report(),
+        })
+        self.assertEqual([d["domain"] for d in report["domains"]],
+                         ["web", "code"])
+        entry = report["domains"][1]
+        self.assertEqual(entry["label"], "代码/供应链（SAST）")
+        self.assertEqual(entry["items"], 4)
+        self.assertEqual(entry["findings"], 1)
+        self.assertEqual(entry["rules_fingerprint"], "fp-code")
+        row = entry["rows"][0]
+        self.assertEqual(row["target"], "command_injection.py:9")
+        self.assertEqual(row["finding_id"], "cs-1")
+        self.assertEqual(row["verification_status"], "UNCONFIRMED")
+        merged = report["compliance"]["controls"]["8.1.4.4 入侵防范"]
+        self.assertEqual(merged["count"], 2)
 
     def test_unknown_domain_is_ignored(self):
         report = build_unified_report({"unknown": _web_report()})

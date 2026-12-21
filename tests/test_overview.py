@@ -60,6 +60,50 @@ class OverviewCliTest(unittest.TestCase):
         self.assertEqual(row["verification_status"], "UNCONFIRMED")
         self.assertTrue(row["finding_id"].startswith("finding-"))
 
+    def test_overview_includes_code_domain(self):
+        code, out, err = self._run(["overview", "--code", "examples/vulnerable", "--json"])
+        self.assertEqual(code, 1, err)
+        report = json.loads(out)
+        self.assertEqual([d["domain"] for d in report["domains"]], ["code"])
+        entry = report["domains"][0]
+        self.assertEqual(entry["label"], "代码/供应链（SAST）")
+        self.assertEqual(entry["items"], 4)
+        self.assertEqual(entry["findings"], 2)
+        self.assertEqual(entry["rules_fingerprint"], "1532c30295900fbd")
+        self.assertEqual(report["summary"]["by_severity"], {"high": 2})
+        rows = {row["category"]: row for row in entry["rows"]}
+        self.assertEqual(rows["命令注入"]["target"], "command_injection.py:9")
+        self.assertTrue(rows["SQL注入"]["finding_id"].startswith("cs-"))
+        self.assertEqual(rows["SQL注入"]["verification_status"], "UNCONFIRMED")
+        self.assertEqual(
+            report["compliance"]["controls"]["8.1.4.4 入侵防范"]["count"], 2)
+        # 统一报告只含元数据，不落源码片段
+        self.assertNotIn("os.system", out)
+        self.assertNotIn("conn.execute", out)
+        code, out, _ = self._run(["overview", "--code", "examples/vulnerable"])
+        self.assertEqual(code, 1)
+        self.assertIn("域 代码/供应链（SAST）：条目 4 · 发现 2", out)
+
+    def test_overview_code_missing_dir_returns_usage(self):
+        with tempfile.TemporaryDirectory() as td:
+            missing = Path(td) / "nope"
+            code, _, err = self._run(["overview", "--code", str(missing)])
+        self.assertEqual(code, 2)
+        self.assertIn("code 输入不可用", err)
+
+    def test_overview_all_six_domains_with_code(self):
+        code, out, err = self._run([
+            "overview", "--log", "examples/sample-alerts.jsonl",
+            *_ALL_ARGS, "--code", "examples/vulnerable", "--json",
+        ])
+        self.assertEqual(code, 1, err)
+        report = json.loads(out)
+        self.assertEqual([d["domain"] for d in report["domains"]],
+                         ["logs", "inventory", "flow", "cloud", "web", "code"])
+        self.assertEqual(report["summary"]["domains"], 6)
+        self.assertEqual(report["summary"]["findings"], 17)
+        self.assertEqual(report["summary"]["by_domain"]["code"], 2)
+
     def test_overview_bad_log_input_returns_usage(self):
         with tempfile.TemporaryDirectory() as td:
             missing = Path(td) / "nope.jsonl"

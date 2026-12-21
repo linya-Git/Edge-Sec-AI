@@ -16,7 +16,7 @@ BUILTIN_PACKS = (
         ),
         status="partial",
         evidence_level="E1/E2",
-        note="日志、代码、医疗设备被动发现（含基线漂移与报告）、网络流快照（含规则/报告/关联）、Web 访问日志快照（含规则/报告/casework）已接；统一运行入口与统一报告模板未接",
+        note="日志、代码、医疗设备被动发现（含基线漂移与报告）、网络流快照（含规则/报告/关联）、Web 访问日志快照（含规则/报告/casework）已接，跨域统一报告 overview 已汇集五条线；包级统一运行入口未接",
     ),
     DomainPack(
         id="code-security",
@@ -27,7 +27,7 @@ BUILTIN_PACKS = (
         required_capabilities=("code.tree",),
         status="available",
         evidence_level="E1/E2；真实 CVE E3-",
-        note="依赖分析（SCA）、CI/IDE 集成与统一报告未接",
+        note="依赖分析（SCA）、CI/IDE 集成未接；扫描结果已可经 overview 并入统一报告",
     ),
     DomainPack(
         id="enterprise",
