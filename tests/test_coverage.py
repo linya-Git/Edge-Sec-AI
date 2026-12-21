@@ -11,6 +11,7 @@ from bench.coverage import (
     cloud_domain,
     deps_domain,
     code_domain,
+    falco_domain,
     csic_domain,
     evaluate,
     flow_domain,
@@ -153,6 +154,18 @@ class DomainTest(unittest.TestCase):
         self.assertEqual(d["evidence_level"], "E2（合成）")
 
 
+    def test_falco_domain_with_and_without_gate(self):
+        d = falco_domain(None)
+        self.assertIsNone(d["rule_count"])
+        self.assertIsNone(d["metrics"]["gate_ok"])
+        gate = {"ok": True, "case_count": 9, "passed": 9,
+                "rule_count": 7, "fingerprint": "fp"}
+        d = falco_domain(gate)
+        self.assertTrue(d["metrics"]["gate_ok"])
+        self.assertEqual(d["rule_count"], 7)
+        self.assertEqual(d["metrics"]["gate_cases"], 9)
+        self.assertEqual(d["evidence_level"], "E2（合成）")
+
     def test_identity_domain_with_and_without_gate(self):
         d = identity_domain(None)
         self.assertIsNone(d["rule_count"])
@@ -202,6 +215,7 @@ class ReportTest(unittest.TestCase):
         self.assertIsNone(report["gates"]["cloud_rules"])
         self.assertIsNone(report["gates"]["web_rules"])
         self.assertIsNone(report["gates"]["host_rules"])
+        self.assertIsNone(report["gates"]["falco_rules"])
         self.assertIsNone(report["gates"]["identity_rules"])
         self.assertIsNone(report["gates"]["deps_rules"])
         self.assertIsNone(report["gates"]["advisory_matches"])
@@ -255,6 +269,12 @@ class ReportTest(unittest.TestCase):
         self.assertIn("主机/端点（主机快照规则）", domains)
         self.assertIn("主机快照规则门禁", md)
         self.assertIn(host["fingerprint"], md)
+        falco = report["gates"]["falco_rules"]
+        self.assertTrue(falco["ok"])
+        self.assertEqual(falco["passed"], falco["case_count"])
+        self.assertIn("主机/端点（Falco 运行时告警归类）", domains)
+        self.assertIn("Falco 运行时告警归类门禁", md)
+        self.assertIn(falco["fingerprint"], md)
         identity = report["gates"]["identity_rules"]
         self.assertTrue(identity["ok"])
         self.assertEqual(identity["passed"], identity["case_count"])

@@ -54,6 +54,7 @@ FLOW_SUBCOMMAND = "flow"
 CLOUD_SUBCOMMAND = "cloud"
 WEB_SUBCOMMAND = "web"
 HOST_SUBCOMMAND = "host"
+FALCO_SUBCOMMAND = "falco"
 IDENTITY_SUBCOMMAND = "identity"
 RUNPACK_SUBCOMMAND = "runpack"
 DEPS_SUBCOMMAND = "deps"
@@ -103,6 +104,10 @@ def _is_web(argv: list[str]) -> bool:
 
 def _is_host(argv: list[str]) -> bool:
     return bool(argv) and argv[0] == HOST_SUBCOMMAND
+
+
+def _is_falco(argv: list[str]) -> bool:
+    return bool(argv) and argv[0] == FALCO_SUBCOMMAND
 
 
 def _is_identity(argv: list[str]) -> bool:
@@ -196,6 +201,8 @@ def _build_platform_parser(subcommand: str, description: str) -> argparse.Argume
                         help="离线 Web 访问日志快照 JSONL（用于检查 web provider）")
     parser.add_argument("--host-file", metavar="PATH",
                         help="离线主机快照 JSONL（用于检查 host provider）")
+    parser.add_argument("--falco-file", metavar="PATH",
+                        help="离线 Falco JSONL 告警导出（用于检查 falco provider）")
     parser.add_argument("--identity-file", metavar="PATH",
                         help="离线身份/账号快照 JSONL（用于检查 identity provider）")
     parser.add_argument("--authorizations", metavar="PATH",
@@ -300,6 +307,22 @@ def build_host_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def build_falco_parser() -> argparse.ArgumentParser:
+    """Falco 离线告警子命令：只读离线 JSONL 导出→确定性归类→候选发现。"""
+    parser = argparse.ArgumentParser(
+        prog="edge-secai falco",
+        description="Falco 离线告警导入：只读 Falco JSONL 导出→确定性归类与级别映射→候选发现（不运行 Falco、不连主机、不执行命令；不保留 output 原文）。",
+    )
+    parser.add_argument(FALCO_SUBCOMMAND, help="子命令字面量（falco）")
+    parser.add_argument("input", nargs="?", help="离线 Falco 告警 JSONL 导出")
+    parser.add_argument("--max-records", type=int, default=1000,
+                        help="最多读取告警条数（默认 1000）")
+    parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
+    parser.add_argument("--out-md", metavar="PATH", help="Markdown 报告输出路径")
+    parser.add_argument("--json", action="store_true", help="输出 JSON")
+    return parser
+
+
 def build_identity_parser() -> argparse.ArgumentParser:
     """身份/账号快照检测子命令：只读离线快照→确定性规则→候选发现。"""
     parser = argparse.ArgumentParser(
@@ -348,6 +371,8 @@ def build_overview_parser() -> argparse.ArgumentParser:
     parser.add_argument(OVERVIEW_SUBCOMMAND, help="子命令字面量（overview）")
     parser.add_argument("--log", metavar="PATH", help="告警/日志文件（JSON/JSONL/文本，cpu 规则研判）")
     parser.add_argument("--host", metavar="PATH", help="离线主机快照 JSONL")
+    parser.add_argument("--falco", metavar="PATH",
+                        help="离线 Falco JSONL 告警导出（只读导入，不运行 Falco）")
     parser.add_argument("--identity", metavar="PATH", help="离线身份/账号快照 JSONL")
     parser.add_argument("--inventory", metavar="PATH", help="被动发现设备快照 JSONL")
     parser.add_argument("--flow", metavar="PATH", help="离线网络流快照 JSONL")
@@ -379,6 +404,8 @@ def build_runpack_parser() -> argparse.ArgumentParser:
     parser.add_argument("pack", nargs="?", help="垂直包 ID（如 hospital-edge / enterprise / code-security）")
     parser.add_argument("--log", metavar="PATH", help="告警/日志文件（JSON/JSONL/文本，cpu 规则研判）")
     parser.add_argument("--host", metavar="PATH", help="离线主机快照 JSONL")
+    parser.add_argument("--falco", metavar="PATH",
+                        help="离线 Falco JSONL 告警导出（只读导入，不运行 Falco）")
     parser.add_argument("--identity", metavar="PATH", help="离线身份/账号快照 JSONL")
     parser.add_argument("--inventory", metavar="PATH", help="被动发现设备快照 JSONL")
     parser.add_argument("--flow", metavar="PATH", help="离线网络流快照 JSONL")
@@ -720,6 +747,8 @@ def run(argv: list[str] | None = None) -> int:
         return _run_web(argv)
     if _is_host(argv):
         return _run_host(argv)
+    if _is_falco(argv):
+        return _run_falco(argv)
     if _is_identity(argv):
         return _run_identity(argv)
     if _is_deps(argv):
@@ -774,6 +803,7 @@ def _run_doctor(argv: list[str]) -> int:
                                   cloud_file=args.cloud_file,
                                   web_file=args.web_file,
                                   host_file=args.host_file,
+                                  falco_file=args.falco_file,
                                   identity_file=args.identity_file)
     except (PackError, ProviderError, ValueError) as exc:
         print(f"错误：平台装配失败：{exc}", file=sys.stderr)
@@ -844,6 +874,7 @@ def _run_capabilities(argv: list[str]) -> int:
                                   cloud_file=args.cloud_file,
                                   web_file=args.web_file,
                                   host_file=args.host_file,
+                                  falco_file=args.falco_file,
                                   identity_file=args.identity_file)
     except (PackError, ProviderError, ValueError) as exc:
         print(f"错误：平台装配失败：{exc}", file=sys.stderr)
@@ -1326,6 +1357,40 @@ def _overview_host_report(path: str, max_records: int) -> dict:
     }
 
 
+def _overview_falco_report(path: str, max_records: int) -> dict:
+    from .connectors import FalcoConnector
+    from .detect.falco import FalcoDetector
+    from .reporting.compliance import build_falco_compliance
+
+    alerts = FalcoConnector(path, max_records=max_records).records()
+    detector = FalcoDetector()
+    findings = detector.detect(alerts)
+    rows = [finding.to_dict() for finding in findings]
+    by_severity: dict[str, int] = {}
+    by_rule: dict[str, int] = {}
+    by_priority: dict[str, int] = {}
+    for finding in findings:
+        by_severity[finding.severity] = by_severity.get(finding.severity, 0) + 1
+        by_rule[finding.rule_id] = by_rule.get(finding.rule_id, 0) + 1
+        by_priority[finding.priority] = by_priority.get(finding.priority, 0) + 1
+    return {
+        "schema_version": "1.0",
+        "detector": {
+            "rule_count": detector.count,
+            "rules_fingerprint": detector.fingerprint,
+        },
+        "summary": {
+            "alerts": len(alerts),
+            "findings": len(rows),
+            "by_severity": dict(sorted(by_severity.items())),
+            "by_rule": dict(sorted(by_rule.items())),
+            "by_priority": dict(sorted(by_priority.items())),
+        },
+        "compliance": build_falco_compliance(rows),
+        "findings": rows,
+    }
+
+
 def _overview_identity_report(path: str, max_records: int) -> dict:
     from .connectors import IdentitySnapshotConnector
     from .detect.identity import IdentityDetector
@@ -1726,6 +1791,86 @@ def _run_host(argv: list[str]) -> int:
     return EXIT_FINDINGS if findings else EXIT_OK
 
 
+def _run_falco(argv: list[str]) -> int:
+    """Falco 离线告警导入：只读离线 JSONL→确定性归类→候选发现（不运行 Falco、不执行命令）。"""
+    from .connectors import ConnectorError, FalcoConnector
+    from .detect.falco import FalcoDetector
+
+    args = build_falco_parser().parse_args(argv)
+    if not args.input:
+        print("错误：需要指定 Falco 告警 JSONL 文件", file=sys.stderr)
+        return EXIT_USAGE
+    if args.max_records <= 0:
+        print("错误：--max-records 必须为正", file=sys.stderr)
+        return EXIT_USAGE
+    try:
+        alerts = FalcoConnector(
+            args.input, max_records=args.max_records
+        ).records()
+    except (ConnectorError, ValueError) as exc:
+        print(f"错误：告警不可用：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+    detector = FalcoDetector()
+    findings = detector.detect(alerts)
+    finding_rows = []
+    by_severity: dict[str, int] = {}
+    by_rule: dict[str, int] = {}
+    by_priority: dict[str, int] = {}
+    for finding in findings:
+        by_severity[finding.severity] = by_severity.get(finding.severity, 0) + 1
+        by_rule[finding.rule_id] = by_rule.get(finding.rule_id, 0) + 1
+        by_priority[finding.priority] = by_priority.get(finding.priority, 0) + 1
+        finding_rows.append(finding.to_dict())
+    summary = {
+        "alerts": len(alerts),
+        "findings": len(findings),
+        "by_severity": dict(sorted(by_severity.items())),
+        "by_rule": dict(sorted(by_rule.items())),
+        "by_priority": dict(sorted(by_priority.items())),
+    }
+    from .reporting.compliance import build_falco_compliance
+    from .reporting.falco import render_falco_html, render_falco_markdown
+
+    report = {
+        "schema_version": "1.0",
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "detector": {
+            "rule_count": detector.count,
+            "rules_fingerprint": detector.fingerprint,
+        },
+        "summary": summary,
+        "compliance": build_falco_compliance(finding_rows),
+        "findings": finding_rows,
+    }
+    try:
+        if args.out_html:
+            Path(args.out_html).write_text(
+                render_falco_html(report), encoding="utf-8")
+        if args.out_md:
+            Path(args.out_md).write_text(
+                render_falco_markdown(report), encoding="utf-8")
+    except OSError as exc:
+        print(f"错误：报告写入失败：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False), flush=True)
+    else:
+        for finding in findings:
+            target = f"{finding.hostname or '-'} · {finding.falco_rule}"
+            print(
+                f"[{finding.severity}] {finding.category}：{finding.reason}"
+                f"（{finding.evidence}）· {target} · "
+                f"{finding.finding_id} · {finding.verification_status}",
+                flush=True,
+            )
+        print(
+            f"告警 {summary['alerts']} 条 · 发现 {summary['findings']} 条 · "
+            f"规则 {detector.count} 条 · 指纹 {detector.fingerprint}",
+            flush=True,
+        )
+    return EXIT_FINDINGS if findings else EXIT_OK
+
+
 def _run_identity(argv: list[str]) -> int:
     """身份/账号快照检测：只读离线快照→确定性规则→候选发现（不连 IdP、不改账号）。"""
     from .connectors import ConnectorError, IdentitySnapshotConnector
@@ -2097,8 +2242,8 @@ def apply_advisories(requested, args):
     updated = []
     for domain, path, builder in requested:
         if domain == "deps":
-            def bound(p, m, _adv=advisories, _sbom=sbom):
-                return builder(p, m, advisories_path=_adv, sbom_path=_sbom)
+            def bound(p, m, _adv=advisories, _sbom=sbom, _builder=builder):
+                return _builder(p, m, advisories_path=_adv, sbom_path=_sbom)
             updated.append((domain, path, bound))
         else:
             updated.append((domain, path, builder))
@@ -2222,11 +2367,13 @@ def _run_runpack(argv: list[str]) -> int:
         "logs": "logfile", "host": "host", "identity": "identity",
         "inventory": "inventory", "flow": "flow", "cloud": "cloud",
         "web": "web", "code": "codetree", "deps": "codetree",
+        "falco": "falco",
     }
     flag_by_domain = {
         "logs": "--log", "host": "--host", "identity": "--identity",
         "inventory": "--inventory", "flow": "--flow", "cloud": "--cloud",
         "web": "--web", "code": "--code", "deps": "--deps",
+        "falco": "--falco",
     }
     all_requested = [
         ("logs", args.log, _overview_log_report),
@@ -2238,6 +2385,7 @@ def _run_runpack(argv: list[str]) -> int:
         ("web", args.web, _overview_web_report),
         ("code", args.code, _overview_code_report),
         ("deps", args.deps, _overview_deps_report),
+        ("falco", args.falco, _overview_falco_report),
     ]
     allowed = [
         (domain, path, builder) for domain, path, builder in all_requested
@@ -2355,10 +2503,11 @@ def _run_overview(argv: list[str]) -> int:
         ("web", args.web, _overview_web_report),
         ("code", args.code, _overview_code_report),
         ("deps", args.deps, _overview_deps_report),
+        ("falco", args.falco, _overview_falco_report),
     ]
     if not any(path for _, path, _ in requested):
         print(
-            "错误：至少需要一个域的输入（--log/--host/--identity/--inventory/--flow/--cloud/--web/--code/--deps）",
+            "错误：至少需要一个域的输入（--log/--host/--falco/--identity/--inventory/--flow/--cloud/--web/--code/--deps）",
             file=sys.stderr,
         )
         return EXIT_USAGE

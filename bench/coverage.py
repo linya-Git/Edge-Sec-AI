@@ -211,6 +211,24 @@ def host_domain(gate: dict | None) -> dict:
     }
 
 
+def falco_domain(gate: dict | None) -> dict:
+    gate = gate or {}
+    return {
+        "domain": "主机/端点（Falco 运行时告警归类）",
+        "dataset": "合成 Falco JSONL 告警固定集",
+        "evidence_level": "E2（合成）",
+        "sources": ["bench/falco_gate.py"],
+        "rule_count": gate.get("rule_count"),
+        "rules_fingerprint": gate.get("fingerprint"),
+        "metrics": {
+            "gate_ok": gate.get("ok"),
+            "gate_cases": gate.get("case_count"),
+            "gate_passed": gate.get("passed"),
+        },
+        "caveat": "固定集合成 Falco 告警，非真实 Falco 导出；只防回退，不运行 Falco、不重新检测",
+    }
+
+
 def identity_domain(gate: dict | None) -> dict:
     gate = gate or {}
     return {
@@ -265,12 +283,14 @@ def evaluate(*, with_gates: bool = True, root: Path = ROOT) -> dict:
     cloud_gate = None
     web_gate = None
     host_gate = None
+    falco_gate = None
     identity_gate = None
     deps_gate = None
     advisory_gate = None
     if with_gates:
         from bench.cloud_gate import run_gate as run_cloud_gate
         from bench.codescan_gate import run_gate as run_codescan_gate
+        from bench.falco_gate import run_gate as run_falco_gate
         from bench.flow_gate import run_gate as run_flow_gate
         from bench.host_gate import run_gate as run_host_gate
         from bench.advisory_gate import run_gate as run_advisory_gate
@@ -287,6 +307,7 @@ def evaluate(*, with_gates: bool = True, root: Path = ROOT) -> dict:
         cloud_gate = run_cloud_gate()
         web_gate = run_web_gate()
         host_gate = run_host_gate()
+        falco_gate = run_falco_gate()
         identity_gate = run_identity_gate()
         deps_gate = run_deps_gate()
         advisory_gate = run_advisory_gate()
@@ -315,6 +336,8 @@ def evaluate(*, with_gates: bool = True, root: Path = ROOT) -> dict:
         domains.append(web_domain(web_gate))
     if host_gate is not None:
         domains.append(host_domain(host_gate))
+    if falco_gate is not None:
+        domains.append(falco_domain(falco_gate))
     if identity_gate is not None:
         domains.append(identity_domain(identity_gate))
     if deps_gate is not None:
@@ -332,6 +355,7 @@ def evaluate(*, with_gates: bool = True, root: Path = ROOT) -> dict:
             "cloud_rules": cloud_gate,
             "web_rules": web_gate,
             "host_rules": host_gate,
+            "falco_rules": falco_gate,
             "identity_rules": identity_gate,
             "deps_rules": deps_gate,
             "advisory_matches": advisory_gate,
@@ -372,7 +396,8 @@ def render_md(report: dict) -> str:
     if (gates.get("detect_rules") or gates.get("codescan_rules")
             or gates.get("inventory_rules") or gates.get("flow_rules")
             or gates.get("cloud_rules") or gates.get("web_rules")
-            or gates.get("host_rules") or gates.get("identity_rules")
+            or gates.get("host_rules") or gates.get("falco_rules")
+            or gates.get("identity_rules")
             or gates.get("deps_rules") or gates.get("advisory_matches")):
         lines += ["", "## 规则门禁", ""]
         rg = gates.get("detect_rules")
@@ -423,6 +448,13 @@ def render_md(report: dict) -> str:
                 f"- 主机快照规则门禁：{hg['passed']}/{hg['case_count']} 通过，"
                 f"{hg['rule_count']} 条规则，指纹 `{hg['fingerprint']}`"
                 + ("" if hg.get("ok") else "（有失败）")
+            )
+        fag = gates.get("falco_rules")
+        if fag:
+            lines.append(
+                f"- Falco 运行时告警归类门禁：{fag['passed']}/{fag['case_count']} 通过，"
+                f"{fag['rule_count']} 条规则，指纹 `{fag['fingerprint']}`"
+                + ("" if fag.get("ok") else "（有失败）")
             )
         idg = gates.get("identity_rules")
         if idg:

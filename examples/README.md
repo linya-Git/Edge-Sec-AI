@@ -82,6 +82,16 @@ python3 -m engine.main deps examples/supply-chain --sbom examples/sbom.cdx.json 
 python3 -m engine.main overview --deps examples/supply-chain --sbom examples/sbom.cdx.json
 ```
 
+`falco-alerts.jsonl` 是合成 Falco 运行时告警导出（JSONL，schema 1.0，Falco 规则已触发的离线样例，非真实主机），用来演示 `falco` 子命令的只读导入、确定性归类与元数据报告（不运行 Falco、不连主机、不执行命令、不保留 output 原文）：
+
+```bash
+python3 -m engine.main falco examples/falco-alerts.jsonl
+python3 -m engine.main falco examples/falco-alerts.jsonl --out-html /tmp/falco.html --out-md /tmp/falco.md
+python3 -m engine.main overview --falco examples/falco-alerts.jsonl
+python3 -m engine.main runpack hospital-edge --falco examples/falco-alerts.jsonl
+python3 -m engine.main doctor --falco-file examples/falco-alerts.jsonl
+```
+
 `reviews.jsonl` 是合成人工评审记录（映射评审 + 发现评审，schema 1.0，非真实评审），用来演示 `review` 子命令的校验、汇总与评审覆盖（只登记人工决定，不改写检测结论）：
 
 ```bash

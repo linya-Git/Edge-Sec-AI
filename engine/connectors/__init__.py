@@ -29,6 +29,11 @@ from engine.connectors.cloud import (
     CloudConnector,
     CloudResource,
 )
+from engine.connectors.falco import (
+    FALCO_SCHEMA_VERSION,
+    FalcoAlert,
+    FalcoConnector,
+)
 from engine.connectors.flows import (
     FLOW_SCHEMA_VERSION,
     FlowConnector,
@@ -77,6 +82,9 @@ __all__ = [
     "Connector",
     "ConnectorError",
     "DeviceObservation",
+    "FALCO_SCHEMA_VERSION",
+    "FalcoAlert",
+    "FalcoConnector",
     "FLOW_SCHEMA_VERSION",
     "FlowConnector",
     "FlowRecord",

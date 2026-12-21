@@ -19,6 +19,7 @@ from engine.policy import (
 from engine.providers.base import Capability
 from engine.providers.cloud import CloudConfigProvider
 from engine.providers.codetree import CodeTreeProvider
+from engine.providers.falco import FalcoFileProvider
 from engine.providers.flows import FlowFileProvider
 from engine.providers.host import HostSnapshotProvider
 from engine.providers.identity import IdentitySnapshotProvider
@@ -100,6 +101,13 @@ class Platform:
                     )
             elif isinstance(provider, HostSnapshotProvider) and health.status == "ready":
                 probe = _probe_host_connector(provider)
+                entry["connector"] = probe
+                if not probe["ok"]:
+                    issues.append(
+                        f"provider {provider.name}：连接器校验失败（{probe['error']}）"
+                    )
+            elif isinstance(provider, FalcoFileProvider) and health.status == "ready":
+                probe = _probe_falco_connector(provider)
                 entry["connector"] = probe
                 if not probe["ok"]:
                     issues.append(
@@ -342,6 +350,27 @@ def _probe_host_connector(provider: HostSnapshotProvider) -> dict:
     }
 
 
+def _probe_falco_connector(provider: FalcoFileProvider) -> dict:
+    """用 FalcoConnector 试读少量行，确认 Falco 告警导出符合 schema。"""
+    from engine.connectors import ConnectorError
+    from engine.connectors.falco import FALCO_SCHEMA_VERSION, FalcoConnector
+
+    try:
+        records = FalcoConnector(provider.path, max_records=5).records()
+    except (ConnectorError, ValueError) as exc:
+        return {
+            "schema_version": FALCO_SCHEMA_VERSION,
+            "ok": False,
+            "checked": 0,
+            "error": str(exc),
+        }
+    return {
+        "schema_version": FALCO_SCHEMA_VERSION,
+        "ok": True,
+        "checked": len(records),
+    }
+
+
 def _probe_identity_connector(provider: IdentitySnapshotProvider) -> dict:
     """用 IdentitySnapshotConnector 试读少量行，确认身份/账号快照符合 schema。"""
     from engine.connectors import ConnectorError
@@ -381,6 +410,7 @@ def build_platform(
     web_file: str | Path | None = None,
     host_file: str | Path | None = None,
     identity_file: str | Path | None = None,
+    falco_file: str | Path | None = None,
 ) -> Platform:
     """装配内置 provider/pack 与策略门；装配期失败直接抛出，不静默降级。"""
     registry = ProviderRegistry()
@@ -392,6 +422,7 @@ def build_platform(
     registry.register(WebLogProvider(web_file))
     registry.register(HostSnapshotProvider(host_file))
     registry.register(IdentitySnapshotProvider(identity_file))
+    registry.register(FalcoFileProvider(falco_file))
 
     packs = PackRegistry()
     for pack in _packs():

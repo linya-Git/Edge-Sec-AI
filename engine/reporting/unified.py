@@ -15,12 +15,13 @@ import time
 from engine.reporting.cloud import _target as _cloud_target
 from engine.reporting.deps import _target as _deps_target
 from engine.reporting.compliance import STANDARD, control_title
+from engine.reporting.falco import _target as _falco_target
 from engine.reporting.flows import _target as _flow_target
 from engine.reporting.host import _target as _host_target
 from engine.reporting.identity import _target as _identity_target
 from engine.reporting.web import _target as _web_target
 
-UNIFIED_DOMAINS = ("logs", "host", "identity", "inventory", "flow", "cloud", "web", "code", "deps")
+UNIFIED_DOMAINS = ("logs", "host", "identity", "inventory", "flow", "cloud", "web", "code", "deps", "falco")
 DOMAIN_LABELS = {
     "logs": "主机/端点（日志研判）",
     "host": "主机快照检测",
@@ -31,6 +32,7 @@ DOMAIN_LABELS = {
     "web": "Web 访问日志检测",
     "code": "代码/供应链（SAST）",
     "deps": "依赖清单检测",
+    "falco": "运行时告警（Falco）",
 }
 DISCLAIMER = "跨域统一报告仅供参考，需人工复核；只读离线汇总，不执行处置。报告只含元数据。"
 
@@ -106,7 +108,7 @@ def _item_count(domain: str, report: dict) -> int:
     key = {
         "flow": "flows", "cloud": "resources", "web": "records",
         "code": "files", "host": "hosts", "identity": "identity_domains",
-        "deps": "manifests",
+        "deps": "manifests", "falco": "alerts",
     }[domain]
     summary = report.get("summary") or {}
     if key in summary:
@@ -133,6 +135,8 @@ def _target(domain: str, observation, finding: dict) -> str:
         return _flow_target(finding)
     if domain == "cloud":
         return _cloud_target(finding)
+    if domain == "falco":
+        return _falco_target(finding)
     return _web_target(finding)
 
 

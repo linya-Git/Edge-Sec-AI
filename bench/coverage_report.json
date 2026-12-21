@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T23:57:46-07:00",
+  "generated_at": "2026-12-21T00:08:02-07:00",
   "note": "域覆盖状态与五件套判定见 docs/能力覆盖矩阵.md；本报告只汇总评测证据与门禁结果。",
   "gates": {
     "detect_rules": {
@@ -62,6 +62,15 @@
       "rule_count": 5,
       "case_count": 12,
       "passed": 12,
+      "failed": 0,
+      "ok": true,
+      "mismatches": []
+    },
+    "falco_rules": {
+      "fingerprint": "1666513618a2b0e8",
+      "rule_count": 7,
+      "case_count": 9,
+      "passed": 9,
       "failed": 0,
       "ok": true,
       "mismatches": []
@@ -247,6 +256,22 @@
         "gate_passed": 12
       },
       "caveat": "固定集合成样例，无真实主机快照；只防回退，不连主机、不执行命令"
+    },
+    {
+      "domain": "主机/端点（Falco 运行时告警归类）",
+      "dataset": "合成 Falco JSONL 告警固定集",
+      "evidence_level": "E2（合成）",
+      "sources": [
+        "bench/falco_gate.py"
+      ],
+      "rule_count": 7,
+      "rules_fingerprint": "1666513618a2b0e8",
+      "metrics": {
+        "gate_ok": true,
+        "gate_cases": 9,
+        "gate_passed": 9
+      },
+      "caveat": "固定集合成 Falco 告警，非真实 Falco 导出；只防回退，不运行 Falco、不重新检测"
     },
     {
       "domain": "身份/账号（身份快照规则）",

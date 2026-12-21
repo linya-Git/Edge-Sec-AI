@@ -114,6 +114,18 @@ DEPS_CATEGORY_CONTROLS: dict[str, tuple[str, ...]] = {
 }
 
 
+# Falco 运行时告警归类类别 → 控制项编号（与其它域分开，避免混用）。
+FALCO_CATEGORY_CONTROLS: dict[str, tuple[str, ...]] = {
+    "凭证访问": ("8.1.4.1", "8.1.4.8"),
+    "命令执行": ("8.1.4.4",),
+    "系统文件篡改": ("8.1.4.4", "8.1.4.7"),
+    "异常网络连接": ("8.1.4.3", "8.1.4.4"),
+    "提权行为": ("8.1.4.2", "8.1.4.4"),
+    "持久化行为": ("8.1.4.2", "8.1.4.4"),
+    "运行时告警": ("8.1.4.4",),
+}
+
+
 # 代码扫描规则类别（codescan vuln_type）→ 控制项编号（与其它域分开，避免混用）。
 CODE_CATEGORY_CONTROLS: dict[str, tuple[str, ...]] = {
     "SQL注入": ("8.1.4.4",),
@@ -167,6 +179,11 @@ def identity_category_controls(category: str) -> tuple[str, ...]:
 def deps_category_controls(category: str) -> tuple[str, ...]:
     """依赖清单类别对应的控制项编号；未知类别返回空元组（不猜测）。"""
     return DEPS_CATEGORY_CONTROLS.get(category, ())
+
+
+def falco_category_controls(category: str) -> tuple[str, ...]:
+    """Falco 运行时告警类别对应的控制项编号；未知类别返回空元组（不猜测）。"""
+    return FALCO_CATEGORY_CONTROLS.get(category, ())
 
 
 def code_category_controls(category: str) -> tuple[str, ...]:
@@ -410,6 +427,35 @@ def build_deps_compliance(findings: list[dict]) -> dict:
     }
 
 
+def build_falco_compliance(findings: list[dict]) -> dict:
+    """按 Falco 运行时告警归类统计控制项（只看 findings 的类别元数据）。"""
+    controls: dict[str, dict] = {}
+    unmapped: set[str] = set()
+    for finding in findings or []:
+        category = finding.get("category") or "unknown"
+        refs = falco_category_controls(category)
+        if not refs:
+            unmapped.add(category)
+            continue
+        for ref in refs:
+            entry = controls.setdefault(ref, {"count": 0, "categories": set()})
+            entry["count"] += 1
+            entry["categories"].add(category)
+    ordered = {
+        control_title(ref): {
+            "count": entry["count"],
+            "categories": sorted(entry["categories"]),
+        }
+        for ref, entry in sorted(controls.items())
+    }
+    return {
+        "standard": STANDARD,
+        "note": "参考映射，不构成合规结论；仅统计 Falco 离线告警归类命中，结论仍需人工复核。",
+        "controls": ordered,
+        "unmapped_categories": sorted(unmapped),
+    }
+
+
 def build_code_compliance(findings: list[dict]) -> dict:
     """按代码扫描规则命中统计控制项（只看 findings 的类别元数据）。"""
     controls: dict[str, dict] = {}
@@ -445,6 +491,7 @@ __all__ = [
     "CLOUD_CATEGORY_CONTROLS",
     "CONTROL_TITLES",
     "DEPS_CATEGORY_CONTROLS",
+    "FALCO_CATEGORY_CONTROLS",
     "FLOW_CATEGORY_CONTROLS",
     "HOST_CATEGORY_CONTROLS",
     "IDENTITY_CATEGORY_CONTROLS",
@@ -456,6 +503,7 @@ __all__ = [
     "build_code_compliance",
     "build_deps_compliance",
     "build_compliance",
+    "build_falco_compliance",
     "build_flow_compliance",
     "build_host_compliance",
     "build_identity_compliance",
@@ -466,6 +514,7 @@ __all__ = [
     "code_category_controls",
     "deps_category_controls",
     "control_title",
+    "falco_category_controls",
     "flow_category_controls",
     "host_category_controls",
     "identity_category_controls",

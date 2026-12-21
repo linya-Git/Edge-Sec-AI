@@ -280,6 +280,7 @@ class PlatformTest(unittest.TestCase):
             "web": "unconfigured",
             "host": "unconfigured",
             "identity": "unconfigured",
+            "falco": "unconfigured",
         })
 
     def test_doctor_reports_unavailable_as_issue(self):
@@ -299,7 +300,7 @@ class PlatformTest(unittest.TestCase):
         finally:
             platform.close()
         ids = {cap["id"] for caps in report["providers"].values() for cap in caps}
-        self.assertEqual(ids, {"logs.file", "code.tree", "inventory.passive", "network.flow", "cloud.config", "web.log", "host.snapshot", "identity.snapshot"})
+        self.assertEqual(ids, {"logs.file", "code.tree", "inventory.passive", "network.flow", "cloud.config", "web.log", "host.snapshot", "identity.snapshot", "runtime.falco"})
         self.assertTrue(all(cap["side_effect"] == "read-only" for caps in report["providers"].values() for cap in caps))
 
     def test_capabilities_reports_connector_schema(self):

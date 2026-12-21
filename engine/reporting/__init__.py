@@ -3,6 +3,10 @@ from engine.reporting.cloud import (
     render_cloud_html,
     render_cloud_markdown,
 )
+from engine.reporting.falco import (
+    render_falco_html,
+    render_falco_markdown,
+)
 from engine.reporting.flows import (
     render_flow_html,
     render_flow_markdown,
@@ -47,6 +51,8 @@ __all__ = [
     "render_deps_html",
     "render_deps_markdown",
     "render_cloud_markdown",
+    "render_falco_html",
+    "render_falco_markdown",
     "render_flow_html",
     "render_flow_markdown",
     "render_host_html",
