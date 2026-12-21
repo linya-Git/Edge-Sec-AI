@@ -295,6 +295,8 @@ def build_identity_parser() -> argparse.ArgumentParser:
     parser.add_argument("input", nargs="?", help="离线身份/账号快照 JSONL")
     parser.add_argument("--max-records", type=int, default=1000,
                         help="最多读取身份域记录数（默认 1000）")
+    parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
+    parser.add_argument("--out-md", metavar="PATH", help="Markdown 报告输出路径")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
     return parser
 
@@ -1574,6 +1576,9 @@ def _run_identity(argv: list[str]) -> int:
         "by_severity": dict(sorted(by_severity.items())),
         "by_rule": dict(sorted(by_rule.items())),
     }
+    from .reporting.compliance import build_identity_compliance
+    from .reporting.identity import render_identity_html, render_identity_markdown
+
     report = {
         "schema_version": "1.0",
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
@@ -1582,8 +1587,19 @@ def _run_identity(argv: list[str]) -> int:
             "rules_fingerprint": detector.fingerprint,
         },
         "summary": summary,
+        "compliance": build_identity_compliance(finding_rows),
         "findings": finding_rows,
     }
+    try:
+        if args.out_html:
+            Path(args.out_html).write_text(
+                render_identity_html(report), encoding="utf-8")
+        if args.out_md:
+            Path(args.out_md).write_text(
+                render_identity_markdown(report), encoding="utf-8")
+    except OSError as exc:
+        print(f"错误：报告写入失败：{exc}", file=sys.stderr)
+        return EXIT_USAGE
     if args.json:
         print(json.dumps(report, ensure_ascii=False), flush=True)
     else:

@@ -11,6 +11,10 @@ from engine.reporting.host import (
     render_host_html,
     render_host_markdown,
 )
+from engine.reporting.identity import (
+    render_identity_html,
+    render_identity_markdown,
+)
 from engine.reporting.inventory import (
     render_inventory_html,
     render_inventory_markdown,
@@ -36,6 +40,8 @@ __all__ = [
     "render_host_html",
     "render_host_markdown",
     "render_html",
+    "render_identity_html",
+    "render_identity_markdown",
     "render_inventory_html",
     "render_inventory_markdown",
     "render_markdown",
