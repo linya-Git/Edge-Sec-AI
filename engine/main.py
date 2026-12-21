@@ -356,7 +356,7 @@ def build_overview_parser() -> argparse.ArgumentParser:
     parser.add_argument("--code", metavar="PATH", help="代码目录（SAST 粗筛，不调用模型）")
     parser.add_argument("--deps", metavar="PATH", help="代码/项目目录（离线依赖清单检测）")
     parser.add_argument("--advisories", metavar="PATH",
-                        help="离线漏洞通告快照 JSONL（配合 --deps；命中仍为 UNCONFIRMED 候选）")
+                        help="离线漏洞通告快照 JSONL 或 OSV JSON（配合 --deps；命中仍为 UNCONFIRMED 候选）")
     parser.add_argument("--review", metavar="PATH",
                         help="离线人工评审记录 JSONL（只算评审覆盖，不改写检测结论）")
     parser.add_argument("--max-records", type=int, default=1000,
@@ -385,7 +385,7 @@ def build_runpack_parser() -> argparse.ArgumentParser:
     parser.add_argument("--code", metavar="PATH", help="代码目录（SAST 粗筛，不调用模型）")
     parser.add_argument("--deps", metavar="PATH", help="代码/项目目录（离线依赖清单检测）")
     parser.add_argument("--advisories", metavar="PATH",
-                        help="离线漏洞通告快照 JSONL（配合 --deps；命中仍为 UNCONFIRMED 候选）")
+                        help="离线漏洞通告快照 JSONL 或 OSV JSON（配合 --deps；命中仍为 UNCONFIRMED 候选）")
     parser.add_argument("--review", metavar="PATH",
                         help="离线人工评审记录 JSONL（只算评审覆盖，不改写检测结论）")
     parser.add_argument("--max-records", type=int, default=1000,
@@ -407,7 +407,7 @@ def build_deps_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-files", type=int, default=200,
                         help="最多读取依赖清单文件数（默认 200）")
     parser.add_argument("--advisories", metavar="PATH",
-                        help="离线漏洞通告快照 JSONL（只读；命中仍为 UNCONFIRMED 候选）")
+                        help="离线漏洞通告快照 JSONL 或 OSV JSON（只读；命中仍为 UNCONFIRMED 候选）")
     parser.add_argument("--trace", metavar="PATH",
                         help="把每条规则命中写成 case JSONL trace（元数据）")
     parser.add_argument("--replay", metavar="TRACE",
@@ -1472,9 +1472,9 @@ def _overview_deps_report(path: str, max_records: int,
 
     advisories = ()
     if advisories_path:
-        from .connectors.advisories import AdvisoryConnector
+        from .connectors.advisory_loader import load_advisories
 
-        advisories = tuple(AdvisoryConnector(advisories_path).records())
+        advisories = tuple(load_advisories(advisories_path))
     scan = scan_manifests(path, max_files=max_records)
     detector = DepsDetector()
     findings = detector.detect(scan.entries)
@@ -1880,10 +1880,10 @@ def _run_deps(argv: list[str]) -> int:
     advisories = ()
     if args.advisories:
         from .connectors import ConnectorError
-        from .connectors.advisories import AdvisoryConnector
+        from .connectors.advisory_loader import load_advisories
 
         try:
-            advisories = tuple(AdvisoryConnector(args.advisories).records())
+            advisories = tuple(load_advisories(args.advisories))
         except ConnectorError as exc:
             print(f"错误：通告快照不可用：{exc}", file=sys.stderr)
             return EXIT_USAGE

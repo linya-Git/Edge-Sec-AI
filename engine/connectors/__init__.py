@@ -12,6 +12,13 @@ from engine.connectors.advisories import (
     Advisory,
     AdvisoryConnector,
 )
+from engine.connectors.advisory_loader import load_advisories, sniff_format
+from engine.connectors.osv import (
+    OSVConnector,
+    cvss_v3_base_score,
+    osv_entry_to_advisories,
+    osv_severity,
+)
 from engine.connectors.reviews import (
     REVIEW_SCHEMA_VERSION,
     ReviewConnector,
@@ -55,6 +62,12 @@ __all__ = [
     "ADVISORY_SCHEMA_VERSION",
     "Advisory",
     "AdvisoryConnector",
+    "OSVConnector",
+    "cvss_v3_base_score",
+    "load_advisories",
+    "osv_entry_to_advisories",
+    "osv_severity",
+    "sniff_format",
     "REVIEW_SCHEMA_VERSION",
     "ReviewConnector",
     "ReviewRecord",

@@ -3,6 +3,7 @@
 `engine/connectors/advisories.py` 的校验/版本区间与 `engine/detect/deps.py`
 的通告匹配改动后，用固定合成通告 `bench/advisory_gate_cases.jsonl` 防回退：
 - 每条 `files` 是 {相对路径: 清单文本}，`advisories` 是原始通告对象列表；
+- `format` 缺省为内部 schema 1.0 JSONL 记录，取 `"osv"` 时按 OSV JSON 条目校验转换；
 - `expect_matches` 是期望命中列表（`通告ID:生态/包名@锁定版本`），空表示不得命中；
 - `expect_error` 为真表示该通告应被校验拒绝；
 - 语料是合成最小样例（E2），只防回退，不代表真实漏洞情报。
@@ -33,6 +34,8 @@ def load_cases(path: Path = CASES) -> list[dict]:
             raise ValueError(f"{path}:{line_no} 缺 files/advisories")
         if "expect_matches" not in item and not item.get("expect_error"):
             raise ValueError(f"{path}:{line_no} 缺 expect_matches")
+        if item.get("format", "schema1") not in ("schema1", "osv"):
+            raise ValueError(f"{path}:{line_no} format 不支持")
         cases.append(item)
     return cases
 
@@ -49,6 +52,7 @@ def _entries(files: dict[str, str]):
 def run_gate(cases: list[dict] | None = None) -> dict:
     from engine.connectors import ConnectorError
     from engine.connectors.advisories import Advisory
+    from engine.connectors.osv import osv_entry_to_advisories
     from engine.detect.deps import match_advisories
 
     cases = load_cases() if cases is None else cases
@@ -56,11 +60,19 @@ def run_gate(cases: list[dict] | None = None) -> dict:
     mismatches = []
     for i, item in enumerate(cases):
         name = item.get("name", f"case-{i}")
+        fmt = item.get("format", "schema1")
         try:
-            advisories = tuple(
-                Advisory.from_dict(raw, where=f"{name}#{idx}")
-                for idx, raw in enumerate(item["advisories"])
-            )
+            if fmt == "osv":
+                converted = []
+                for idx, raw in enumerate(item["advisories"]):
+                    converted.extend(osv_entry_to_advisories(
+                        raw, where=f"{name}#{idx}"))
+                advisories = tuple(converted)
+            else:
+                advisories = tuple(
+                    Advisory.from_dict(raw, where=f"{name}#{idx}")
+                    for idx, raw in enumerate(item["advisories"])
+                )
         except ConnectorError:
             if item.get("expect_error"):
                 passed += 1

@@ -67,6 +67,13 @@ python3 -m engine.main overview --deps examples/supply-chain --advisories exampl
 python3 -m engine.main runpack code-security --deps examples/supply-chain --advisories examples/advisories.jsonl
 ```
 
+`osv-advisories.json` 是合成 OSV 格式通告示例（非真实漏洞情报），用来演示 `--advisories` 自动识别 OSV JSON（生态映射、区间转换、CVSS 严重度；命中仍是 UNCONFIRMED 候选）：
+
+```bash
+python3 -m engine.main deps examples/supply-chain --advisories examples/osv-advisories.json
+python3 -m engine.main overview --deps examples/supply-chain --advisories examples/osv-advisories.json
+```
+
 `reviews.jsonl` 是合成人工评审记录（映射评审 + 发现评审，schema 1.0，非真实评审），用来演示 `review` 子命令的校验、汇总与评审覆盖（只登记人工决定，不改写检测结论）：
 
 ```bash

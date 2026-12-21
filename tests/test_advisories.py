@@ -518,7 +518,7 @@ class AdvisoryGateTest(unittest.TestCase):
 
         result = run_gate()
         self.assertTrue(result["ok"], result["mismatches"])
-        self.assertEqual(result["case_count"], 18)
+        self.assertEqual(result["case_count"], 25)
         self.assertEqual(result["failed"], 0)
 
 
