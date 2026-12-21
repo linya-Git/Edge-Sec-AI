@@ -657,6 +657,12 @@ def _run_inventory(argv: list[str]) -> int:
     except (ConnectorError, ValueError) as exc:
         print(f"错误：快照不可用：{exc}", file=sys.stderr)
         return EXIT_USAGE
+    from .contracts.inventory import (
+        device_asset,
+        inventory_contracts,
+        observation_evidence,
+    )
+
     detector = InventoryDetector()
     devices = []
     by_severity: dict[str, int] = {}
@@ -665,12 +671,22 @@ def _run_inventory(argv: list[str]) -> int:
     for observation in observations:
         findings = detector.detect(observation)
         total += len(findings)
+        asset = device_asset(observation)
+        observation_ev = observation_evidence(observation)
+        finding_rows = []
         for finding in findings:
             by_severity[finding.severity] = by_severity.get(finding.severity, 0) + 1
             by_rule[finding.rule_id] = by_rule.get(finding.rule_id, 0) + 1
+            row = finding.to_dict()
+            row["contracts"] = inventory_contracts(
+                observation, finding,
+                rule_version=detector.fingerprint,
+                asset=asset, observation_ev=observation_ev,
+            )
+            finding_rows.append(row)
         devices.append({
             "observation": observation.to_dict(),
-            "findings": [finding.to_dict() for finding in findings],
+            "findings": finding_rows,
         })
     summary = {
         "devices": len(observations),
