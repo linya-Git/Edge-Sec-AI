@@ -12,6 +12,11 @@ from engine.reporting.inventory import (
     render_inventory_markdown,
 )
 from engine.reporting.report import build_report, render_html, render_markdown
+from engine.reporting.unified import (
+    build_unified_report,
+    render_unified_html,
+    render_unified_markdown,
+)
 from engine.reporting.web import (
     render_web_html,
     render_web_markdown,
@@ -19,6 +24,7 @@ from engine.reporting.web import (
 
 __all__ = [
     "build_report",
+    "build_unified_report",
     "render_cloud_html",
     "render_cloud_markdown",
     "render_flow_html",
@@ -27,6 +33,8 @@ __all__ = [
     "render_inventory_html",
     "render_inventory_markdown",
     "render_markdown",
+    "render_unified_html",
+    "render_unified_markdown",
     "render_web_html",
     "render_web_markdown",
 ]

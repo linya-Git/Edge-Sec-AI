@@ -1,0 +1,238 @@
+"""跨域统一报告：汇总、渲染、转义与合规合并单测。"""
+from __future__ import annotations
+
+import json
+import unittest
+
+from engine.reporting.unified import (
+    build_unified_report,
+    render_unified_html,
+    render_unified_markdown,
+)
+
+
+def _inventory_report(findings=None) -> dict:
+    return {
+        "schema_version": "1.0",
+        "detector": {"rule_count": 12, "rules_fingerprint": "fp-inv"},
+        "summary": {"devices": 1, "findings": 1},
+        "compliance": {
+            "standard": "S",
+            "note": "N",
+            "controls": {"8.1.4.4 入侵防范": {"count": 1, "categories": ["不安全管理服务"]}},
+            "unmapped_categories": [],
+        },
+        "devices": [{
+            "observation": {"ip": "192.0.2.20", "device_class": "输液泵"},
+            "findings": findings if findings is not None else [{
+                "finding_id": "if-1", "rule_id": "telnet_exposed",
+                "category": "不安全管理服务", "severity": "high",
+                "reason": "Telnet 管理端口暴露", "evidence": "端口 23",
+                "ip": "192.0.2.20", "device_class": "输液泵",
+                "verification_status": "UNCONFIRMED",
+            }],
+        }],
+    }
+
+
+def _flow_report(findings=None) -> dict:
+    return {
+        "schema_version": "1.0",
+        "detector": {"rule_count": 9, "rules_fingerprint": "fp-flow"},
+        "summary": {"flows": 2, "findings": 1},
+        "compliance": {
+            "standard": "S", "note": "N",
+            "controls": {"8.1.4.4 入侵防范": {"count": 1, "categories": ["明文管理服务"]}},
+            "unmapped_categories": [],
+        },
+        "findings": findings if findings is not None else [{
+            "finding_id": "ff-1", "flow_id": "flow-1",
+            "rule_id": "telnet_flow", "category": "明文管理服务",
+            "severity": "high", "reason": "Telnet 明文管理流量",
+            "evidence": "目的端口 23", "src_ip": "192.0.2.30",
+            "dst_ip": "192.0.2.11", "dst_port": 23,
+            "verification_status": "UNCONFIRMED",
+        }],
+    }
+
+
+def _cloud_report(findings=None) -> dict:
+    return {
+        "schema_version": "1.0",
+        "detector": {"rule_count": 7, "rules_fingerprint": "fp-cloud"},
+        "summary": {"resources": 3, "findings": 1},
+        "compliance": {
+            "standard": "S", "note": "N",
+            "controls": {"8.1.4.4 入侵防范": {"count": 1, "categories": ["管理端口暴露"]}},
+            "unmapped_categories": [],
+        },
+        "findings": findings if findings is not None else [{
+            "finding_id": "cf-1", "resource_key": "res-1",
+            "rule_id": "open_admin_port", "category": "管理端口暴露",
+            "severity": "high", "reason": "管理端口对外开放",
+            "evidence": "端口 22", "provider": "generic",
+            "account_id": "acct-demo", "resource_id": "vm-1",
+            "resource_type": "instance", "verification_status": "UNCONFIRMED",
+        }],
+    }
+
+
+def _web_report(findings=None) -> dict:
+    return {
+        "schema_version": "1.0",
+        "detector": {"rule_count": 6, "rules_fingerprint": "fp-web"},
+        "summary": {"records": 3, "findings": 1},
+        "compliance": {
+            "standard": "S", "note": "N",
+            "controls": {"8.1.4.4 入侵防范": {"count": 1, "categories": ["Web 注入特征"]}},
+            "unmapped_categories": [],
+        },
+        "findings": findings if findings is not None else [{
+            "finding_id": "wf-1", "access_id": "web-1",
+            "rule_id": "web_sqli_path", "category": "Web 注入特征",
+            "severity": "high", "reason": "请求路径命中 SQL 注入特征",
+            "evidence": "路径 /login 命中特征  or 1=1", "src_ip": "192.0.2.50",
+            "method": "GET", "host": "portal.example",
+            "path": "/login?id=1%20OR%201=1", "status": 200,
+            "verification_status": "UNCONFIRMED",
+        }],
+    }
+
+
+class UnifiedBuildTest(unittest.TestCase):
+    def test_build_merges_domains_in_fixed_order(self):
+        report = build_unified_report({
+            "web": _web_report(), "cloud": _cloud_report(),
+            "flow": _flow_report(), "inventory": _inventory_report(),
+        }, generated_at="2026-12-20T08:00:00+0000")
+        self.assertEqual([d["domain"] for d in report["domains"]],
+                         ["inventory", "flow", "cloud", "web"])
+        self.assertEqual(report["summary"]["domains"], 4)
+        self.assertEqual(report["summary"]["findings"], 4)
+        self.assertEqual(report["summary"]["by_severity"], {"high": 4})
+        self.assertEqual(
+            report["summary"]["by_domain"],
+            {"inventory": 1, "flow": 1, "cloud": 1, "web": 1})
+        self.assertEqual(
+            [d["items"] for d in report["domains"]], [1, 2, 3, 3])
+        self.assertEqual(report["generated_at"], "2026-12-20T08:00:00+0000")
+        json.dumps(report, ensure_ascii=False)
+
+    def test_targets_use_domain_specific_labels(self):
+        report = build_unified_report({
+            "inventory": _inventory_report(),
+            "flow": _flow_report(),
+            "cloud": _cloud_report(),
+            "web": _web_report(),
+        })
+        targets = {
+            entry["domain"]: entry["rows"][0]["target"]
+            for entry in report["domains"]
+        }
+        self.assertEqual(targets["inventory"], "192.0.2.20（输液泵）")
+        self.assertEqual(targets["flow"], "192.0.2.30 → 192.0.2.11:23")
+        self.assertEqual(targets["cloud"],
+                         "generic/acct-demo/vm-1（instance）")
+        self.assertEqual(targets["web"],
+                         "192.0.2.50 → GET portal.example/login?id=1%20OR%201=1")
+
+    def test_aggregate_web_row_uses_source_label(self):
+        web = _web_report(findings=[{
+            "finding_id": "wf-2", "access_id": "",
+            "rule_id": "web_scan_404_aggregate", "category": "异常访问聚合",
+            "severity": "high", "reason": "扫描", "evidence": "10 个路径",
+            "src_ip": "192.0.2.60", "method": "", "host": "",
+            "path": "/p-0", "verification_status": "UNCONFIRMED",
+        }])
+        report = build_unified_report({"web": web})
+        self.assertEqual(report["domains"][0]["rows"][0]["target"],
+                         "源 192.0.2.60（聚合）")
+
+    def test_compliance_merges_counts_across_domains(self):
+        report = build_unified_report({
+            "flow": _flow_report(), "cloud": _cloud_report(),
+            "web": _web_report(),
+        })
+        entry = report["compliance"]["controls"]["8.1.4.4 入侵防范"]
+        self.assertEqual(entry["count"], 3)
+        self.assertEqual(entry["categories"],
+                         ["Web 注入特征", "明文管理服务", "管理端口暴露"])
+        self.assertIn("非合规结论", report["compliance"]["standard"])
+
+    def test_empty_domains_summary(self):
+        report = build_unified_report({})
+        self.assertEqual(report["domains"], [])
+        self.assertEqual(report["summary"]["findings"], 0)
+        self.assertEqual(report["compliance"]["controls"], {})
+
+    def test_unknown_domain_is_ignored(self):
+        report = build_unified_report({"unknown": _web_report()})
+        self.assertEqual(report["domains"], [])
+
+
+class UnifiedRenderTest(unittest.TestCase):
+    def _report(self) -> dict:
+        return build_unified_report({
+            "inventory": _inventory_report(),
+            "web": _web_report(),
+        }, generated_at="2026-12-20T08:00:00+0000")
+
+    def test_html_shows_summary_sections_and_compliance(self):
+        page = render_unified_html(self._report())
+        self.assertIn("Sec-AI 跨域统一检测报告", page)
+        self.assertIn("被动设备发现（OT/医疗设备）", page)
+        self.assertIn("Web 访问日志检测", page)
+        self.assertIn("192.0.2.20（输液泵）", page)
+        self.assertIn("Telnet 管理端口暴露", page)
+        self.assertIn("UNCONFIRMED", page)
+        self.assertIn("8.1.4.4 入侵防范", page)
+        self.assertIn("非合规结论", page)
+        self.assertNotIn("http://", page)
+        self.assertNotIn("https://", page)
+
+    def test_html_escapes_dynamic_text(self):
+        web = _web_report(findings=[{
+            "finding_id": "wf-1", "access_id": "web-1",
+            "rule_id": "web_sqli_path", "category": "<b>类别</b>",
+            "severity": "high", "reason": "<script>alert(1)</script>",
+            "evidence": "<i>e</i>|x", "src_ip": "192.0.2.50",
+            "method": "GET", "host": "h.example", "path": "/x",
+            "verification_status": "UNCONFIRMED",
+        }])
+        page = render_unified_html(build_unified_report({"web": web}))
+        self.assertNotIn("<script>alert(1)</script>", page)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)
+        self.assertNotIn("<b>类别</b>", page)
+        self.assertNotIn("<i>e</i>", page)
+
+    def test_empty_html_renders(self):
+        page = render_unified_html(build_unified_report({}))
+        self.assertIn("未提供任何域", page)
+        self.assertIn("无映射", page)
+
+    def test_markdown_shows_sections_and_escapes(self):
+        web = _web_report(findings=[{
+            "finding_id": "wf-1", "access_id": "web-1",
+            "rule_id": "web_sqli_path", "category": "Web 注入特征",
+            "severity": "high", "reason": "<b>x</b>|y",
+            "evidence": "<i>r</i>|z", "src_ip": "192.0.2.50",
+            "method": "GET", "host": "h.example", "path": "/x",
+            "verification_status": "UNCONFIRMED",
+        }])
+        page = render_unified_markdown(build_unified_report({"web": web}))
+        self.assertIn("# Sec-AI 跨域统一检测报告", page)
+        self.assertIn("### Web 访问日志检测", page)
+        self.assertIn("| 域 | 条目 | 发现 | 级别分布 | 规则数 | 规则指纹 |", page)
+        self.assertIn("## 合规参考映射", page)
+        self.assertIn("- 8.1.4.4 入侵防范：1 条（Web 注入特征）", page)
+        self.assertNotIn("<b>x</b>", page)
+        self.assertIn("&lt;b&gt;x&lt;/b&gt;\\|y", page)
+
+    def test_empty_markdown_renders(self):
+        page = render_unified_markdown(build_unified_report({}))
+        self.assertIn("未提供任何域", page)
+        self.assertIn("无映射", page)
+
+
+if __name__ == "__main__":
+    unittest.main()
