@@ -2,8 +2,8 @@
 
 口径：
 - 只读扫描目录内的 `requirements*.txt`、`package.json`、`pyproject.toml`（PEP 621
-  `project.dependencies`、`project.optional-dependencies` 与 PEP 735
-  `dependency-groups`）、`package-lock.json` 与 `poetry.lock`（锁定文件按锁定版本
+  `project.dependencies`、`project.optional-dependencies`、PEP 735
+  `dependency-groups` 与 `tool.poetry` 依赖表）、`package-lock.json` 与 `poetry.lock`（锁定文件按锁定版本
   转成精确版本声明，供离线通告快照匹配使用），只提取依赖名、版本声明、源文件
   相对路径与行号（元数据；TOML/JSON 清单无稳定行号记为 0），不保存依赖清单原文；
 - 配置卫生规则（明文依赖源 / 版本通配 / 版本未锁定 / 同一依赖多版本声明）之外，
@@ -169,6 +169,50 @@ def _string_list(value, relative: str, field: str) -> list[str]:
     return items
 
 
+_POETRY_BARE_RE = re.compile(
+    r"^\d+(?:\.\d+)*(?:[-+]?[A-Za-z0-9.-]+)?$")
+
+
+def _poetry_spec(spec: str) -> str:
+    text = re.sub(r"\s+", " ", spec).strip()
+    text = re.sub(r"(>=|<=|!=|~=|===|==|>|<)\s+", r"\1", text)
+    if _POETRY_BARE_RE.match(text):
+        return f"=={text}"
+    return text
+
+
+def _poetry_table(block, relative: str, field: str,
+                  entries: list[DependencyEntry]) -> None:
+    """解析 tool.poetry 依赖表：字符串或带 version 的表；跳过 python 约束。"""
+    if not isinstance(block, dict):
+        raise ManifestError(f"{relative}：字段 {field} 必须是表")
+    for raw_name in sorted(block):
+        value = block[raw_name]
+        if raw_name.lower() == "python":
+            continue
+        if isinstance(value, str):
+            spec_text = value
+        elif isinstance(value, dict):
+            version = value.get("version", "")
+            if not isinstance(version, str):
+                raise ManifestError(
+                    f"{relative}：字段 {field}.{raw_name}.version 必须是字符串")
+            spec_text = version
+        else:
+            raise ManifestError(
+                f"{relative}：字段 {field}.{raw_name} 必须是字符串或表")
+        if len(spec_text) > 256:
+            raise ManifestError(
+                f"{relative}：字段 {field}.{raw_name} 版本声明过长")
+        name = _normalize_name(raw_name, "pypi")
+        if not name or len(name) > 214:
+            raise ManifestError(f"{relative}：字段 {field} 依赖名非法")
+        entries.append(DependencyEntry(
+            ecosystem="pypi", name=name, spec=_poetry_spec(spec_text),
+            source=relative, line=0,
+        ))
+
+
 def parse_pyproject_toml(text: str, relative: str
                          ) -> tuple[DependencyEntry, ...]:
     """解析 pyproject.toml 的 PEP 621 依赖与 PEP 735 依赖组（只读、不执行）。"""
@@ -200,6 +244,33 @@ def parse_pyproject_toml(text: str, relative: str
                     entry = _requirement_entry(item, relative)
                     if entry is not None:
                         entries.append(entry)
+    tool = data.get("tool")
+    if tool is not None and not isinstance(tool, dict):
+        raise ManifestError(f"{relative}：字段 tool 必须是表")
+    poetry = tool.get("poetry") if tool else None
+    if poetry is not None:
+        if not isinstance(poetry, dict):
+            raise ManifestError(f"{relative}：字段 tool.poetry 必须是表")
+        if "dependencies" in poetry:
+            _poetry_table(poetry["dependencies"], relative,
+                          "tool.poetry.dependencies", entries)
+        if "dev-dependencies" in poetry:
+            _poetry_table(poetry["dev-dependencies"], relative,
+                          "tool.poetry.dev-dependencies", entries)
+        poetry_groups = poetry.get("group")
+        if poetry_groups is not None:
+            if not isinstance(poetry_groups, dict):
+                raise ManifestError(
+                    f"{relative}：字段 tool.poetry.group 必须是表")
+            for group in sorted(poetry_groups):
+                block = poetry_groups[group]
+                if not isinstance(block, dict):
+                    raise ManifestError(
+                        f"{relative}：字段 tool.poetry.group.{group} 必须是表")
+                if "dependencies" in block:
+                    _poetry_table(
+                        block["dependencies"], relative,
+                        f"tool.poetry.group.{group}.dependencies", entries)
     groups = data.get("dependency-groups")
     if groups is not None:
         if not isinstance(groups, dict):

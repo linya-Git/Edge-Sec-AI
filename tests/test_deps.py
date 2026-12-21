@@ -126,6 +126,56 @@ class ParsePyprojectTomlTest(unittest.TestCase):
                     parse_pyproject_toml(text, "pyproject.toml")
                 self.assertNotIn("secret-token", str(ctx.exception))
 
+    def test_parses_poetry_tables_dev_and_groups(self):
+        from engine.detect.deps import parse_pyproject_toml
+
+        entries = parse_pyproject_toml(
+            '[tool.poetry.dependencies]\n'
+            'python = "^3.11"\n'
+            'requests = "2.31.0"\n'
+            'click = { version = ">=8.0, <9.0", optional = true }\n'
+            'localpkg = { path = "../local" }\n'
+            '[tool.poetry.dev-dependencies]\n'
+            'pytest = "^8.0"\n'
+            '[tool.poetry.group.docs.dependencies]\n'
+            'sphinx = "*"\n',
+            "pyproject.toml")
+        self.assertEqual(
+            [(e.name, e.spec) for e in entries],
+            [("click", ">=8.0, <9.0"), ("localpkg", ""),
+             ("requests", "==2.31.0"), ("pytest", "^8.0"),
+             ("sphinx", "*")],
+        )
+
+    def test_poetry_bad_values_rejected_without_raw(self):
+        from engine.detect.deps import parse_pyproject_toml
+
+        for text in (
+            '[tool.poetry]\ndependencies = ["secret-token"]\n',
+            '[tool.poetry.dependencies]\nrequests = 1\n',
+            '[tool.poetry.dependencies]\nrequests = { version = 1 }\n',
+            '[tool.poetry]\ngroup = "secret-token"\n',
+            '[tool.poetry.group.dev]\ndependencies = "secret-token"\n',
+            'tool = "secret-token"\n',
+        ):
+            with self.subTest(text=text):
+                with self.assertRaises(ManifestError) as ctx:
+                    parse_pyproject_toml(text, "pyproject.toml")
+                self.assertNotIn("secret-token", str(ctx.exception))
+
+    def test_poetry_rules_clean_and_dirty(self):
+        from engine.detect.deps import parse_pyproject_toml
+
+        clean = parse_pyproject_toml(
+            '[tool.poetry.dependencies]\npython = "^3.11"\nrequests = "2.31.0"\n',
+            "pyproject.toml")
+        self.assertEqual(DepsDetector().detect(clean), ())
+        dirty = parse_pyproject_toml(
+            '[tool.poetry.dependencies]\nflask = "^2.0"\nlocalpkg = { path = "../local" }\n',
+            "pyproject.toml")
+        self.assertEqual([f.rule_id for f in DepsDetector().detect(dirty)],
+                         ["wildcard_dependency", "unpinned_dependency"])
+
     def test_pyproject_is_discovered_and_detected(self):
         with tempfile.TemporaryDirectory() as td:
             Path(td, "pyproject.toml").write_text(
@@ -346,8 +396,8 @@ class DepsGateTest(unittest.TestCase):
         self.assertTrue(result["ok"], result["mismatches"])
         self.assertEqual(result["fingerprint"], "2a997e0f4845813a")
         self.assertEqual(result["rule_count"], 4)
-        self.assertEqual(result["case_count"], 22)
-        self.assertEqual(result["passed"], 22)
+        self.assertEqual(result["case_count"], 27)
+        self.assertEqual(result["passed"], 27)
 
 
 class DepsCliTest(unittest.TestCase):
