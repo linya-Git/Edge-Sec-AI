@@ -454,6 +454,36 @@ class UnifiedRenderTest(unittest.TestCase):
         self.assertNotIn("<b>x</b>", page)
         self.assertIn("&lt;b&gt;x&lt;/b&gt;\\|y", page)
 
+    def test_review_section_renders_and_escapes(self):
+        report = build_unified_report({"deps": _deps_report()})
+        report["review"] = {
+            "schema_version": "1.0",
+            "note": "评审记录只登记人工决定",
+            "summary": {
+                "records": 2, "mapping_reviews": 1, "finding_reviews": 1,
+                "by_decision": {"approved": 1, "confirmed": 1},
+            },
+            "mapping_reviews": [],
+            "finding_reviews": [],
+            "review_coverage": {
+                "findings_total": 1, "reviewed": 1, "unreviewed": 0,
+                "finding_decisions": {"confirmed": 1},
+                "unknown_finding_ids": ["<script>x</script>"],
+                "compliance_controls": {
+                    "total": 1, "approved": ["8.1.4.4"], "unapproved": [],
+                },
+            },
+        }
+        page = render_unified_html(report)
+        self.assertIn("人工评审覆盖", page)
+        self.assertIn("发现评审覆盖：1/1", page)
+        self.assertNotIn("<script>x</script>", page)
+        self.assertIn("&lt;script&gt;x&lt;/script&gt;", page)
+        md = render_unified_markdown(report)
+        self.assertIn("## 人工评审覆盖", md)
+        self.assertIn("- 发现评审覆盖：1/1", md)
+        self.assertIn("合规控制项已批准：1/1", md)
+
     def test_empty_markdown_renders(self):
         page = render_unified_markdown(build_unified_report({}))
         self.assertIn("未提供任何域", page)

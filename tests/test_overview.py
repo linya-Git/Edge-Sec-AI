@@ -184,6 +184,50 @@ class OverviewCliTest(unittest.TestCase):
         self.assertIn("deps 输入不可用", err)
         self.assertNotIn("secret-token", err)
 
+    def test_overview_with_review_attaches_coverage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            md = Path(tmp) / "ov.md"
+            code, out, err = self._run([
+                "overview", "--deps", "examples/supply-chain",
+                "--advisories", "examples/advisories.jsonl",
+                "--review", "examples/reviews.jsonl",
+                "--out-md", str(md), "--json",
+            ])
+            self.assertEqual(code, 1, err)
+            report = json.loads(out)
+            review = report["review"]
+            self.assertEqual(review["summary"]["records"], 2)
+            coverage = review["review_coverage"]
+            self.assertEqual(
+                (coverage["findings_total"], coverage["reviewed"],
+                 coverage["unreviewed"], coverage["unknown_finding_ids"]),
+                (8, 1, 7, []))
+            self.assertEqual(coverage["compliance_controls"], {
+                "total": 1, "approved": ["8.1.4.4"], "unapproved": []})
+            self.assertTrue(all(
+                row["verification_status"] == "UNCONFIRMED"
+                for row in report["domains"][0]["rows"]))
+            md_text = md.read_text(encoding="utf-8")
+            self.assertIn("## 人工评审覆盖", md_text)
+            self.assertIn("发现评审覆盖：1/8", md_text)
+        code, out, _ = self._run([
+            "overview", "--deps", "examples/supply-chain",
+            "--review", "examples/reviews.jsonl",
+        ])
+        self.assertEqual(code, 1)
+        self.assertIn("人工评审：记录 2 条 · 发现评审覆盖 1/6", out)
+
+    def test_overview_bad_review_returns_usage_without_raw(self):
+        with tempfile.TemporaryDirectory() as td:
+            bad = Path(td) / "bad.jsonl"
+            bad.write_text('{"reviewer": "secret-token"}\n', encoding="utf-8")
+            code, _, err = self._run([
+                "overview", "--deps", "examples/supply-chain",
+                "--review", str(bad)])
+        self.assertEqual(code, 2)
+        self.assertIn("评审记录不可用", err)
+        self.assertNotIn("secret-token", err)
+
     def test_overview_deps_missing_dir_returns_usage(self):
         with tempfile.TemporaryDirectory() as td:
             missing = Path(td) / "nope"

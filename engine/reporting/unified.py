@@ -283,6 +283,71 @@ def _pack_md_lines(report: dict) -> list[str]:
     ]
 
 
+def _review_html(report: dict) -> str:
+    review = report.get("review") or {}
+    if not review:
+        return ""
+    stats = review.get("summary") or {}
+    coverage = review.get("review_coverage") or {}
+    controls = coverage.get("compliance_controls") or {}
+    decisions = "、".join(
+        f"{k}×{v}" for k, v in (stats.get("by_decision") or {}).items()
+    ) or "—"
+    items = [
+        f"<li>发现评审覆盖：{_esc(coverage.get('reviewed', 0))}/"
+        f"{_esc(coverage.get('findings_total', 0))}（未评审 "
+        f"{_esc(coverage.get('unreviewed', 0))} 条）</li>",
+        f"<li>合规控制项已批准：{_esc(len(controls.get('approved') or []))}/"
+        f"{_esc(controls.get('total', 0))}（未批准："
+        f"{_esc('、'.join(controls.get('unapproved') or []) or '无')}）</li>",
+    ]
+    unknown = coverage.get("unknown_finding_ids") or []
+    if unknown:
+        items.append(f"<li>未知发现 ID：{_esc('、'.join(unknown))}</li>")
+    return (
+        "<h2>人工评审覆盖</h2>\n"
+        f'<p class="meta">评审记录 {_esc(stats.get("records", 0))} 条 · '
+        f'映射评审 {_esc(stats.get("mapping_reviews", 0))} · '
+        f'发现评审 {_esc(stats.get("finding_reviews", 0))} · '
+        f'决定 {_esc(decisions)}</p>\n'
+        f'<ul class="evidence">{"".join(items)}</ul>\n'
+        f'<p class="meta">{_esc(review.get("note"))}</p>\n'
+    )
+
+
+def _review_md_lines(report: dict) -> list[str]:
+    review = report.get("review") or {}
+    if not review:
+        return []
+    stats = review.get("summary") or {}
+    coverage = review.get("review_coverage") or {}
+    controls = coverage.get("compliance_controls") or {}
+    decisions = "、".join(
+        f"{k}×{v}" for k, v in (stats.get("by_decision") or {}).items()
+    ) or "—"
+    lines = [
+        "## 人工评审覆盖",
+        "",
+        f"> {_md(review.get('note'))}",
+        "",
+        f"- 评审记录：{_md(stats.get('records', 0))} 条"
+        f"（映射评审 {_md(stats.get('mapping_reviews', 0))} · "
+        f"发现评审 {_md(stats.get('finding_reviews', 0))}）",
+        f"- 决定分布：{_md(decisions)}",
+        f"- 发现评审覆盖：{_md(coverage.get('reviewed', 0))}/"
+        f"{_md(coverage.get('findings_total', 0))}"
+        f"（未评审 {_md(coverage.get('unreviewed', 0))} 条）",
+        f"- 合规控制项已批准：{_md(len(controls.get('approved') or []))}/"
+        f"{_md(controls.get('total', 0))}"
+        f"（未批准：{_md('、'.join(controls.get('unapproved') or []) or '无')}）",
+    ]
+    unknown = coverage.get("unknown_finding_ids") or []
+    if unknown:
+        lines.append(f"- 未知发现 ID：{_md('、'.join(unknown))}")
+    lines.append("")
+    return lines
+
+
 def render_unified_html(report: dict) -> str:
     """把统一报告 dict 渲染成自包含 HTML（所有动态文本已转义）。"""
     summary = report.get("summary") or {}
@@ -348,7 +413,7 @@ th {{ background: #f6f8fa; }}
 </table>
 <h2>各域发现</h2>
 {sections}
-<h2>合规参考映射</h2>
+{_review_html(report)}<h2>合规参考映射</h2>
 <p class="meta">{_esc(compliance.get('standard'))} · {_esc(compliance.get('note'))}</p>
 <ul class="evidence">{''.join(compliance_items)}</ul>
 <p class="note">{_esc(DISCLAIMER)}</p>
@@ -410,6 +475,7 @@ def render_unified_markdown(report: dict) -> str:
         if not entry.get("rows"):
             lines.append("| 无发现 |  |  |  |  |  |  |")
         lines.append("")
+    lines.extend(_review_md_lines(report))
     compliance = report.get("compliance") or _merge_compliance([])
     lines.extend([
         "## 合规参考映射",

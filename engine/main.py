@@ -353,6 +353,8 @@ def build_overview_parser() -> argparse.ArgumentParser:
     parser.add_argument("--deps", metavar="PATH", help="代码/项目目录（离线依赖清单检测）")
     parser.add_argument("--advisories", metavar="PATH",
                         help="离线漏洞通告快照 JSONL（配合 --deps；命中仍为 UNCONFIRMED 候选）")
+    parser.add_argument("--review", metavar="PATH",
+                        help="离线人工评审记录 JSONL（只算评审覆盖，不改写检测结论）")
     parser.add_argument("--max-records", type=int, default=1000,
                         help="每个域最多读取记录数/文件数（默认 1000）")
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
@@ -380,6 +382,8 @@ def build_runpack_parser() -> argparse.ArgumentParser:
     parser.add_argument("--deps", metavar="PATH", help="代码/项目目录（离线依赖清单检测）")
     parser.add_argument("--advisories", metavar="PATH",
                         help="离线漏洞通告快照 JSONL（配合 --deps；命中仍为 UNCONFIRMED 候选）")
+    parser.add_argument("--review", metavar="PATH",
+                        help="离线人工评审记录 JSONL（只算评审覆盖，不改写检测结论）")
     parser.add_argument("--max-records", type=int, default=1000,
                         help="每个域最多读取记录数/文件数（默认 1000）")
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
@@ -2003,6 +2007,40 @@ def _run_deps(argv: list[str]) -> int:
     return EXIT_FINDINGS if findings or advisory_findings else EXIT_OK
 
 
+def _attach_review(report: dict, path: str):
+    """把人工评审记录叠加到统一报告；返回错误文本或 None。"""
+    from .connectors import ConnectorError
+    from .connectors.reviews import ReviewConnector
+    from .reporting.review import build_review_summary
+
+    try:
+        records = ReviewConnector(path).records()
+    except ConnectorError as exc:
+        return str(exc)
+    report["review"] = build_review_summary(records, report)
+    return None
+
+
+def _review_line(report: dict) -> str | None:
+    review = report.get("review") or {}
+    if not review:
+        return None
+    stats = review.get("summary") or {}
+    coverage = review.get("review_coverage") or {}
+    controls = coverage.get("compliance_controls") or {}
+    line = (
+        f"人工评审：记录 {stats.get('records', 0)} 条 · "
+        f"发现评审覆盖 {coverage.get('reviewed', 0)}/"
+        f"{coverage.get('findings_total', 0)} · "
+        f"合规控制项已批准 {len(controls.get('approved') or [])}/"
+        f"{controls.get('total', 0)}"
+    )
+    unknown = coverage.get("unknown_finding_ids") or []
+    if unknown:
+        line += " · 未知发现 ID " + "、".join(unknown)
+    return line
+
+
 def apply_advisories(requested, args):
     """把 --advisories 绑定到 deps 域构建器；未给 --deps 时返回 None 表示用法错误。"""
     if not getattr(args, "advisories", None):
@@ -2165,6 +2203,11 @@ def _run_runpack(argv: list[str]) -> int:
         "domains": list(pack.domains),
         "providers": list(pack.providers),
     }
+    if args.review:
+        error = _attach_review(report, args.review)
+        if error:
+            print(f"错误：评审记录不可用：{error}", file=sys.stderr)
+            return EXIT_USAGE
     try:
         if args.out_html:
             Path(args.out_html).write_text(
@@ -2201,6 +2244,9 @@ def _run_runpack(argv: list[str]) -> int:
             f"发现 {summary['findings']} 条",
             flush=True,
         )
+        review_line = _review_line(report)
+        if review_line:
+            print(review_line, flush=True)
     return EXIT_FINDINGS if report["summary"]["findings"] else EXIT_OK
 
 
@@ -2252,6 +2298,11 @@ def _run_overview(argv: list[str]) -> int:
             print(f"错误：{domain} {label}：{exc}", file=sys.stderr)
             return EXIT_USAGE
     report = build_unified_report(parts)
+    if args.review:
+        error = _attach_review(report, args.review)
+        if error:
+            print(f"错误：评审记录不可用：{error}", file=sys.stderr)
+            return EXIT_USAGE
     try:
         if args.out_html:
             Path(args.out_html).write_text(
@@ -2287,6 +2338,9 @@ def _run_overview(argv: list[str]) -> int:
             f"域 {summary['domains']} 个 · 发现 {summary['findings']} 条",
             flush=True,
         )
+        review_line = _review_line(report)
+        if review_line:
+            print(review_line, flush=True)
     return EXIT_FINDINGS if report["summary"]["findings"] else EXIT_OK
 
 

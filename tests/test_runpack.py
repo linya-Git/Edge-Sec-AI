@@ -107,6 +107,35 @@ class RunpackCliTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("--advisories 需要同时指定 --deps", err)
 
+    def test_runpack_with_review_attaches_coverage(self):
+        code, out, err = self._run([
+            "runpack", "code-security",
+            "--code", "examples/vulnerable",
+            "--review", "examples/reviews.jsonl", "--json",
+        ])
+        self.assertEqual(code, 1, err)
+        report = json.loads(out)
+        coverage = report["review"]["review_coverage"]
+        self.assertEqual(
+            (coverage["findings_total"], coverage["reviewed"]), (2, 0))
+        self.assertIn("8.1.4.4", coverage["compliance_controls"]["approved"])
+        code, out, _ = self._run([
+            "runpack", "code-security",
+            "--code", "examples/vulnerable",
+            "--review", "examples/reviews.jsonl",
+        ])
+        self.assertEqual(code, 1)
+        self.assertIn("人工评审：记录 2 条 · 发现评审覆盖 0/2", out)
+        with tempfile.TemporaryDirectory() as td:
+            bad = Path(td) / "bad.jsonl"
+            bad.write_text('{"reviewer": "secret-token"}\n', encoding="utf-8")
+            code, _, err = self._run([
+                "runpack", "code-security", "--code", "examples/vulnerable",
+                "--review", str(bad)])
+        self.assertEqual(code, 2)
+        self.assertIn("评审记录不可用", err)
+        self.assertNotIn("secret-token", err)
+
     def test_deps_not_allowed_in_enterprise_pack(self):
         code, _, err = self._run([
             "runpack", "enterprise", "--deps", "examples/supply-chain",
