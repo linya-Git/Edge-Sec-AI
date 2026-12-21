@@ -7,6 +7,11 @@ from engine.connectors.base import (
     RECORD_SCHEMA_VERSION,
     Record,
 )
+from engine.connectors.cloud import (
+    CLOUD_SCHEMA_VERSION,
+    CloudConnector,
+    CloudResource,
+)
 from engine.connectors.flows import (
     FLOW_SCHEMA_VERSION,
     FlowConnector,
@@ -20,6 +25,9 @@ from engine.connectors.inventory import (
 from engine.connectors.log import LogConnector
 
 __all__ = [
+    "CLOUD_SCHEMA_VERSION",
+    "CloudConnector",
+    "CloudResource",
     "Connector",
     "ConnectorError",
     "DeviceObservation",

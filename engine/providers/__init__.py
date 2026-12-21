@@ -7,6 +7,7 @@ from engine.providers.base import (
     ProviderError,
     ProviderHealth,
 )
+from engine.providers.cloud import CloudConfigProvider
 from engine.providers.codetree import CodeFile, CodeTreeProvider, CodeTreeScan
 from engine.providers.flows import FlowFileProvider
 from engine.providers.inventory import InventoryFileProvider
@@ -19,6 +20,7 @@ __all__ = [
     "Capability",
     "CodeFile",
     "CodeTreeProvider",
+    "CloudConfigProvider",
     "CodeTreeScan",
     "FlowFileProvider",
     "InventoryFileProvider",

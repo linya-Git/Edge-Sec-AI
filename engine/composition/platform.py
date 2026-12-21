@@ -17,6 +17,7 @@ from engine.policy import (
     PolicyRequest,
 )
 from engine.providers.base import Capability
+from engine.providers.cloud import CloudConfigProvider
 from engine.providers.codetree import CodeTreeProvider
 from engine.providers.flows import FlowFileProvider
 from engine.providers.inventory import InventoryFileProvider
@@ -75,6 +76,13 @@ class Platform:
                     )
             elif isinstance(provider, FlowFileProvider) and health.status == "ready":
                 probe = _probe_flow_connector(provider)
+                entry["connector"] = probe
+                if not probe["ok"]:
+                    issues.append(
+                        f"provider {provider.name}：连接器校验失败（{probe['error']}）"
+                    )
+            elif isinstance(provider, CloudConfigProvider) and health.status == "ready":
+                probe = _probe_cloud_connector(provider)
                 entry["connector"] = probe
                 if not probe["ok"]:
                     issues.append(
@@ -247,6 +255,27 @@ def _probe_flow_connector(provider: FlowFileProvider) -> dict:
     }
 
 
+def _probe_cloud_connector(provider: CloudConfigProvider) -> dict:
+    """用 CloudConnector 试读少量行，确认云配置快照符合 schema。"""
+    from engine.connectors import ConnectorError
+    from engine.connectors.cloud import CloudConnector, CLOUD_SCHEMA_VERSION
+
+    try:
+        records = CloudConnector(provider.path, max_records=5).records()
+    except (ConnectorError, ValueError) as exc:
+        return {
+            "schema_version": CLOUD_SCHEMA_VERSION,
+            "ok": False,
+            "checked": 0,
+            "error": str(exc),
+        }
+    return {
+        "schema_version": CLOUD_SCHEMA_VERSION,
+        "ok": True,
+        "checked": len(records),
+    }
+
+
 def _packs() -> tuple[DomainPack, ...]:
     return BUILTIN_PACKS
 
@@ -258,6 +287,7 @@ def build_platform(
     audit=None,
     inventory_file: str | Path | None = None,
     flow_file: str | Path | None = None,
+    cloud_file: str | Path | None = None,
 ) -> Platform:
     """装配内置 provider/pack 与策略门；装配期失败直接抛出，不静默降级。"""
     registry = ProviderRegistry()
@@ -265,6 +295,7 @@ def build_platform(
     registry.register(CodeTreeProvider(code_root))
     registry.register(InventoryFileProvider(inventory_file))
     registry.register(FlowFileProvider(flow_file))
+    registry.register(CloudConfigProvider(cloud_file))
 
     packs = PackRegistry()
     for pack in _packs():

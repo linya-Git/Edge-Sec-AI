@@ -150,6 +150,8 @@ def _build_platform_parser(subcommand: str, description: str) -> argparse.Argume
                         help="被动发现设备快照 JSONL（用于检查 inventory provider）")
     parser.add_argument("--flow-file", metavar="PATH",
                         help="离线网络流快照 JSONL（用于检查 flow provider）")
+    parser.add_argument("--cloud-file", metavar="PATH",
+                        help="离线云资源配置快照 JSONL（用于检查 cloud provider）")
     parser.add_argument("--authorizations", metavar="PATH",
                         help="书面授权范围 JSON 文件（供策略门校验 active 能力）")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
@@ -522,7 +524,8 @@ def _run_doctor(argv: list[str]) -> int:
         platform = build_platform(args.log_file, args.code_root,
                                   authorizations=authorizations,
                                   inventory_file=args.inventory_file,
-                                  flow_file=args.flow_file)
+                                  flow_file=args.flow_file,
+                                  cloud_file=args.cloud_file)
     except (PackError, ProviderError, ValueError) as exc:
         print(f"错误：平台装配失败：{exc}", file=sys.stderr)
         return EXIT_USAGE
@@ -588,7 +591,8 @@ def _run_capabilities(argv: list[str]) -> int:
         platform = build_platform(args.log_file, args.code_root,
                                   authorizations=authorizations,
                                   inventory_file=args.inventory_file,
-                                  flow_file=args.flow_file)
+                                  flow_file=args.flow_file,
+                                  cloud_file=args.cloud_file)
     except (PackError, ProviderError, ValueError) as exc:
         print(f"错误：平台装配失败：{exc}", file=sys.stderr)
         return EXIT_USAGE
