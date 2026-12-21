@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T18:35:27-07:00",
+  "generated_at": "2026-12-20T19:16:20-07:00",
   "note": "域覆盖状态与五件套判定见 docs/能力覆盖矩阵.md；本报告只汇总评测证据与门禁结果。",
   "gates": {
     "detect_rules": {
@@ -35,6 +35,15 @@
       "rule_count": 9,
       "case_count": 13,
       "passed": 13,
+      "failed": 0,
+      "ok": true,
+      "mismatches": []
+    },
+    "cloud_rules": {
+      "fingerprint": "d81349735ab1233c",
+      "rule_count": 7,
+      "case_count": 12,
+      "passed": 12,
       "failed": 0,
       "ok": true,
       "mismatches": []
@@ -147,6 +156,22 @@
         "gate_passed": 13
       },
       "caveat": "固定集合成样例，无真实流量快照；只防回退，不抓包、不主动探测"
+    },
+    {
+      "domain": "云/容器/K8s（配置快照规则）",
+      "dataset": "合成云资源配置快照固定集",
+      "evidence_level": "E2（合成）",
+      "sources": [
+        "bench/cloud_gate.py"
+      ],
+      "rule_count": 7,
+      "rules_fingerprint": "d81349735ab1233c",
+      "metrics": {
+        "gate_ok": true,
+        "gate_cases": 12,
+        "gate_passed": 12
+      },
+      "caveat": "固定集合成样例，无真实云导出；只防回退，不调用云 API、不改配置"
     }
   ]
 }
