@@ -7,6 +7,10 @@ from engine.reporting.flows import (
     render_flow_html,
     render_flow_markdown,
 )
+from engine.reporting.deps import (
+    render_deps_html,
+    render_deps_markdown,
+)
 from engine.reporting.host import (
     render_host_html,
     render_host_markdown,
@@ -34,6 +38,8 @@ __all__ = [
     "build_report",
     "build_unified_report",
     "render_cloud_html",
+    "render_deps_html",
+    "render_deps_markdown",
     "render_cloud_markdown",
     "render_flow_html",
     "render_flow_markdown",
