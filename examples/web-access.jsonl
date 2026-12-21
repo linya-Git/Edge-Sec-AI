@@ -1,0 +1,3 @@
+{"schema_version":"1.0","source":"nginx-export","observed_at":"2026-12-20T08:00:00Z","src_ip":"192.0.2.50","method":"GET","host":"portal.example","path":"/login?id=1%20OR%201=1","status":200,"user_agent":"Mozilla/5.0","resp_bytes":5120}
+{"schema_version":"1.0","source":"nginx-export","observed_at":"2026-12-20T08:00:01Z","src_ip":"192.0.2.51","method":"GET","host":"portal.example","path":"/../../etc/passwd","status":404,"user_agent":"scanner/1.0","resp_bytes":180}
+{"schema_version":"1.0","source":"nginx-export","observed_at":"2026-12-20T08:00:02Z","src_ip":"192.0.2.52","method":"POST","host":"portal.example","path":"/api/items","status":201,"user_agent":"Mozilla/5.0","resp_bytes":256}

@@ -23,6 +23,11 @@ from engine.connectors.inventory import (
     OBSERVATION_SCHEMA_VERSION,
 )
 from engine.connectors.log import LogConnector
+from engine.connectors.web import (
+    WEB_SCHEMA_VERSION,
+    WebAccessConnector,
+    WebAccessRecord,
+)
 
 __all__ = [
     "CLOUD_SCHEMA_VERSION",
@@ -41,4 +46,7 @@ __all__ = [
     "RECORD_KINDS",
     "RECORD_SCHEMA_VERSION",
     "Record",
+    "WEB_SCHEMA_VERSION",
+    "WebAccessConnector",
+    "WebAccessRecord",
 ]

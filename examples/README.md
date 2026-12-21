@@ -30,3 +30,9 @@ python3 -m engine.main doctor --flow-file examples/network-flows.jsonl
 ```bash
 python3 -m engine.main doctor --cloud-file examples/cloud-resources.jsonl
 ```
+
+`web-access.jsonl` 是合成离线 Web 访问日志快照（导出格式，schema 1.0），用来检查 web provider 与连接器 schema：
+
+```bash
+python3 -m engine.main doctor --web-file examples/web-access.jsonl
+```

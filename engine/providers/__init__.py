@@ -13,6 +13,7 @@ from engine.providers.flows import FlowFileProvider
 from engine.providers.inventory import InventoryFileProvider
 from engine.providers.logfile import LogFileProvider
 from engine.providers.registry import ProviderRegistry
+from engine.providers.web import WebLogProvider
 
 __all__ = [
     "HEALTH_STATUSES",
@@ -29,4 +30,5 @@ __all__ = [
     "ProviderError",
     "ProviderHealth",
     "ProviderRegistry",
+    "WebLogProvider",
 ]
