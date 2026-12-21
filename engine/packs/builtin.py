@@ -7,16 +7,16 @@ BUILTIN_PACKS = (
     DomainPack(
         id="hospital-edge",
         title="医院边缘包",
-        scenario="医院离线边缘：主机/Web 日志、医疗设备被动发现、网络流快照、代码扫描",
+        scenario="医院离线边缘：主机/Web 日志、主机快照、医疗设备被动发现、网络流快照、代码扫描",
         domains=("主机/端点", "Web", "OT/医疗设备", "网络", "代码/供应链"),
-        providers=("logfile", "codetree", "inventory", "flow", "web"),
+        providers=("logfile", "codetree", "inventory", "flow", "web", "host"),
         required_capabilities=(
             "logs.file", "code.tree", "inventory.passive", "network.flow",
-            "web.log",
+            "web.log", "host.snapshot",
         ),
         status="partial",
         evidence_level="E1/E2",
-        note="日志、代码、医疗设备被动发现（含基线漂移与报告）、网络流快照（含规则/报告/关联）、Web 访问日志快照（含规则/报告/casework）已接，跨域统一报告 overview 已汇集五条线；包级统一运行入口未接",
+        note="日志、代码、主机快照（含规则/契约/报告/casework）、医疗设备被动发现（含基线漂移与报告）、网络流快照（含规则/报告/关联）、Web 访问日志快照（含规则/报告/casework）已接，跨域统一报告 overview 已汇集六条线；包级统一运行入口未接",
     ),
     DomainPack(
         id="code-security",

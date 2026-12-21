@@ -134,6 +134,27 @@ def _web_report(findings=None) -> dict:
     }
 
 
+def _host_report(findings=None) -> dict:
+    return {
+        "schema_version": "1.0",
+        "detector": {"rule_count": 5, "rules_fingerprint": "fp-host"},
+        "summary": {"hosts": 2, "findings": 1},
+        "compliance": {
+            "standard": "S", "note": "N",
+            "controls": {"8.1.4.1 身份鉴别": {"count": 1, "categories": ["明文管理端口"]}},
+            "unmapped_categories": [],
+        },
+        "findings": findings if findings is not None else [{
+            "finding_id": "hf-1", "host_key": "host-1",
+            "rule_id": "plaintext_admin_port", "category": "明文管理端口",
+            "severity": "high", "reason": "主机在非回环地址监听明文管理端口",
+            "evidence": "暴露监听 23/tcp@0.0.0.0",
+            "hostname": "ward-pc-01.example", "os": "linux",
+            "verification_status": "UNCONFIRMED",
+        }],
+    }
+
+
 def _code_report(findings=None) -> dict:
     return {
         "schema_version": "1.0",
@@ -236,6 +257,24 @@ class UnifiedBuildTest(unittest.TestCase):
         self.assertEqual(row["verification_status"], "UNCONFIRMED")
         merged = report["compliance"]["controls"]["8.1.4.1 身份鉴别"]
         self.assertEqual(merged["count"], 1)
+
+    def test_host_domain_maps_rows_and_items(self):
+        report = build_unified_report({
+            "host": _host_report(), "logs": _log_report(),
+        })
+        self.assertEqual([d["domain"] for d in report["domains"]],
+                         ["logs", "host"])
+        entry = report["domains"][1]
+        self.assertEqual(entry["label"], "主机快照检测")
+        self.assertEqual(entry["items"], 2)
+        self.assertEqual(entry["findings"], 1)
+        self.assertEqual(entry["rules_fingerprint"], "fp-host")
+        row = entry["rows"][0]
+        self.assertEqual(row["target"], "ward-pc-01.example（linux）")
+        self.assertEqual(row["finding_id"], "hf-1")
+        self.assertEqual(row["verification_status"], "UNCONFIRMED")
+        merged = report["compliance"]["controls"]["8.1.4.1 身份鉴别"]
+        self.assertEqual(merged["count"], 2)
 
     def test_code_domain_maps_rows_and_items(self):
         report = build_unified_report({

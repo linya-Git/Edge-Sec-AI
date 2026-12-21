@@ -15,11 +15,13 @@ import time
 from engine.reporting.cloud import _target as _cloud_target
 from engine.reporting.compliance import STANDARD, control_title
 from engine.reporting.flows import _target as _flow_target
+from engine.reporting.host import _target as _host_target
 from engine.reporting.web import _target as _web_target
 
-UNIFIED_DOMAINS = ("logs", "inventory", "flow", "cloud", "web", "code")
+UNIFIED_DOMAINS = ("logs", "host", "inventory", "flow", "cloud", "web", "code")
 DOMAIN_LABELS = {
     "logs": "主机/端点（日志研判）",
+    "host": "主机快照检测",
     "inventory": "被动设备发现（OT/医疗设备）",
     "flow": "网络流检测",
     "cloud": "云配置检测",
@@ -93,7 +95,7 @@ def _item_count(domain: str, report: dict) -> int:
         return len(report.get("devices") or [])
     key = {
         "flow": "flows", "cloud": "resources", "web": "records",
-        "code": "files",
+        "code": "files", "host": "hosts",
     }[domain]
     summary = report.get("summary") or {}
     if key in summary:
@@ -106,6 +108,8 @@ def _target(domain: str, observation, finding: dict) -> str:
         return finding.get("target") or "-"
     if domain == "code":
         return finding.get("target") or "-"
+    if domain == "host":
+        return _host_target(finding)
     if domain == "inventory":
         ip = (observation or {}).get("ip") or finding.get("ip") or "-"
         device_class = (observation or {}).get("device_class") or finding.get("device_class") or ""
