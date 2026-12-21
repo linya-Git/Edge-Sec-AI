@@ -175,6 +175,24 @@ def cloud_domain(gate: dict | None) -> dict:
     }
 
 
+def web_domain(gate: dict | None) -> dict:
+    gate = gate or {}
+    return {
+        "domain": "Web（访问日志快照规则）",
+        "dataset": "合成 Web 访问日志快照固定集",
+        "evidence_level": "E2（合成）",
+        "sources": ["bench/web_gate.py"],
+        "rule_count": gate.get("rule_count"),
+        "rules_fingerprint": gate.get("fingerprint"),
+        "metrics": {
+            "gate_ok": gate.get("ok"),
+            "gate_cases": gate.get("case_count"),
+            "gate_passed": gate.get("passed"),
+        },
+        "caveat": "固定集合成样例，无真实访问日志；只防回退，不抓包、不主动探测",
+    }
+
+
 def _load_json(path: Path) -> dict | None:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -186,10 +204,12 @@ def evaluate(*, with_gates: bool = True, root: Path = ROOT) -> dict:
     real = root / "bench" / "real"
     rules_gate = codescan_gate = inventory_gate = flow_gate = None
     cloud_gate = None
+    web_gate = None
     if with_gates:
         from bench.cloud_gate import run_gate as run_cloud_gate
         from bench.codescan_gate import run_gate as run_codescan_gate
         from bench.flow_gate import run_gate as run_flow_gate
+        from bench.web_gate import run_gate as run_web_gate
         from bench.inventory_gate import run_gate as run_inventory_gate
         from bench.rule_gate import run_gate as run_rule_gate
 
@@ -198,6 +218,7 @@ def evaluate(*, with_gates: bool = True, root: Path = ROOT) -> dict:
         inventory_gate = run_inventory_gate()
         flow_gate = run_flow_gate()
         cloud_gate = run_cloud_gate()
+        web_gate = run_web_gate()
 
     csic_rules = _load_json(real / "csic_rules_report.json")
     csic_gbdt = _load_json(real / "csic_gbdt_report.json")
@@ -219,6 +240,8 @@ def evaluate(*, with_gates: bool = True, root: Path = ROOT) -> dict:
         domains.append(flow_domain(flow_gate))
     if cloud_gate is not None:
         domains.append(cloud_domain(cloud_gate))
+    if web_gate is not None:
+        domains.append(web_domain(web_gate))
 
     return {
         "generated_at": dt.datetime.now().astimezone().isoformat(
@@ -230,6 +253,7 @@ def evaluate(*, with_gates: bool = True, root: Path = ROOT) -> dict:
             "inventory_rules": inventory_gate,
             "flow_rules": flow_gate,
             "cloud_rules": cloud_gate,
+            "web_rules": web_gate,
         },
         "domains": domains,
     }
@@ -266,7 +290,7 @@ def render_md(report: dict) -> str:
     gates = report.get("gates") or {}
     if (gates.get("detect_rules") or gates.get("codescan_rules")
             or gates.get("inventory_rules") or gates.get("flow_rules")
-            or gates.get("cloud_rules")):
+            or gates.get("cloud_rules") or gates.get("web_rules")):
         lines += ["", "## 规则门禁", ""]
         rg = gates.get("detect_rules")
         if rg:
@@ -302,6 +326,13 @@ def render_md(report: dict) -> str:
                 f"- 云配置规则门禁：{clg['passed']}/{clg['case_count']} 通过，"
                 f"{clg['rule_count']} 条规则，指纹 `{clg['fingerprint']}`"
                 + ("" if clg.get("ok") else "（有失败）")
+            )
+        wg = gates.get("web_rules")
+        if wg:
+            lines.append(
+                f"- Web 访问日志规则门禁：{wg['passed']}/{wg['case_count']} 通过，"
+                f"{wg['rule_count']} 条规则，指纹 `{wg['fingerprint']}`"
+                + ("" if wg.get("ok") else "（有失败）")
             )
     lines += [
         "",
