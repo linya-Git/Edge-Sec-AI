@@ -1,0 +1,95 @@
+"""合规参考映射：把检测类别映射到等保 2.0 三级通用要求控制项。
+
+口径：
+- 只是**参考映射**，帮助把研判结果对到控制项，不构成合规结论；
+- 只按事件行的 `verdict` 与 `category` 元数据统计，不读告警原文；
+- 只统计 attack 判定事件；未知类别进入 `unmapped_categories`，不猜测。
+"""
+from __future__ import annotations
+
+STANDARD = "GB/T 22239-2019 等保 2.0 三级通用要求（参考映射，非合规结论）"
+NOTE = "参考映射，不构成合规结论；仅统计 attack 判定事件，结论仍需人工复核。"
+
+# 控制项编号与名称（安全通用要求 8.1.4）。
+CONTROL_TITLES: dict[str, str] = {
+    "8.1.4.1": "身份鉴别",
+    "8.1.4.2": "访问控制",
+    "8.1.4.3": "安全审计",
+    "8.1.4.4": "入侵防范",
+    "8.1.4.5": "恶意代码防范",
+    "8.1.4.7": "数据完整性",
+    "8.1.4.8": "数据保密性",
+}
+
+# 检测类别（engine/detect/detector.py 的 category）→ 控制项编号。
+CATEGORY_CONTROLS: dict[str, tuple[str, ...]] = {
+    "暴力破解": ("8.1.4.1", "8.1.4.3", "8.1.4.4"),
+    "SQL 注入": ("8.1.4.4",),
+    "代码执行": ("8.1.4.4",),
+    "路径遍历": ("8.1.4.4",),
+    "WebShell": ("8.1.4.4", "8.1.4.5"),
+    "XXE": ("8.1.4.4",),
+    "文件包含": ("8.1.4.4",),
+    "XSS": ("8.1.4.4",),
+    "SSRF": ("8.1.4.4",),
+    "端口扫描": ("8.1.4.4",),
+    "恶意软件": ("8.1.4.4", "8.1.4.5"),
+    "持久化/提权": ("8.1.4.2", "8.1.4.4"),
+    "数据外传": ("8.1.4.3", "8.1.4.7", "8.1.4.8"),
+    "凭证暴露": ("8.1.4.1", "8.1.4.8"),
+    "横向移动": ("8.1.4.3", "8.1.4.4"),
+    "正常公钥登录": (),  # 正常事件，不对应风险控制项
+}
+
+
+def control_title(control_id: str) -> str:
+    name = CONTROL_TITLES.get(control_id)
+    return f"{control_id} {name}" if name else control_id
+
+
+def category_controls(category: str) -> tuple[str, ...]:
+    """返回类别对应的控制项编号；未知类别返回空元组（不猜测）。"""
+    return CATEGORY_CONTROLS.get(category, ())
+
+
+def build_compliance(rows: list[dict]) -> dict:
+    """按报告事件行统计控制项命中（只统计 attack 判定事件）。"""
+    controls: dict[str, dict] = {}
+    unmapped: set[str] = set()
+    for row in rows:
+        verdict = row.get("verdict") or {}
+        if verdict.get("verdict") != "attack":
+            continue
+        category = verdict.get("category") or "unknown"
+        refs = category_controls(category)
+        if not refs:
+            unmapped.add(category)
+            continue
+        for ref in refs:
+            entry = controls.setdefault(ref, {"count": 0, "categories": set()})
+            entry["count"] += 1
+            entry["categories"].add(category)
+    ordered = {
+        control_title(ref): {
+            "count": entry["count"],
+            "categories": sorted(entry["categories"]),
+        }
+        for ref, entry in sorted(controls.items())
+    }
+    return {
+        "standard": STANDARD,
+        "note": NOTE,
+        "controls": ordered,
+        "unmapped_categories": sorted(unmapped),
+    }
+
+
+__all__ = [
+    "CATEGORY_CONTROLS",
+    "CONTROL_TITLES",
+    "NOTE",
+    "STANDARD",
+    "build_compliance",
+    "category_controls",
+    "control_title",
+]

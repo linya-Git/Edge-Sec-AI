@@ -14,6 +14,8 @@ import json
 from collections import Counter
 from pathlib import Path
 
+from .compliance import build_compliance
+
 REPORT_SCHEMA_VERSION = "1.0"
 
 
@@ -129,6 +131,7 @@ def build_report(events, *, generated_at: str | None = None,
         ),
         "disclaimer": "研判仅供参考，需人工复核；处置计划为干跑，不执行。",
         "summary": summary,
+        "compliance": build_compliance(rows),
         "events": rows,
     }
 
@@ -206,6 +209,27 @@ def render_html(report: dict) -> str:
             f"<p class=\"meta\">检测规则：{_esc(detector.get('rule_count'))} 条 · "
             f"指纹 {_esc(detector.get('rules_fingerprint'))}</p>"
         )
+    compliance = report.get("compliance") or {}
+    compliance_items = []
+    for title, entry in (compliance.get("controls") or {}).items():
+        categories = "、".join(entry.get("categories") or [])
+        compliance_items.append(
+            f"<li>{_esc(title)}：{_esc(entry.get('count'))} 件"
+            f"（{_esc(categories or '—')}）</li>"
+        )
+    if compliance.get("unmapped_categories"):
+        compliance_items.append(
+            "<li>未映射类别："
+            f"{_esc('、'.join(compliance.get('unmapped_categories') or []))}</li>"
+        )
+    if not compliance_items:
+        compliance_items.append("<li>无映射</li>")
+    compliance_html = (
+        "<h2>合规参考映射</h2>"
+        f"<p class=\"meta\">{_esc(compliance.get('standard'))} · "
+        f"{_esc(compliance.get('note'))}</p>"
+        f"<ul class=\"evidence\">{''.join(compliance_items)}</ul>"
+    )
     verification = summary.get("verification") or {}
     verification_line = (
         "<p class=\"meta\">验证状态："
@@ -258,6 +282,7 @@ h2 {{ font-size: 16px; margin-top: 20px; }}
 {''.join(rows) or '<tr><td colspan="13">无事件</td></tr>'}
 </tbody>
 </table>
+{compliance_html}
 <h2>证据摘要</h2>
 <ul class="evidence">
 {''.join(evidence_items)}
@@ -354,6 +379,30 @@ def render_markdown(report: dict) -> str:
         lines.append("| " + " | ".join(_md(cell) for cell in cells) + " |")
     if not rows:
         lines.append("| 无事件 |  |  |  |  |  |  |  |  |  |  |  |  |")
+    compliance = report.get("compliance") or {}
+    lines.extend([
+        "",
+        "## 合规参考映射",
+        "",
+        f"> {_md(compliance.get('standard'))} · {_md(compliance.get('note'))}",
+        "",
+    ])
+    compliance_lines = 0
+    for title, entry in (compliance.get("controls") or {}).items():
+        categories = "、".join(entry.get("categories") or [])
+        lines.append(
+            f"- {_md(title)}：{_md(entry.get('count'))} 件"
+            f"（{_md(categories or '—')}）"
+        )
+        compliance_lines += 1
+    if compliance.get("unmapped_categories"):
+        lines.append(
+            "- 未映射类别："
+            f"{_md('、'.join(compliance.get('unmapped_categories') or []))}"
+        )
+        compliance_lines += 1
+    if not compliance_lines:
+        lines.append("- 无映射")
     lines.extend(["", "## 证据摘要", ""])
     evidence_lines = 0
     for row in rows:

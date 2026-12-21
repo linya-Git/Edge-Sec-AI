@@ -13,6 +13,12 @@ from engine.detect.detector import Detector
 from engine.ingest.ingest import Alert
 from engine.pipeline import Pipeline
 from engine.reporting import build_report, render_html, render_markdown
+from engine.reporting.compliance import (
+    CATEGORY_CONTROLS,
+    CONTROL_TITLES,
+    build_compliance,
+    category_controls,
+)
 
 
 class _Backend:
@@ -114,6 +120,46 @@ class BuildReportTest(unittest.TestCase):
         self.assertEqual(benign["summary"]["verification"]["findings"], {})
 
 
+class ComplianceMappingTest(unittest.TestCase):
+    def test_all_default_rule_categories_are_mapped_or_explicitly_benign(self):
+        detector = Detector()
+        categories = {rule.category for rule in detector.rules_snapshot}
+        self.assertTrue(categories.issubset(set(CATEGORY_CONTROLS)))
+        for category in categories:
+            refs = category_controls(category)
+            for ref in refs:
+                self.assertIn(ref, CONTROL_TITLES)
+            if category != "正常公钥登录":
+                self.assertTrue(refs, category)
+
+    def test_unknown_category_is_unmapped_not_guessed(self):
+        self.assertEqual(category_controls("未知类别"), ())
+        result = build_compliance([
+            {"verdict": {"verdict": "attack", "category": "未知类别"}},
+        ])
+        self.assertEqual(result["controls"], {})
+        self.assertEqual(result["unmapped_categories"], ["未知类别"])
+
+    def test_report_compliance_counts_only_attack_rows(self):
+        pipeline = _pipeline("attack")
+        report = build_report(
+            [_event(pipeline, "Failed password for root from 1.2.3.4")],
+            detector=pipeline.detector,
+        )
+        compliance = report["compliance"]
+        self.assertIn("等保 2.0", compliance["standard"])
+        self.assertIn("非合规结论", compliance["standard"])
+        control = compliance["controls"]["8.1.4.1 身份鉴别"]
+        self.assertEqual(control["count"], 1)
+        self.assertEqual(control["categories"], ["暴力破解"])
+        self.assertIn("8.1.4.4 入侵防范", compliance["controls"])
+        benign = build_report(
+            [_event(_pipeline("benign"), "Accepted publickey for root")]
+        )
+        self.assertEqual(benign["compliance"]["controls"], {})
+        self.assertEqual(benign["compliance"]["unmapped_categories"], [])
+
+
 class RenderHtmlTest(unittest.TestCase):
     def test_html_escapes_alert_and_is_self_contained(self):
         pipeline = _pipeline("attack")
@@ -158,6 +204,23 @@ class RenderHtmlTest(unittest.TestCase):
         page = render_html(report)
         self.assertNotIn("<script>x</script>", page)
         self.assertIn("&lt;script&gt;x&lt;/script&gt;|y", page)
+
+    def test_html_shows_compliance_reference_mapping(self):
+        pipeline = _pipeline("attack")
+        report = build_report(
+            [_event(pipeline, "Failed password for root from 1.2.3.4")]
+        )
+        page = render_html(report)
+        self.assertIn("合规参考映射", page)
+        self.assertIn("8.1.4.1 身份鉴别", page)
+        self.assertIn("非合规结论", page)
+        self.assertIn("无映射", render_html(build_report([])))
+        report["compliance"]["controls"]["8.1.4.1 身份鉴别"]["categories"] = [
+            "<script>x</script>"
+        ]
+        page = render_html(report)
+        self.assertNotIn("<script>x</script>", page)
+        self.assertIn("&lt;script&gt;x&lt;/script&gt;", page)
 
 
 class RenderMarkdownTest(unittest.TestCase):
@@ -205,6 +268,23 @@ class RenderMarkdownTest(unittest.TestCase):
         self.assertIn(ev["evidence_id"], page)
         self.assertIn("来源=sshd", page)
         report["events"][0]["evidence"][0]["summary"] = "<b>x</b>|y"
+        page = render_markdown(report)
+        self.assertNotIn("<b>x</b>", page)
+        self.assertIn("&lt;b&gt;x&lt;/b&gt;\\|y", page)
+
+    def test_markdown_includes_compliance_reference_mapping(self):
+        pipeline = _pipeline("attack")
+        report = build_report(
+            [_event(pipeline, "Failed password for root from 1.2.3.4")]
+        )
+        page = render_markdown(report)
+        self.assertIn("## 合规参考映射", page)
+        self.assertIn("- 8.1.4.1 身份鉴别：1 件（暴力破解）", page)
+        self.assertIn("非合规结论", page)
+        self.assertIn("无映射", render_markdown(build_report([])))
+        report["compliance"]["controls"]["8.1.4.1 身份鉴别"]["categories"] = [
+            "<b>x</b>|y"
+        ]
         page = render_markdown(report)
         self.assertNotIn("<b>x</b>", page)
         self.assertIn("&lt;b&gt;x&lt;/b&gt;\\|y", page)
