@@ -1905,6 +1905,15 @@ def _run_deps(argv: list[str]) -> int:
         "advisory_matches": advisory_rows,
     }
     if args.trace:
+        for match in advisory_findings:
+            from .casework.deps_case import run_advisory_case
+
+            cases.append(run_advisory_case(
+                match,
+                source_entries=entries_by_source.get(match.source, ()),
+                index=case_index,
+            ))
+            case_index += 1
         from .casework.trace import write_traces
 
         try:

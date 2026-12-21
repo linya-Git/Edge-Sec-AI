@@ -234,6 +234,35 @@ class AdvisoryCliTest(unittest.TestCase):
         self.assertIn("通告命中 0 条", out)
         self.assertNotIn("已知漏洞通告命中", out)
 
+    def test_trace_includes_advisory_cases_and_replays(self):
+        with tempfile.TemporaryDirectory() as td:
+            trace = Path(td) / "trace.jsonl"
+            code, _, _ = self._run([
+                "deps", "examples/supply-chain",
+                "--advisories", "examples/advisories.jsonl",
+                "--trace", str(trace),
+            ])
+            self.assertEqual(code, 1)
+            records = [json.loads(line) for line in
+                       trace.read_text(encoding="utf-8").splitlines()]
+            self.assertEqual(len(records), 8)
+            rules = [r["case"]["detection"]["rule"] for r in records]
+            self.assertEqual(rules.count("advisory_match"), 2)
+            advisory_record = records[rules.index("advisory_match")]
+            self.assertEqual(
+                advisory_record["case"]["adjudication"]["backend"],
+                "advisory-match")
+            self.assertEqual(
+                advisory_record["case"]["contracts"]["finding"]["verification_status"],
+                "UNCONFIRMED")
+            code, out, _ = self._run(["case", "--replay", str(trace)])
+            self.assertEqual(code, 0)
+            self.assertIn("检查 8 条，匹配 8 条", out)
+            code, out, _ = self._run(["deps", "--replay", str(trace), "--json"])
+            self.assertEqual(code, 0)
+            report = json.loads(out)
+            self.assertEqual((report["checked"], report["matched"]), (8, 8))
+
     def test_bad_advisory_file_is_usage_error_without_raw_text(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "bad.jsonl"
@@ -353,6 +382,82 @@ class AdvisoryReportTest(unittest.TestCase):
         md_page = render_deps_markdown(report)
         self.assertIn("&lt;script&gt;x&lt;/script&gt;\\|y", md_page)
         self.assertIn("UNCONFIRMED", md_page)
+
+
+class _DenyGate:
+    def __init__(self):
+        self.requests = []
+
+    def check(self, request):
+        from engine.policy import PolicyDecision
+
+        self.requests.append(request)
+        return PolicyDecision(False, "测试拒绝")
+
+
+class AdvisoryCaseTest(unittest.TestCase):
+    def _match(self):
+        entries = parse_manifest("requirements.txt", "requests==2.31.0\n")
+        adv = Advisory.from_dict(_adv(fixed_version="2.32.0"))
+        return entries, match_advisories(entries, [adv])[0]
+
+    def test_case_is_metadata_only_and_replayable(self):
+        from engine.casework.deps_case import ADVISORY_BACKEND, run_advisory_case
+        from engine.casework.trace import build_trace, replay_record
+
+        entries, match = self._match()
+        case = run_advisory_case(match, source_entries=entries)
+        payload = case.payload()
+        text = json.dumps(payload, ensure_ascii=False)
+        self.assertEqual(payload["alert"]["source"], "deps")
+        self.assertEqual(payload["detection"]["rule"], "advisory_match")
+        self.assertEqual(payload["detection"]["category"], "已知漏洞通告命中")
+        self.assertEqual(payload["adjudication"]["backend"], ADVISORY_BACKEND)
+        self.assertEqual(payload["adjudication"]["verdict"], "attack")
+        self.assertEqual(payload["adjudication"]["confidence"], "low")
+        self.assertTrue(payload["plan"]["dry_run"])
+        self.assertTrue(payload["plan"]["requires_approval"])
+        self.assertEqual(payload["plan"]["level"], "L1")
+        self.assertEqual(payload["plan"]["target"], "requirements.txt")
+        self.assertEqual(payload["contracts"]["finding"]["verification_status"],
+                         "UNCONFIRMED")
+        self.assertEqual(payload["contracts"]["finding"]["cve"], "")
+        self.assertEqual(len(payload["evidence"]), 2)
+        self.assertEqual(case.tool_calls[0].name, "advisory_match")
+        self.assertIn("ADV-1", case.alert_preview)
+        self.assertIn("不确认漏洞", case.summary.text)
+        self.assertNotIn("requests==2.31.0", text)
+        self.assertEqual(case.failures, ())
+        status, _ = replay_record(build_trace(case))
+        self.assertEqual(status, "match")
+
+    def test_case_id_stable_and_index_varies(self):
+        from engine.casework.deps_case import run_advisory_case
+
+        entries, match = self._match()
+        first = run_advisory_case(match, source_entries=entries, index=0)
+        again = run_advisory_case(match, source_entries=entries, index=0)
+        other = run_advisory_case(match, source_entries=entries, index=1)
+        self.assertEqual(first.case_id, again.case_id)
+        self.assertNotEqual(first.case_id, other.case_id)
+
+    def test_policy_denied_drops_evidence_and_records_failure(self):
+        from engine.casework.deps_case import run_advisory_case
+        from engine.casework.trace import build_trace, replay_record
+
+        entries, match = self._match()
+        gate = _DenyGate()
+        case = run_advisory_case(
+            match, source_entries=entries, policy=gate)
+        self.assertEqual(len(gate.requests), 1)
+        self.assertEqual(gate.requests[0].asset_id, "requirements.txt")
+        self.assertEqual(gate.requests[0].side_effect, "read-only")
+        self.assertEqual(case.evidence, ())
+        self.assertEqual(case.failures, ("advisory_match:policy_denied",))
+        self.assertEqual(case.tool_calls[0].ok, False)
+        self.assertIn("工具失败", case.summary.text)
+        status, _ = replay_record(build_trace(case))
+        self.assertEqual(status, "match")
 
 
 class AdvisoryGateTest(unittest.TestCase):

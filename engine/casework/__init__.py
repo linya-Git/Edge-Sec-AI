@@ -10,7 +10,12 @@ from engine.casework.case import (
 )
 from engine.casework.agent import AGENT_TOOLS, AgentRun, AgentStep, run_agent
 from engine.casework.cloud_case import CLOUD_BACKEND, run_cloud_case
-from engine.casework.deps_case import DEPS_BACKEND, run_deps_case
+from engine.casework.deps_case import (
+    ADVISORY_BACKEND,
+    DEPS_BACKEND,
+    run_advisory_case,
+    run_deps_case,
+)
 from engine.casework.flow_case import FLOW_BACKEND, run_flow_case
 from engine.casework.host_case import HOST_BACKEND, run_host_case
 from engine.casework.identity_case import IDENTITY_BACKEND, run_identity_case
@@ -36,6 +41,7 @@ from engine.casework.trace import (
 )
 
 __all__ = [
+    "ADVISORY_BACKEND",
     "AGENT_TOOLS",
     "AgentRun",
     "AgentStep",
@@ -51,6 +57,7 @@ __all__ = [
     "INVENTORY_BACKEND",
     "OllamaChat",
     "ReplayReport",
+    "run_advisory_case",
     "Summary",
     "SummaryBackend",
     "ToolBox",
