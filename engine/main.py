@@ -55,6 +55,7 @@ CLOUD_SUBCOMMAND = "cloud"
 WEB_SUBCOMMAND = "web"
 HOST_SUBCOMMAND = "host"
 FALCO_SUBCOMMAND = "falco"
+DEMO_SUBCOMMAND = "demo"
 IDENTITY_SUBCOMMAND = "identity"
 RUNPACK_SUBCOMMAND = "runpack"
 DEPS_SUBCOMMAND = "deps"
@@ -108,6 +109,10 @@ def _is_host(argv: list[str]) -> bool:
 
 def _is_falco(argv: list[str]) -> bool:
     return bool(argv) and argv[0] == FALCO_SUBCOMMAND
+
+
+def _is_demo(argv: list[str]) -> bool:
+    return bool(argv) and argv[0] == DEMO_SUBCOMMAND
 
 
 def _is_identity(argv: list[str]) -> bool:
@@ -320,6 +325,20 @@ def build_falco_parser() -> argparse.ArgumentParser:
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
     parser.add_argument("--out-md", metavar="PATH", help="Markdown 报告输出路径")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
+    return parser
+
+
+def build_demo_parser() -> argparse.ArgumentParser:
+    """一键体验：用内置合成示例跑通全部域并生成一份统一报告。"""
+    parser = argparse.ArgumentParser(
+        prog="edge-secai demo",
+        description="一键体验：用 examples/ 下的合成数据跑通全部离线域，生成统一 HTML 报告（只读、离线、不执行处置）。",
+    )
+    parser.add_argument(DEMO_SUBCOMMAND, help="子命令字面量（demo）")
+    parser.add_argument("--out-html", metavar="PATH",
+                        help="HTML 报告输出路径（默认 ./sec-ai-demo.html）")
+    parser.add_argument("--out-md", metavar="PATH", help="Markdown 报告输出路径")
+    parser.add_argument("--json", action="store_true", help="输出 JSON 报告")
     return parser
 
 
@@ -791,6 +810,8 @@ def run(argv: list[str] | None = None) -> int:
         return _run_host(argv)
     if _is_falco(argv):
         return _run_falco(argv)
+    if _is_demo(argv):
+        return _run_demo(argv)
     if _is_identity(argv):
         return _run_identity(argv)
     if _is_deps(argv):
@@ -1915,6 +1936,71 @@ def _run_falco(argv: list[str]) -> int:
             flush=True,
         )
     return EXIT_FINDINGS if findings else EXIT_OK
+
+
+def _run_demo(argv: list[str]) -> int:
+    """一键体验：内置示例跑通全部域，生成一份统一报告；演示成功返回 0。"""
+    args = build_demo_parser().parse_args(argv)
+    examples = Path(__file__).resolve().parent.parent / "examples"
+    needed = [
+        examples / "sample-alerts.jsonl",
+        examples / "host-snapshots.jsonl",
+        examples / "falco-alerts.jsonl",
+        examples / "network-flows.jsonl",
+        examples / "cloud-resources.jsonl",
+        examples / "web-access.jsonl",
+        examples / "passive-devices.jsonl",
+        examples / "identity-snapshots.jsonl",
+        examples / "advisories.jsonl",
+        examples / "supply-chain",
+        examples / "vulnerable",
+    ]
+    missing = [str(path) for path in needed if not path.exists()]
+    if missing:
+        print(f"错误：演示数据缺失：{', '.join(missing)}", file=sys.stderr)
+        return EXIT_USAGE
+    out_html = args.out_html or str(Path.cwd() / "sec-ai-demo.html")
+    overview_argv = [
+        "overview",
+        "--log", str(examples / "sample-alerts.jsonl"),
+        "--host", str(examples / "host-snapshots.jsonl"),
+        "--falco", str(examples / "falco-alerts.jsonl"),
+        "--flow", str(examples / "network-flows.jsonl"),
+        "--cloud", str(examples / "cloud-resources.jsonl"),
+        "--web", str(examples / "web-access.jsonl"),
+        "--inventory", str(examples / "passive-devices.jsonl"),
+        "--identity", str(examples / "identity-snapshots.jsonl"),
+        "--deps", str(examples / "supply-chain"),
+        "--advisories", str(examples / "advisories.jsonl"),
+        "--code", str(examples / "vulnerable"),
+        "--out-html", out_html,
+    ]
+    if args.out_md:
+        overview_argv += ["--out-md", args.out_md]
+    if args.json:
+        code = _run_overview(overview_argv + ["--json"])
+        if code == EXIT_USAGE:
+            return code
+        print(f"报告已写入：{out_html}", file=sys.stderr)
+        return EXIT_OK
+    import contextlib
+    import io
+
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        code = _run_overview(overview_argv + ["--json"])
+    if code == EXIT_USAGE:
+        return code
+    report = json.loads(buffer.getvalue())
+    summary = report["summary"]
+    print(
+        f"演示完成：{summary['domains']} 个域，"
+        f"{summary['findings']} 条候选发现（UNCONFIRMED）",
+        flush=True,
+    )
+    print(f"报告：{out_html}", flush=True)
+    print("说明：演示只读、离线、不执行处置；发现需人工复核。", flush=True)
+    return EXIT_OK
 
 
 def _run_identity(argv: list[str]) -> int:

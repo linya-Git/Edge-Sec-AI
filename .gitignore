@@ -35,3 +35,6 @@ bench/agent_lite/results/
 # 真实 CVE 复核包：含源码片段，属运行产物，不入库；只留脚本与 README
 bench/real/review/packet-*.csv
 bench/real/review/merged.json
+
+# 一键演示生成的报告
+sec-ai-demo.html

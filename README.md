@@ -48,7 +48,15 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-先看全部命令（推荐入口；`python3 -m engine` 与 `python3 -m engine.main` 等价）：
+最简单的一步体验：`python3 -m engine demo` 会用 `examples/` 下的合成数据跑通全部域，生成一份 `sec-ai-demo.html`，并打印域数与候选发现数（只读、离线、不执行处置）。
+
+```bash
+python3 -m engine demo
+```
+
+先看全部命令（`python3 -m engine` 与 `python3 -m engine.main` 等价）：
+
+
 
 ```bash
 python3 -m engine help

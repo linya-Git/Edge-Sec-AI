@@ -29,6 +29,12 @@ class Command:
 
 COMMANDS: tuple[Command, ...] = (
     Command(
+        "demo", "一键体验（推荐第一次使用）",
+        "python3 -m engine demo [--out-html PATH] [--out-md PATH] [--json]",
+        "用内置合成示例跑通全部离线域，生成一份统一 HTML 报告；只读、离线、不执行处置。",
+        "日常入口", "python3 -m engine demo",
+    ),
+    Command(
         "alert", "告警研判（默认模式）",
         "python3 -m engine.main <告警文件> [--backend cpu|ollama|rknn|gbdt] [--follow] [--json]",
         "规则检测 → 小模型研判 → 干跑处置建议；只出命令文本，不执行、不做全自动。",
@@ -161,6 +167,8 @@ def render_overview() -> str:
     """渲染顶层命令总览。"""
     lines = [
         f"{VERSION} · 离线边缘安全检测与验证平台",
+        "",
+        "第一次使用：python3 -m engine demo   # 内置示例跑通全部域，生成一份报告",
         "",
         "用法：python3 -m engine.main <命令> [参数]",
         "       python3 -m engine.main <告警文件> [参数]   # 默认告警研判",
