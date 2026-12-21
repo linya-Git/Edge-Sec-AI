@@ -242,18 +242,20 @@ def _compliance_rows(compliance: dict) -> list[tuple[str, int, str]]:
 def _domain_table_html(entry: dict) -> str:
     rows = []
     for row in entry.get("rows") or []:
+        sev = str(row.get("severity") or "").lower()
+        sev_cls = sev if sev in ("high", "medium", "low", "info") else "unknown"
         rows.append(
             "<tr>"
-            f"<td>{_esc(row.get('severity'))}</td>"
+            f'<td><span class="pill pill-{sev_cls}">{_esc(row.get("severity"))}</span></td>'
             f"<td>{_esc(row.get('category'))}</td>"
             f"<td>{_esc(row.get('reason'))}</td>"
-            f"<td>{_esc(row.get('evidence'))}</td>"
+            f'<td class="mono">{_esc(row.get("evidence"))}</td>'
             f"<td>{_esc(row.get('target'))}</td>"
-            f"<td>{_esc(row.get('finding_id'))}</td>"
-            f"<td>{_esc(row.get('verification_status'))}</td>"
+            f'<td class="mono">{_esc(row.get("finding_id"))}</td>'
+            f'<td><span class="status">{_esc(row.get("verification_status"))}</span></td>'
             "</tr>"
         )
-    body = "".join(rows) or '<tr><td colspan="7">无发现</td></tr>'
+    body = "".join(rows) or '<tr><td colspan="7" class="empty">无发现</td></tr>'
     severity = _severity_text(entry.get("by_severity") or {})
     return (
         '<details class="domain">'
@@ -385,36 +387,84 @@ def render_unified_html(report: dict) -> str:
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sec-AI 跨域统一检测报告</title>
 <style>
-body {{ font-family: system-ui, sans-serif; margin: 24px; color: #1f2328; }}
-h1 {{ font-size: 20px; }}
-h2 {{ font-size: 17px; margin-top: 22px; }}
-h3 {{ font-size: 15px; margin-top: 18px; }}
-.meta {{ color: #57606a; font-size: 13px; }}
-table {{ border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 10px; }}
-th, td {{ border: 1px solid #d0d7de; padding: 6px 8px; text-align: left; vertical-align: top; }}
-th {{ background: #f6f8fa; }}
-.summary {{ display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0; }}
-.card {{ border: 1px solid #d0d7de; border-radius: 6px; padding: 10px 14px; min-width: 140px; }}
-.card b {{ display: block; font-size: 20px; }}
-.note {{ color: #57606a; font-size: 12px; margin-top: 16px; }}
-.evidence {{ font-size: 13px; line-height: 1.6; }}
-.priority {{ font-size: 14px; margin: 10px 0 4px; }}
-details {{ margin: 8px 0; }}
-details.domain > summary, details.compliance > summary {{ cursor: pointer; padding: 8px 10px; background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; font-size: 14px; }}
-details[open].domain > summary, details[open].compliance > summary {{ border-bottom-left-radius: 0; border-bottom-right-radius: 0; }}
-details.domain table {{ margin-top: 0; }}
+:root {{ --bg:#070b14; --bg2:#0b1220; --panel:#101a2e; --line:#1f2c46; --text:#e8eefb; --muted:#8ea0bd; --accent:#22d3ee; --accent2:#6366f1; }}
+* {{ box-sizing:border-box; }}
+body {{
+  margin:0; color:var(--text); line-height:1.5; min-height:100vh;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Roboto,Helvetica,Arial,sans-serif;
+  background:
+    radial-gradient(900px 460px at 8% -8%, rgba(99,102,241,.20), transparent 60%),
+    radial-gradient(760px 460px at 105% 4%, rgba(34,211,238,.14), transparent 55%),
+    linear-gradient(180deg, var(--bg), var(--bg2));
+  background-attachment:fixed;
+}}
+.wrap {{ max-width:1120px; margin:0 auto; padding:34px 22px 56px; }}
+.hero {{ display:flex; align-items:center; gap:16px; flex-wrap:wrap; }}
+.logo {{
+  width:52px; height:52px; border-radius:15px; display:grid; place-items:center;
+  font-weight:800; font-size:19px; color:#06101d; letter-spacing:.5px;
+  background:linear-gradient(135deg, var(--accent), var(--accent2));
+  box-shadow:0 10px 28px rgba(34,211,238,.32), 0 0 0 1px rgba(255,255,255,.12) inset;
+}}
+h1 {{ font-size:23px; margin:0; letter-spacing:.3px; }}
+h2 {{ font-size:15px; letter-spacing:.5px; color:#cdd9ec; margin:30px 0 10px; }}
+.meta {{ color:var(--muted); font-size:12.5px; margin:3px 0; }}
+.badge {{ margin-left:auto; font-size:12px; color:var(--muted); border:1px solid var(--line); padding:7px 12px; border-radius:999px; background:rgba(255,255,255,.02); }}
+.note-top {{ color:var(--muted); font-size:12.5px; margin:14px 0 0; }}
+.summary {{ display:flex; flex-wrap:wrap; gap:14px; margin:18px 0 6px; }}
+.card {{ flex:1; min-width:150px; border:1px solid var(--line); border-radius:16px; padding:15px 18px; background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.01)); }}
+.card .k {{ color:var(--muted); font-size:12px; }}
+.card b {{ display:block; font-size:25px; font-weight:800; margin-top:4px; letter-spacing:.3px; }}
+.card b.small {{ font-size:17px; font-weight:700; }}
+.priority {{ border-left:3px solid var(--accent); background:rgba(34,211,238,.07); padding:12px 16px; border-radius:10px; font-size:13.5px; margin:14px 0 4px; color:#dbe7f7; }}
+table {{ border-collapse:collapse; width:100%; font-size:12.5px; margin-top:10px; }}
+th, td {{ border-bottom:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }}
+th {{ color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.6px; font-weight:600; background:rgba(255,255,255,.02); }}
+tbody tr:hover {{ background:rgba(99,102,241,.07); }}
+td.mono, .mono {{ font-family:"JetBrains Mono","SFMono-Regular",Consolas,monospace; font-size:11.5px; color:#aebdd6; }}
+.empty {{ color:var(--muted); text-align:center; }}
+.pill {{ display:inline-block; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:700; letter-spacing:.3px; border:1px solid transparent; }}
+.pill-high {{ background:rgba(248,113,113,.16); color:#fca5a5; border-color:rgba(248,113,113,.35); }}
+.pill-medium {{ background:rgba(251,191,36,.14); color:#fcd34d; border-color:rgba(251,191,36,.32); }}
+.pill-low {{ background:rgba(52,211,153,.14); color:#6ee7b7; border-color:rgba(52,211,153,.3); }}
+.pill-info {{ background:rgba(34,211,238,.13); color:#67e8f9; border-color:rgba(34,211,238,.3); }}
+.pill-unknown {{ background:rgba(148,163,184,.14); color:#cbd5e1; border-color:rgba(148,163,184,.3); }}
+.status {{ font-family:monospace; font-size:11px; color:var(--muted); }}
+details {{ margin:10px 0; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.02); overflow:hidden; }}
+details.domain > summary, details.compliance > summary {{ cursor:pointer; padding:13px 16px; font-size:14px; list-style:none; transition:.15s; }}
+details.domain > summary::-webkit-details-marker {{ display:none; }}
+details.domain > summary::before, details.compliance > summary::before {{ content:"▸"; color:var(--accent); margin-right:9px; display:inline-block; transition:.15s; }}
+details[open].domain > summary::before, details[open].compliance > summary::before {{ transform:rotate(90deg); }}
+details.domain > summary:hover, details.compliance > summary:hover {{ background:rgba(99,102,241,.09); }}
+details[open].domain > summary, details[open].compliance > summary {{ border-bottom:1px solid var(--line); }}
+details > .meta {{ padding:10px 16px 0; margin:0; }}
+details.domain table {{ margin:0; }}
+details.domain table th:first-child, details.domain table td:first-child {{ padding-left:16px; }}
+.evidence {{ font-size:13px; line-height:1.75; padding-left:20px; margin:8px 0; }}
+.evidence li {{ margin:3px 0; }}
+details.compliance .evidence, details.compliance .meta {{ padding-left:18px; padding-right:18px; }}
+.note {{ color:var(--muted); font-size:12px; margin-top:22px; border-top:1px solid var(--line); padding-top:16px; }}
+@media (max-width:720px) {{ .badge {{ margin-left:0; }} .card {{ min-width:120px; }} }}
 </style>
 </head>
 <body>
+<div class="wrap">
+<header class="hero">
+<div class="logo">SA</div>
+<div>
 <h1>Sec-AI 跨域统一检测报告</h1>
 <p class="meta">报告 schema {_esc(report.get('schema_version'))} · 生成时间：{_esc(report.get('generated_at') or '—')}</p>
-{_pack_html(report)}<p class="meta">{_esc(report.get('note'))}</p>
+</div>
+<div class="badge">只读 · 离线 · UNCONFIRMED 候选</div>
+</header>
+{_pack_html(report)}<p class="note-top">{_esc(report.get('note'))}</p>
 <div class="summary">
-<div class="card">域<b>{_esc(summary.get('domains', 0))}</b></div>
-<div class="card">发现<b>{_esc(summary.get('findings', 0))}</b></div>
-<div class="card">级别分布<b>{_esc(_severity_text(summary.get('by_severity') or {}))}</b></div>
+<div class="card"><span class="k">检测域</span><b>{_esc(summary.get('domains', 0))}</b></div>
+<div class="card"><span class="k">候选发现</span><b>{_esc(summary.get('findings', 0))}</b></div>
+<div class="card"><span class="k">级别分布</span><b class="small">{_esc(_severity_text(summary.get('by_severity') or {}))}</b></div>
 </div>
 <p class="priority">先看这里：高风险 {_esc((summary.get('by_severity') or {}).get('high', 0))} 条 ·
 中风险 {_esc((summary.get('by_severity') or {}).get('medium', 0))} 条 ·
@@ -425,7 +475,7 @@ details.domain table {{ margin-top: 0; }}
 <th>域</th><th>条目</th><th>发现</th><th>级别分布</th><th>规则数</th><th>规则指纹</th>
 </tr></thead>
 <tbody>
-{''.join(summary_rows) or '<tr><td colspan="6">无</td></tr>'}
+{''.join(summary_rows) or '<tr><td colspan="6" class="empty">无</td></tr>'}
 </tbody>
 </table>
 <h2>按域查看 <span class="meta">（点击展开）</span></h2>
@@ -436,6 +486,7 @@ details.domain table {{ margin-top: 0; }}
 <ul class="evidence">{''.join(compliance_items)}</ul>
 </details>
 <p class="note">{_esc(DISCLAIMER)}</p>
+</div>
 </body>
 </html>
 """

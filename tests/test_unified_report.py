@@ -438,6 +438,10 @@ class UnifiedRenderTest(unittest.TestCase):
         self.assertIn('<details class="compliance">', page)
         self.assertIn("点击展开", page)
 
+    def test_html_uses_severity_pills(self):
+        page = render_unified_html(self._report())
+        self.assertIn('class="pill pill-high"', page)
+
     def test_empty_html_renders(self):
         page = render_unified_html(build_unified_report({}))
         self.assertIn("未提供任何域", page)
