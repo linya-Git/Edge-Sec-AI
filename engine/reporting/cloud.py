@@ -11,6 +11,7 @@ from __future__ import annotations
 import html
 
 from engine.reporting.compliance import build_cloud_compliance
+from engine.reporting.theme import PAGE_CSS
 
 DISCLAIMER = "云配置检测结果仅供参考，需人工复核；不调用云 API，不执行处置。报告只含元数据。"
 
@@ -89,18 +90,7 @@ def render_cloud_html(report: dict) -> str:
 <meta charset="utf-8">
 <title>Sec-AI 云配置检测报告</title>
 <style>
-body {{ font-family: system-ui, sans-serif; margin: 24px; color: #1f2328; }}
-h1 {{ font-size: 20px; }}
-.meta {{ color: #57606a; font-size: 13px; }}
-table {{ border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 12px; }}
-th, td {{ border: 1px solid #d0d7de; padding: 6px 8px; text-align: left; vertical-align: top; }}
-th {{ background: #f6f8fa; }}
-.summary {{ display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0; }}
-.card {{ border: 1px solid #d0d7de; border-radius: 6px; padding: 10px 14px; min-width: 140px; }}
-.card b {{ display: block; font-size: 20px; }}
-.note {{ color: #57606a; font-size: 12px; margin-top: 16px; }}
-h2 {{ font-size: 16px; margin-top: 20px; }}
-.evidence {{ font-size: 13px; line-height: 1.6; }}
+{PAGE_CSS}
 </style>
 </head>
 <body>

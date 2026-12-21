@@ -74,6 +74,12 @@ class HostReportRenderTest(unittest.TestCase):
         self.assertNotIn("http://", page)
         self.assertNotIn("https://", page)
 
+    def test_html_uses_shared_dark_theme(self):
+        page = render_host_html(_report())
+        self.assertIn("#070b14", page)
+        self.assertIn("var(--accent)", page)
+        self.assertNotIn("#f6f8fa", page)
+
     def test_html_escapes_dynamic_text(self):
         report = _report()
         report["findings"][0]["reason"] = "<script>alert(1)</script>"
