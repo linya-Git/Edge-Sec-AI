@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T21:27:15-07:00",
+  "generated_at": "2026-12-20T21:53:11-07:00",
   "note": "域覆盖状态与五件套判定见 docs/能力覆盖矩阵.md；本报告只汇总评测证据与门禁结果。",
   "gates": {
     "detect_rules": {
@@ -71,6 +71,15 @@
       "rule_count": 6,
       "case_count": 13,
       "passed": 13,
+      "failed": 0,
+      "ok": true,
+      "mismatches": []
+    },
+    "deps_rules": {
+      "fingerprint": "2a997e0f4845813a",
+      "rule_count": 4,
+      "case_count": 12,
+      "passed": 12,
       "failed": 0,
       "ok": true,
       "mismatches": []
@@ -247,6 +256,22 @@
         "gate_passed": 13
       },
       "caveat": "固定集合成样例，无真实身份域快照；只防回退，不连 IdP、不改账号"
+    },
+    {
+      "domain": "代码/供应链（依赖清单规则）",
+      "dataset": "合成依赖清单固定集",
+      "evidence_level": "E2（合成）",
+      "sources": [
+        "bench/deps_gate.py"
+      ],
+      "rule_count": 4,
+      "rules_fingerprint": "2a997e0f4845813a",
+      "metrics": {
+        "gate_ok": true,
+        "gate_cases": 12,
+        "gate_passed": 12
+      },
+      "caveat": "固定集合成清单，无真实项目依赖清单与已知漏洞匹配；只防回退，不联网"
     }
   ]
 }
