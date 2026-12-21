@@ -341,7 +341,7 @@ def build_gui_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(GUI_SUBCOMMAND, help="子命令字面量（gui）")
     parser.add_argument("--no-browser", action="store_true",
-                        help="只生成报告，不自动打开浏览器")
+                        help="不自动打开浏览器；仍需在窗口里点击“开始演示”生成报告")
     return parser
 
 
