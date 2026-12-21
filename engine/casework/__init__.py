@@ -9,6 +9,7 @@ from engine.casework.case import (
     run_case,
 )
 from engine.casework.agent import AGENT_TOOLS, AgentRun, AgentStep, run_agent
+from engine.casework.cloud_case import CLOUD_BACKEND, run_cloud_case
 from engine.casework.flow_case import FLOW_BACKEND, run_flow_case
 from engine.casework.inventory_case import INVENTORY_BACKEND, run_inventory_case
 from engine.casework.summary import Summary, SummaryBackend, summarize_case
@@ -34,6 +35,7 @@ __all__ = [
     "AGENT_TOOLS",
     "AgentRun",
     "AgentStep",
+    "CLOUD_BACKEND",
     "CORE_TOOLS",
     "Case",
     "CodeFindingProvider",
@@ -53,6 +55,7 @@ __all__ = [
     "case_id_from_meta",
     "make_case_id",
     "run_agent",
+    "run_cloud_case",
     "read_trace",
     "replay",
     "replay_record",
