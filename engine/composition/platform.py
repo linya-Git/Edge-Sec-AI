@@ -21,6 +21,7 @@ from engine.providers.cloud import CloudConfigProvider
 from engine.providers.codetree import CodeTreeProvider
 from engine.providers.flows import FlowFileProvider
 from engine.providers.host import HostSnapshotProvider
+from engine.providers.identity import IdentitySnapshotProvider
 from engine.providers.inventory import InventoryFileProvider
 from engine.providers.logfile import LogFileProvider
 from engine.providers.registry import ProviderRegistry
@@ -99,6 +100,13 @@ class Platform:
                     )
             elif isinstance(provider, HostSnapshotProvider) and health.status == "ready":
                 probe = _probe_host_connector(provider)
+                entry["connector"] = probe
+                if not probe["ok"]:
+                    issues.append(
+                        f"provider {provider.name}：连接器校验失败（{probe['error']}）"
+                    )
+            elif isinstance(provider, IdentitySnapshotProvider) and health.status == "ready":
+                probe = _probe_identity_connector(provider)
                 entry["connector"] = probe
                 if not probe["ok"]:
                     issues.append(
@@ -334,6 +342,30 @@ def _probe_host_connector(provider: HostSnapshotProvider) -> dict:
     }
 
 
+def _probe_identity_connector(provider: IdentitySnapshotProvider) -> dict:
+    """用 IdentitySnapshotConnector 试读少量行，确认身份/账号快照符合 schema。"""
+    from engine.connectors import ConnectorError
+    from engine.connectors.identity import (
+        IDENTITY_SCHEMA_VERSION,
+        IdentitySnapshotConnector,
+    )
+
+    try:
+        records = IdentitySnapshotConnector(provider.path, max_records=5).records()
+    except (ConnectorError, ValueError) as exc:
+        return {
+            "schema_version": IDENTITY_SCHEMA_VERSION,
+            "ok": False,
+            "checked": 0,
+            "error": str(exc),
+        }
+    return {
+        "schema_version": IDENTITY_SCHEMA_VERSION,
+        "ok": True,
+        "checked": len(records),
+    }
+
+
 def _packs() -> tuple[DomainPack, ...]:
     return BUILTIN_PACKS
 
@@ -348,6 +380,7 @@ def build_platform(
     cloud_file: str | Path | None = None,
     web_file: str | Path | None = None,
     host_file: str | Path | None = None,
+    identity_file: str | Path | None = None,
 ) -> Platform:
     """装配内置 provider/pack 与策略门；装配期失败直接抛出，不静默降级。"""
     registry = ProviderRegistry()
@@ -358,6 +391,7 @@ def build_platform(
     registry.register(CloudConfigProvider(cloud_file))
     registry.register(WebLogProvider(web_file))
     registry.register(HostSnapshotProvider(host_file))
+    registry.register(IdentitySnapshotProvider(identity_file))
 
     packs = PackRegistry()
     for pack in _packs():

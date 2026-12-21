@@ -176,6 +176,8 @@ def _build_platform_parser(subcommand: str, description: str) -> argparse.Argume
                         help="离线 Web 访问日志快照 JSONL（用于检查 web provider）")
     parser.add_argument("--host-file", metavar="PATH",
                         help="离线主机快照 JSONL（用于检查 host provider）")
+    parser.add_argument("--identity-file", metavar="PATH",
+                        help="离线身份/账号快照 JSONL（用于检查 identity provider）")
     parser.add_argument("--authorizations", metavar="PATH",
                         help="书面授权范围 JSON 文件（供策略门校验 active 能力）")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
@@ -641,7 +643,8 @@ def _run_doctor(argv: list[str]) -> int:
                                   flow_file=args.flow_file,
                                   cloud_file=args.cloud_file,
                                   web_file=args.web_file,
-                                  host_file=args.host_file)
+                                  host_file=args.host_file,
+                                  identity_file=args.identity_file)
     except (PackError, ProviderError, ValueError) as exc:
         print(f"错误：平台装配失败：{exc}", file=sys.stderr)
         return EXIT_USAGE
@@ -710,7 +713,8 @@ def _run_capabilities(argv: list[str]) -> int:
                                   flow_file=args.flow_file,
                                   cloud_file=args.cloud_file,
                                   web_file=args.web_file,
-                                  host_file=args.host_file)
+                                  host_file=args.host_file,
+                                  identity_file=args.identity_file)
     except (PackError, ProviderError, ValueError) as exc:
         print(f"错误：平台装配失败：{exc}", file=sys.stderr)
         return EXIT_USAGE

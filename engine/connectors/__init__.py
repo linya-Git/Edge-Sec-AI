@@ -22,6 +22,13 @@ from engine.connectors.host import (
     HostSnapshot,
     HostSnapshotConnector,
 )
+from engine.connectors.identity import (
+    IDENTITY_SCHEMA_VERSION,
+    IdentityPolicy,
+    IdentitySnapshot,
+    IdentitySnapshotConnector,
+    IdentityUser,
+)
 from engine.connectors.inventory import (
     DeviceObservation,
     InventoryConnector,
@@ -47,6 +54,11 @@ __all__ = [
     "HOST_SCHEMA_VERSION",
     "HostSnapshot",
     "HostSnapshotConnector",
+    "IDENTITY_SCHEMA_VERSION",
+    "IdentityPolicy",
+    "IdentitySnapshot",
+    "IdentitySnapshotConnector",
+    "IdentityUser",
     "InventoryConnector",
     "LogConnector",
     "MAX_RECORD_CHARS",
