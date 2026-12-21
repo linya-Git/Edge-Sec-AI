@@ -54,6 +54,7 @@ FLOW_SUBCOMMAND = "flow"
 CLOUD_SUBCOMMAND = "cloud"
 WEB_SUBCOMMAND = "web"
 HOST_SUBCOMMAND = "host"
+IDENTITY_SUBCOMMAND = "identity"
 OVERVIEW_SUBCOMMAND = "overview"
 
 
@@ -99,6 +100,10 @@ def _is_web(argv: list[str]) -> bool:
 
 def _is_host(argv: list[str]) -> bool:
     return bool(argv) and argv[0] == HOST_SUBCOMMAND
+
+
+def _is_identity(argv: list[str]) -> bool:
+    return bool(argv) and argv[0] == IDENTITY_SUBCOMMAND
 
 
 def _is_overview(argv: list[str]) -> bool:
@@ -276,6 +281,20 @@ def build_host_parser() -> argparse.ArgumentParser:
                         help="回放 host trace 文件（不重新检测）")
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
     parser.add_argument("--out-md", metavar="PATH", help="Markdown 报告输出路径")
+    parser.add_argument("--json", action="store_true", help="输出 JSON")
+    return parser
+
+
+def build_identity_parser() -> argparse.ArgumentParser:
+    """身份/账号快照检测子命令：只读离线快照→确定性规则→候选发现。"""
+    parser = argparse.ArgumentParser(
+        prog="edge-secai identity",
+        description="身份/账号快照检测：只读离线快照→确定性规则→候选发现（不连 IdP、不改账号）。",
+    )
+    parser.add_argument(IDENTITY_SUBCOMMAND, help="子命令字面量（identity）")
+    parser.add_argument("input", nargs="?", help="离线身份/账号快照 JSONL")
+    parser.add_argument("--max-records", type=int, default=1000,
+                        help="最多读取身份域记录数（默认 1000）")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
     return parser
 
@@ -598,6 +617,8 @@ def run(argv: list[str] | None = None) -> int:
         return _run_web(argv)
     if _is_host(argv):
         return _run_host(argv)
+    if _is_identity(argv):
+        return _run_identity(argv)
     if _is_overview(argv):
         return _run_overview(argv)
     return _run_alert(argv)
@@ -1506,6 +1527,69 @@ def _run_host(argv: list[str]) -> int:
         print(
             f"主机 {summary['hosts']} 台 · 发现 {summary['findings']} 条 · "
             f"规则 {detector.count} 条 · 指纹 {detector.fingerprint}",
+            flush=True,
+        )
+    return EXIT_FINDINGS if findings else EXIT_OK
+
+
+def _run_identity(argv: list[str]) -> int:
+    """身份/账号快照检测：只读离线快照→确定性规则→候选发现（不连 IdP、不改账号）。"""
+    from .connectors import ConnectorError, IdentitySnapshotConnector
+    from .detect.identity import IdentityDetector
+
+    args = build_identity_parser().parse_args(argv)
+    if not args.input:
+        print("错误：需要指定身份快照文件", file=sys.stderr)
+        return EXIT_USAGE
+    if args.max_records <= 0:
+        print("错误：--max-records 必须为正", file=sys.stderr)
+        return EXIT_USAGE
+    try:
+        snapshots = IdentitySnapshotConnector(
+            args.input, max_records=args.max_records
+        ).records()
+    except (ConnectorError, ValueError) as exc:
+        print(f"错误：快照不可用：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+    detector = IdentityDetector()
+    findings = detector.detect(snapshots)
+    by_severity: dict[str, int] = {}
+    by_rule: dict[str, int] = {}
+    for finding in findings:
+        by_severity[finding.severity] = by_severity.get(finding.severity, 0) + 1
+        by_rule[finding.rule_id] = by_rule.get(finding.rule_id, 0) + 1
+    summary = {
+        "identity_domains": len(snapshots),
+        "users": sum(len(snapshot.users) for snapshot in snapshots),
+        "findings": len(findings),
+        "by_severity": dict(sorted(by_severity.items())),
+        "by_rule": dict(sorted(by_rule.items())),
+    }
+    report = {
+        "schema_version": "1.0",
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "detector": {
+            "rule_count": detector.count,
+            "rules_fingerprint": detector.fingerprint,
+        },
+        "summary": summary,
+        "findings": [finding.to_dict() for finding in findings],
+    }
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False), flush=True)
+    else:
+        for finding in findings:
+            idp = finding.idp or "-"
+            print(
+                f"[{finding.severity}] {finding.category}：{finding.reason}"
+                f"（{finding.evidence}）· {finding.domain}/{idp} · "
+                f"{finding.finding_id} · {finding.verification_status}",
+                flush=True,
+            )
+        print(
+            f"身份域 {summary['identity_domains']} 个 · 账号 {summary['users']} 个 · "
+            f"发现 {summary['findings']} 条 · 规则 {detector.count} 条 · "
+            f"指纹 {detector.fingerprint}",
             flush=True,
         )
     return EXIT_FINDINGS if findings else EXIT_OK
