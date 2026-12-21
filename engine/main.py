@@ -51,6 +51,7 @@ CAPABILITIES_SUBCOMMAND = "capabilities"
 REPORT_SUBCOMMAND = "report"
 INVENTORY_SUBCOMMAND = "inventory"
 FLOW_SUBCOMMAND = "flow"
+CLOUD_SUBCOMMAND = "cloud"
 
 
 def _is_scan(argv: list[str]) -> bool:
@@ -83,6 +84,10 @@ def _is_inventory(argv: list[str]) -> bool:
 
 def _is_flow(argv: list[str]) -> bool:
     return bool(argv) and argv[0] == FLOW_SUBCOMMAND
+
+
+def _is_cloud(argv: list[str]) -> bool:
+    return bool(argv) and argv[0] == CLOUD_SUBCOMMAND
 
 
 
@@ -210,6 +215,20 @@ def build_flow_parser() -> argparse.ArgumentParser:
                         help="把每条规则命中写成 case JSONL trace（元数据）")
     parser.add_argument("--replay", metavar="TRACE",
                         help="回放 flow trace 文件（不重新检测）")
+    parser.add_argument("--json", action="store_true", help="输出 JSON")
+    return parser
+
+
+def build_cloud_parser() -> argparse.ArgumentParser:
+    """云配置快照检测子命令：只读离线快照→确定性规则→候选发现。"""
+    parser = argparse.ArgumentParser(
+        prog="edge-secai cloud",
+        description="云资源配置快照检测：只读离线快照→确定性规则→候选发现（不调用云 API，不执行）。",
+    )
+    parser.add_argument(CLOUD_SUBCOMMAND, help="子命令字面量（cloud）")
+    parser.add_argument("input", nargs="?", help="离线云资源配置快照 JSONL")
+    parser.add_argument("--max-records", type=int, default=1000,
+                        help="最多读取资源记录数（默认 1000）")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
     return parser
 
@@ -484,6 +503,8 @@ def run(argv: list[str] | None = None) -> int:
         return _run_inventory(argv)
     if _is_flow(argv):
         return _run_flow(argv)
+    if _is_cloud(argv):
+        return _run_cloud(argv)
     return _run_alert(argv)
 
 
@@ -1026,6 +1047,67 @@ def _run_flow(argv: list[str]) -> int:
             )
         print(
             f"流 {summary['flows']} 条 · 发现 {summary['findings']} 条 · "
+            f"规则 {detector.count} 条 · 指纹 {detector.fingerprint}",
+            flush=True,
+        )
+    return EXIT_FINDINGS if findings else EXIT_OK
+
+
+def _run_cloud(argv: list[str]) -> int:
+    """云配置快照检测：只读离线快照→确定性规则→候选发现（不调用云 API，不执行）。"""
+    from .connectors import CloudConnector, ConnectorError
+    from .detect.cloud import CloudDetector
+
+    args = build_cloud_parser().parse_args(argv)
+    if not args.input:
+        print("错误：需要指定云配置快照文件", file=sys.stderr)
+        return EXIT_USAGE
+    if args.max_records <= 0:
+        print("错误：--max-records 必须为正", file=sys.stderr)
+        return EXIT_USAGE
+    try:
+        resources = CloudConnector(
+            args.input, max_records=args.max_records
+        ).records()
+    except (ConnectorError, ValueError) as exc:
+        print(f"错误：快照不可用：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+    detector = CloudDetector()
+    findings = detector.detect(resources)
+    by_severity: dict[str, int] = {}
+    by_rule: dict[str, int] = {}
+    for finding in findings:
+        by_severity[finding.severity] = by_severity.get(finding.severity, 0) + 1
+        by_rule[finding.rule_id] = by_rule.get(finding.rule_id, 0) + 1
+    summary = {
+        "resources": len(resources),
+        "findings": len(findings),
+        "by_severity": dict(sorted(by_severity.items())),
+        "by_rule": dict(sorted(by_rule.items())),
+    }
+    if args.json:
+        report = {
+            "schema_version": "1.0",
+            "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "detector": {
+                "rule_count": detector.count,
+                "rules_fingerprint": detector.fingerprint,
+            },
+            "summary": summary,
+            "findings": [finding.to_dict() for finding in findings],
+        }
+        print(json.dumps(report, ensure_ascii=False), flush=True)
+    else:
+        for finding in findings:
+            target = f"{finding.provider}/{finding.account_id or '-'}/{finding.resource_id}"
+            print(
+                f"[{finding.severity}] {finding.category}：{finding.reason}"
+                f"（{finding.evidence}）· {target} · {finding.finding_id} · "
+                f"{finding.verification_status}",
+                flush=True,
+            )
+        print(
+            f"资源 {summary['resources']} 条 · 发现 {summary['findings']} 条 · "
             f"规则 {detector.count} 条 · 指纹 {detector.fingerprint}",
             flush=True,
         )
