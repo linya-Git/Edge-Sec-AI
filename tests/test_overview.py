@@ -126,6 +126,32 @@ class OverviewCliTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("域 代码/供应链（SAST）：条目 4 · 发现 2", out)
 
+    def test_overview_includes_deps_domain(self):
+        code, out, err = self._run([
+            "overview", "--deps", "examples/supply-chain", "--json"])
+        self.assertEqual(code, 1, err)
+        report = json.loads(out)
+        self.assertEqual([d["domain"] for d in report["domains"]], ["deps"])
+        entry = report["domains"][0]
+        self.assertEqual(entry["label"], "依赖清单检测")
+        self.assertEqual(entry["items"], 2)
+        self.assertEqual(entry["findings"], 6)
+        self.assertEqual(entry["rules_fingerprint"], "2a997e0f4845813a")
+        self.assertIn(entry["rows"][0]["target"], {
+            "npm/lodash", "requirements.txt", "pypi/pyyaml"})
+        self.assertEqual(
+            report["compliance"]["controls"]["8.1.4.4 入侵防范"]["count"], 6)
+        code, out, _ = self._run(["overview", "--deps", "examples/supply-chain"])
+        self.assertEqual(code, 1)
+        self.assertIn("域 依赖清单检测：条目 2 · 发现 6", out)
+
+    def test_overview_deps_missing_dir_returns_usage(self):
+        with tempfile.TemporaryDirectory() as td:
+            missing = Path(td) / "nope"
+            code, _, err = self._run(["overview", "--deps", str(missing)])
+        self.assertEqual(code, 2)
+        self.assertIn("deps 输入不可用", err)
+
     def test_overview_code_missing_dir_returns_usage(self):
         with tempfile.TemporaryDirectory() as td:
             missing = Path(td) / "nope"
@@ -138,18 +164,20 @@ class OverviewCliTest(unittest.TestCase):
             "overview", "--log", "examples/sample-alerts.jsonl",
             "--host", "examples/host-snapshots.jsonl",
             "--identity", "examples/identity-snapshots.jsonl",
-            *_ALL_ARGS, "--code", "examples/vulnerable", "--json",
+            *_ALL_ARGS, "--code", "examples/vulnerable",
+            "--deps", "examples/supply-chain", "--json",
         ])
         self.assertEqual(code, 1, err)
         report = json.loads(out)
         self.assertEqual([d["domain"] for d in report["domains"]],
                          ["logs", "host", "identity", "inventory", "flow",
-                          "cloud", "web", "code"])
-        self.assertEqual(report["summary"]["domains"], 8)
-        self.assertEqual(report["summary"]["findings"], 23)
+                          "cloud", "web", "code", "deps"])
+        self.assertEqual(report["summary"]["domains"], 9)
+        self.assertEqual(report["summary"]["findings"], 29)
         self.assertEqual(report["summary"]["by_domain"]["host"], 2)
         self.assertEqual(report["summary"]["by_domain"]["identity"], 4)
         self.assertEqual(report["summary"]["by_domain"]["code"], 2)
+        self.assertEqual(report["summary"]["by_domain"]["deps"], 6)
 
     def test_overview_bad_log_input_returns_usage(self):
         with tempfile.TemporaryDirectory() as td:

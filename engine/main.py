@@ -319,7 +319,7 @@ def build_overview_parser() -> argparse.ArgumentParser:
     """跨域统一报告子命令：一次汇总多个域快照的确定性规则发现。"""
     parser = argparse.ArgumentParser(
         prog="edge-secai overview",
-        description="跨域统一报告：汇总日志研判、主机快照、身份/账号快照、被动设备/网络流/云配置/Web 访问日志快照与代码扫描的确定性发现（只读、离线、干跑）。",
+        description="跨域统一报告：汇总日志研判、主机快照、身份/账号快照、被动设备/网络流/云配置/Web 访问日志快照、代码扫描与依赖清单的确定性发现（只读、离线、干跑）。",
     )
     parser.add_argument(OVERVIEW_SUBCOMMAND, help="子命令字面量（overview）")
     parser.add_argument("--log", metavar="PATH", help="告警/日志文件（JSON/JSONL/文本，cpu 规则研判）")
@@ -330,6 +330,7 @@ def build_overview_parser() -> argparse.ArgumentParser:
     parser.add_argument("--cloud", metavar="PATH", help="离线云资源配置快照 JSONL")
     parser.add_argument("--web", metavar="PATH", help="离线 Web 访问日志快照 JSONL")
     parser.add_argument("--code", metavar="PATH", help="代码目录（SAST 粗筛，不调用模型）")
+    parser.add_argument("--deps", metavar="PATH", help="代码/项目目录（离线依赖清单检测）")
     parser.add_argument("--max-records", type=int, default=1000,
                         help="每个域最多读取记录数/文件数（默认 1000）")
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
@@ -354,6 +355,7 @@ def build_runpack_parser() -> argparse.ArgumentParser:
     parser.add_argument("--cloud", metavar="PATH", help="离线云资源配置快照 JSONL")
     parser.add_argument("--web", metavar="PATH", help="离线 Web 访问日志快照 JSONL")
     parser.add_argument("--code", metavar="PATH", help="代码目录（SAST 粗筛，不调用模型）")
+    parser.add_argument("--deps", metavar="PATH", help="代码/项目目录（离线依赖清单检测）")
     parser.add_argument("--max-records", type=int, default=1000,
                         help="每个域最多读取记录数/文件数（默认 1000）")
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
@@ -1423,6 +1425,36 @@ def _overview_web_report(path: str, max_records: int) -> dict:
     }
 
 
+def _overview_deps_report(path: str, max_records: int) -> dict:
+    from .detect.deps import DepsDetector, scan_manifests
+    from .reporting.compliance import build_deps_compliance
+
+    scan = scan_manifests(path, max_files=max_records)
+    detector = DepsDetector()
+    findings = detector.detect(scan.entries)
+    rows = [finding.to_dict() for finding in findings]
+    by_severity: dict[str, int] = {}
+    for row in rows:
+        by_severity[row["severity"]] = by_severity.get(row["severity"], 0) + 1
+    return {
+        "schema_version": "1.0",
+        "detector": {
+            "rule_count": detector.count,
+            "rules_fingerprint": detector.fingerprint,
+        },
+        "summary": {
+            "manifests": scan.manifest_count,
+            "skipped_manifests": scan.skipped,
+            "dependencies": sum(
+                1 for e in scan.entries if e.kind == "package"),
+            "findings": len(rows),
+            "by_severity": dict(sorted(by_severity.items())),
+        },
+        "compliance": build_deps_compliance(rows),
+        "findings": rows,
+    }
+
+
 def _overview_code_report(path: str, max_records: int) -> dict:
     """代码目录 SAST 粗筛：只读扫描，不调用模型、不落盘、不执行被扫描代码。"""
     from codescan.baseline import annotate
@@ -1859,12 +1891,12 @@ def _run_runpack(argv: list[str]) -> int:
     provider_by_domain = {
         "logs": "logfile", "host": "host", "identity": "identity",
         "inventory": "inventory", "flow": "flow", "cloud": "cloud",
-        "web": "web", "code": "codetree",
+        "web": "web", "code": "codetree", "deps": "codetree",
     }
     flag_by_domain = {
         "logs": "--log", "host": "--host", "identity": "--identity",
         "inventory": "--inventory", "flow": "--flow", "cloud": "--cloud",
-        "web": "--web", "code": "--code",
+        "web": "--web", "code": "--code", "deps": "--deps",
     }
     all_requested = [
         ("logs", args.log, _overview_log_report),
@@ -1875,6 +1907,7 @@ def _run_runpack(argv: list[str]) -> int:
         ("cloud", args.cloud, _overview_cloud_report),
         ("web", args.web, _overview_web_report),
         ("code", args.code, _overview_code_report),
+        ("deps", args.deps, _overview_deps_report),
     ]
     allowed = [
         (domain, path, builder) for domain, path, builder in all_requested
@@ -1906,7 +1939,7 @@ def _run_runpack(argv: list[str]) -> int:
             print(f"错误：{domain} 输入不可用：{path}", file=sys.stderr)
             return EXIT_USAGE
         except (ConnectorError, ValueError) as exc:
-            label = "输入不可用" if domain == "code" else "快照不可用"
+            label = "输入不可用" if domain in ("code", "deps") else "快照不可用"
             print(f"错误：{domain} {label}：{exc}", file=sys.stderr)
             return EXIT_USAGE
     report = build_unified_report(parts)
@@ -1977,10 +2010,11 @@ def _run_overview(argv: list[str]) -> int:
         ("cloud", args.cloud, _overview_cloud_report),
         ("web", args.web, _overview_web_report),
         ("code", args.code, _overview_code_report),
+        ("deps", args.deps, _overview_deps_report),
     ]
     if not any(path for _, path, _ in requested):
         print(
-            "错误：至少需要一个域的输入（--log/--host/--identity/--inventory/--flow/--cloud/--web/--code）",
+            "错误：至少需要一个域的输入（--log/--host/--identity/--inventory/--flow/--cloud/--web/--code/--deps）",
             file=sys.stderr,
         )
         return EXIT_USAGE
@@ -1997,7 +2031,7 @@ def _run_overview(argv: list[str]) -> int:
             print(f"错误：{domain} 输入不可用：{path}", file=sys.stderr)
             return EXIT_USAGE
         except (ConnectorError, ValueError) as exc:
-            label = "输入不可用" if domain == "code" else "快照不可用"
+            label = "输入不可用" if domain in ("code", "deps") else "快照不可用"
             print(f"错误：{domain} {label}：{exc}", file=sys.stderr)
             return EXIT_USAGE
     report = build_unified_report(parts)

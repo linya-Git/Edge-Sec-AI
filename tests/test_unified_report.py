@@ -176,6 +176,27 @@ def _identity_report(findings=None) -> dict:
     }
 
 
+def _deps_report(findings=None) -> dict:
+    return {
+        "schema_version": "1.0",
+        "detector": {"rule_count": 4, "rules_fingerprint": "fp-deps"},
+        "summary": {"manifests": 2, "dependencies": 6, "findings": 1},
+        "compliance": {
+            "standard": "S", "note": "N",
+            "controls": {"8.1.4.4 入侵防范": {"count": 1, "categories": ["依赖版本通配"]}},
+            "unmapped_categories": [],
+        },
+        "findings": findings if findings is not None else [{
+            "finding_id": "df-1", "ecosystem": "npm", "name": "lodash",
+            "rule_id": "wildcard_dependency", "category": "依赖版本通配",
+            "severity": "high", "reason": "依赖版本声明为通配或空值，无法复现构建",
+            "evidence": "lodash 版本声明 *（package.json）",
+            "source": "package.json",
+            "verification_status": "UNCONFIRMED",
+        }],
+    }
+
+
 def _code_report(findings=None) -> dict:
     return {
         "schema_version": "1.0",
@@ -330,6 +351,24 @@ class UnifiedBuildTest(unittest.TestCase):
         row = entry["rows"][0]
         self.assertEqual(row["target"], "command_injection.py:9")
         self.assertEqual(row["finding_id"], "cs-1")
+        self.assertEqual(row["verification_status"], "UNCONFIRMED")
+        merged = report["compliance"]["controls"]["8.1.4.4 入侵防范"]
+        self.assertEqual(merged["count"], 2)
+
+    def test_deps_domain_maps_rows_and_items(self):
+        report = build_unified_report({
+            "deps": _deps_report(), "code": _code_report(),
+        })
+        self.assertEqual([d["domain"] for d in report["domains"]],
+                         ["code", "deps"])
+        entry = report["domains"][1]
+        self.assertEqual(entry["label"], "依赖清单检测")
+        self.assertEqual(entry["items"], 2)
+        self.assertEqual(entry["findings"], 1)
+        self.assertEqual(entry["rules_fingerprint"], "fp-deps")
+        row = entry["rows"][0]
+        self.assertEqual(row["target"], "npm/lodash")
+        self.assertEqual(row["finding_id"], "df-1")
         self.assertEqual(row["verification_status"], "UNCONFIRMED")
         merged = report["compliance"]["controls"]["8.1.4.4 入侵防范"]
         self.assertEqual(merged["count"], 2)

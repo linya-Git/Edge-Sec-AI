@@ -69,6 +69,26 @@ class RunpackCliTest(unittest.TestCase):
         self.assertEqual([d["domain"] for d in report["domains"]], ["code"])
         self.assertEqual(report["pack"]["providers"], ["codetree"])
 
+    def test_code_security_runs_code_and_deps(self):
+        code, out, err = self._run([
+            "runpack", "code-security",
+            "--code", "examples/vulnerable",
+            "--deps", "examples/supply-chain", "--json",
+        ])
+        self.assertEqual(code, 1, err)
+        report = json.loads(out)
+        self.assertEqual([d["domain"] for d in report["domains"]],
+                         ["code", "deps"])
+        self.assertEqual(report["summary"]["findings"], 8)
+        self.assertEqual(report["summary"]["by_domain"]["deps"], 6)
+
+    def test_deps_not_allowed_in_enterprise_pack(self):
+        code, _, err = self._run([
+            "runpack", "enterprise", "--deps", "examples/supply-chain",
+        ])
+        self.assertEqual(code, 2)
+        self.assertIn("不属于包 通用企业包（enterprise）", err)
+
     def test_domain_outside_pack_is_rejected(self):
         code, _, err = self._run([
             "runpack", "hospital-edge",
