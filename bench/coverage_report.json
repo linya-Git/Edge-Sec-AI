@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T20:51:16-07:00",
+  "generated_at": "2026-12-20T21:27:15-07:00",
   "note": "域覆盖状态与五件套判定见 docs/能力覆盖矩阵.md；本报告只汇总评测证据与门禁结果。",
   "gates": {
     "detect_rules": {
@@ -62,6 +62,15 @@
       "rule_count": 5,
       "case_count": 12,
       "passed": 12,
+      "failed": 0,
+      "ok": true,
+      "mismatches": []
+    },
+    "identity_rules": {
+      "fingerprint": "49cb0a912f20e6d0",
+      "rule_count": 6,
+      "case_count": 13,
+      "passed": 13,
       "failed": 0,
       "ok": true,
       "mismatches": []
@@ -222,6 +231,22 @@
         "gate_passed": 12
       },
       "caveat": "固定集合成样例，无真实主机快照；只防回退，不连主机、不执行命令"
+    },
+    {
+      "domain": "身份/账号（身份快照规则）",
+      "dataset": "合成身份/账号快照固定集",
+      "evidence_level": "E2（合成）",
+      "sources": [
+        "bench/identity_gate.py"
+      ],
+      "rule_count": 6,
+      "rules_fingerprint": "49cb0a912f20e6d0",
+      "metrics": {
+        "gate_ok": true,
+        "gate_cases": 13,
+        "gate_passed": 13
+      },
+      "caveat": "固定集合成样例，无真实身份域快照；只防回退，不连 IdP、不改账号"
     }
   ]
 }
