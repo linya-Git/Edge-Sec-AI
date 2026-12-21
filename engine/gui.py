@@ -9,14 +9,13 @@ import contextlib
 import io
 import json
 import sys
-import tempfile
 import webbrowser
 from pathlib import Path
 
 
 def default_report_path() -> Path:
-    """桌面按钮默认写到的报告路径（临时目录，避免污染仓库）。"""
-    return Path(tempfile.gettempdir()) / "sec-ai-demo.html"
+    """桌面按钮默认写到的报告路径：当前目录，方便用户直接看到文件。"""
+    return Path.cwd() / "sec-ai-demo.html"
 
 
 def run_demo_to_file(out_html: str | Path) -> tuple[int, dict | None, str]:
@@ -51,11 +50,22 @@ def launch(*, open_browser: bool = True) -> int:
 
     root = tk.Tk()
     root.title("Sec-AI 一键体验")
-    root.geometry("580x280")
+    root.geometry("580x330")
     root.minsize(520, 240)
 
     status = tk.StringVar(value="点击按钮：用内置示例跑通全部域，并打开 HTML 报告。")
     result_path: list[Path] = []
+
+    def open_report() -> None:
+        if not result_path:
+            return
+        out = result_path[0]
+        if not out.exists():
+            messagebox.showerror("报告不存在", f"找不到报告文件：{out}")
+            return
+        opened = webbrowser.open(out.as_uri())
+        if not opened:
+            messagebox.showinfo("报告已生成", f"浏览器未能自动打开，请手动打开：\n{out}")
 
     title = tk.Label(root, text="Sec-AI 一键体验", font=("Sans", 18, "bold"))
     title.pack(pady=(20, 6))
@@ -86,9 +96,11 @@ def launch(*, open_browser: bool = True) -> int:
             f"报告：{out}"
         )
         button.config(state="normal", text="重新生成并打开报告")
+        open_button.config(state="normal")
         if open_browser:
             try:
-                webbrowser.open(out.as_uri())
+                if not webbrowser.open(out.as_uri()):
+                    messagebox.showinfo("报告已生成", f"请手动打开：\n{out}")
             except Exception:  # pragma: no cover - 浏览器异常不影响报告
                 messagebox.showinfo("报告已生成", str(out))
 
@@ -101,6 +113,11 @@ def launch(*, open_browser: bool = True) -> int:
         command=start,
     )
     button.pack(pady=6)
+    open_button = tk.Button(
+        root, text="打开报告", font=("Sans", 11), width=18,
+        state="disabled", command=open_report,
+    )
+    open_button.pack(pady=(0, 4))
     status_label = tk.Label(
         root, textvariable=status, fg="#1f2328", wraplength=520, justify="center"
     )

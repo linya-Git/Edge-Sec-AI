@@ -48,7 +48,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-最简单的一步体验：`python3 -m engine demo` 会用 `examples/` 下的合成数据跑通全部域，生成一份 `sec-ai-demo.html`，并打印域数与候选发现数（只读、离线、不执行处置）。
+最简单的一步体验：`python3 -m engine demo` 会用 `examples/` 下的合成数据跑通全部域，在当前目录生成 `sec-ai-demo.html`，并打印域数与候选发现数（只读、离线、不执行处置）。
 
 ```bash
 python3 -m engine demo

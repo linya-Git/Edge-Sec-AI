@@ -16,7 +16,7 @@ class GuiHelpersTest(unittest.TestCase):
     def test_default_report_path_is_named_and_not_in_repo(self):
         path = gui.default_report_path()
         self.assertEqual(path.name, "sec-ai-demo.html")
-        self.assertNotEqual(path.parent, Path.cwd())
+        self.assertEqual(path.parent, Path.cwd())
 
     def test_run_demo_to_file_returns_report_and_writes_html(self):
         with tempfile.TemporaryDirectory() as td:
