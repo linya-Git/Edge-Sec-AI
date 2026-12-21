@@ -256,6 +256,8 @@ def build_web_parser() -> argparse.ArgumentParser:
     parser.add_argument("input", nargs="?", help="离线 Web 访问日志快照 JSONL")
     parser.add_argument("--max-records", type=int, default=1000,
                         help="最多读取访问记录数（默认 1000）")
+    parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
+    parser.add_argument("--out-md", metavar="PATH", help="Markdown 报告输出路径")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
     return parser
 
@@ -1131,24 +1133,41 @@ def _run_web(argv: list[str]) -> int:
         "by_severity": dict(sorted(by_severity.items())),
         "by_rule": dict(sorted(by_rule.items())),
     }
+    from .reporting.compliance import build_web_compliance
+    from .reporting.web import render_web_html, render_web_markdown
+
+    report = {
+        "schema_version": "1.0",
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "detector": {
+            "rule_count": detector.count,
+            "rules_fingerprint": detector.fingerprint,
+        },
+        "summary": summary,
+        "compliance": build_web_compliance(finding_rows),
+        "findings": finding_rows,
+    }
+    try:
+        if args.out_html:
+            Path(args.out_html).write_text(
+                render_web_html(report), encoding="utf-8")
+        if args.out_md:
+            Path(args.out_md).write_text(
+                render_web_markdown(report), encoding="utf-8")
+    except OSError as exc:
+        print(f"错误：报告写入失败：{exc}", file=sys.stderr)
+        return EXIT_USAGE
     if args.json:
-        report = {
-            "schema_version": "1.0",
-            "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-            "detector": {
-                "rule_count": detector.count,
-                "rules_fingerprint": detector.fingerprint,
-            },
-            "summary": summary,
-            "findings": finding_rows,
-        }
         print(json.dumps(report, ensure_ascii=False), flush=True)
     else:
         for finding in findings:
-            target = (
-                f"{finding.src_ip} → {finding.method} {finding.host or '-'}"
-                f"{finding.path}"
-            )
+            if not finding.access_id:
+                target = f"源 {finding.src_ip}（聚合）"
+            else:
+                target = (
+                    f"{finding.src_ip} → {finding.method} {finding.host or '-'}"
+                    f"{finding.path}"
+                )
             print(
                 f"[{finding.severity}] {finding.category}：{finding.reason}"
                 f"（{finding.evidence}）· {target} · {finding.finding_id} · "

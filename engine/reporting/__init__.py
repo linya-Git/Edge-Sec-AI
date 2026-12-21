@@ -12,6 +12,10 @@ from engine.reporting.inventory import (
     render_inventory_markdown,
 )
 from engine.reporting.report import build_report, render_html, render_markdown
+from engine.reporting.web import (
+    render_web_html,
+    render_web_markdown,
+)
 
 __all__ = [
     "build_report",
@@ -23,4 +27,6 @@ __all__ = [
     "render_inventory_html",
     "render_inventory_markdown",
     "render_markdown",
+    "render_web_html",
+    "render_web_markdown",
 ]
