@@ -108,6 +108,12 @@ python3 -m engine.main doctor --log-file examples/sample-alerts.jsonl --code-roo
 python3 -m engine.main report examples/sample-alerts.jsonl --out-html /tmp/report.html
 ```
 
+医疗设备/OT 被动发现快照检测（只读离线快照，不主动探测；候选发现固定 UNCONFIRMED）：
+
+```bash
+python3 -m engine.main inventory examples/passive-devices.jsonl
+```
+
 预期输出（节选）：
 
 ```text

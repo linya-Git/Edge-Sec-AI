@@ -49,6 +49,7 @@ TRIAGE_SUBCOMMAND = "triage"
 DOCTOR_SUBCOMMAND = "doctor"
 CAPABILITIES_SUBCOMMAND = "capabilities"
 REPORT_SUBCOMMAND = "report"
+INVENTORY_SUBCOMMAND = "inventory"
 
 
 def _is_scan(argv: list[str]) -> bool:
@@ -73,6 +74,10 @@ def _is_capabilities(argv: list[str]) -> bool:
 
 def _is_report(argv: list[str]) -> bool:
     return bool(argv) and argv[0] == REPORT_SUBCOMMAND
+
+
+def _is_inventory(argv: list[str]) -> bool:
+    return bool(argv) and argv[0] == INVENTORY_SUBCOMMAND
 
 
 
@@ -154,6 +159,20 @@ def build_capabilities_parser() -> argparse.ArgumentParser:
     return _build_platform_parser(
         CAPABILITIES_SUBCOMMAND, "列出平台 provider 能力与垂直包（只读，不含检测逻辑）。"
     )
+
+
+def build_inventory_parser() -> argparse.ArgumentParser:
+    """被动发现快照检测子命令：只读离线快照→确定性规则→候选发现。"""
+    parser = argparse.ArgumentParser(
+        prog="edge-secai inventory",
+        description="医疗设备/OT 被动发现快照检测：只读离线快照→确定性规则→候选发现（不主动探测，不执行）。",
+    )
+    parser.add_argument(INVENTORY_SUBCOMMAND, help="子命令字面量（inventory）")
+    parser.add_argument("input", nargs="?", help="被动发现设备快照 JSONL")
+    parser.add_argument("--max-records", type=int, default=1000,
+                        help="最多读取观测条数（默认 1000）")
+    parser.add_argument("--json", action="store_true", help="输出 JSON")
+    return parser
 
 
 def build_report_parser() -> argparse.ArgumentParser:
@@ -422,6 +441,8 @@ def run(argv: list[str] | None = None) -> int:
         return _run_capabilities(argv)
     if _is_report(argv):
         return _run_report(argv)
+    if _is_inventory(argv):
+        return _run_inventory(argv)
     return _run_alert(argv)
 
 
@@ -615,6 +636,81 @@ def _run_report(argv: list[str]) -> int:
         print(f"抑制重复告警：{suppressed} 条", file=sys.stderr)
     attacks = report["summary"]["verdicts"].get("attack", 0)
     return EXIT_FINDINGS if attacks else EXIT_OK
+
+
+def _run_inventory(argv: list[str]) -> int:
+    """医疗设备/OT 被动快照检测：只读快照→确定性规则→候选发现（不执行）。"""
+    from .connectors import ConnectorError, InventoryConnector
+    from .detect.inventory import InventoryDetector
+
+    args = build_inventory_parser().parse_args(argv)
+    if not args.input:
+        print("错误：需要指定被动发现快照文件", file=sys.stderr)
+        return EXIT_USAGE
+    if args.max_records <= 0:
+        print("错误：--max-records 必须为正", file=sys.stderr)
+        return EXIT_USAGE
+    try:
+        observations = InventoryConnector(
+            args.input, max_records=args.max_records
+        ).records()
+    except (ConnectorError, ValueError) as exc:
+        print(f"错误：快照不可用：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+    detector = InventoryDetector()
+    devices = []
+    by_severity: dict[str, int] = {}
+    by_rule: dict[str, int] = {}
+    total = 0
+    for observation in observations:
+        findings = detector.detect(observation)
+        total += len(findings)
+        for finding in findings:
+            by_severity[finding.severity] = by_severity.get(finding.severity, 0) + 1
+            by_rule[finding.rule_id] = by_rule.get(finding.rule_id, 0) + 1
+        devices.append({
+            "observation": observation.to_dict(),
+            "findings": [finding.to_dict() for finding in findings],
+        })
+    summary = {
+        "devices": len(observations),
+        "findings": total,
+        "by_severity": dict(sorted(by_severity.items())),
+        "by_rule": dict(sorted(by_rule.items())),
+    }
+    if args.json:
+        print(json.dumps({
+            "schema_version": "1.0",
+            "detector": {
+                "rule_count": detector.count,
+                "rules_fingerprint": detector.fingerprint,
+            },
+            "summary": summary,
+            "devices": devices,
+        }, ensure_ascii=False), flush=True)
+    else:
+        for device in devices:
+            obs = device["observation"]
+            label = obs.get("device_class") or "未知设备"
+            vendor = f"（{obs['vendor']}）" if obs.get("vendor") else ""
+            print(
+                f"设备 {obs['ip']} {label}{vendor} · {obs['observation_id']} · "
+                f"发现 {len(device['findings'])} 条",
+                flush=True,
+            )
+            for finding in device["findings"]:
+                print(
+                    f"  [{finding['severity']}] {finding['category']}："
+                    f"{finding['reason']}（{finding['evidence']}）· "
+                    f"{finding['finding_id']} · {finding['verification_status']}",
+                    flush=True,
+                )
+        print(
+            f"设备 {summary['devices']} 台 · 发现 {summary['findings']} 条 · "
+            f"规则 {detector.count} 条 · 指纹 {detector.fingerprint}",
+            flush=True,
+        )
+    return EXIT_FINDINGS if total else EXIT_OK
 
 
 def _run_alert(argv: list[str]) -> int:
