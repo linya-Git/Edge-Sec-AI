@@ -14,6 +14,7 @@ from bench.coverage import (
     evaluate,
     flow_domain,
     gym_domain,
+    host_domain,
     inventory_domain,
     main,
     render_md,
@@ -137,6 +138,19 @@ class DomainTest(unittest.TestCase):
         self.assertEqual(d["evidence_level"], "E2（合成）")
 
 
+    def test_host_domain_with_and_without_gate(self):
+        d = host_domain(None)
+        self.assertIsNone(d["rule_count"])
+        self.assertIsNone(d["metrics"]["gate_ok"])
+        gate = {"ok": True, "case_count": 12, "passed": 12,
+                "rule_count": 5, "fingerprint": "fp"}
+        d = host_domain(gate)
+        self.assertTrue(d["metrics"]["gate_ok"])
+        self.assertEqual(d["rule_count"], 5)
+        self.assertEqual(d["metrics"]["gate_cases"], 12)
+        self.assertEqual(d["evidence_level"], "E2（合成）")
+
+
 class ReportTest(unittest.TestCase):
     def test_render_md_escapes_nothing_and_lists_domains(self):
         report = evaluate(with_gates=False)
@@ -153,6 +167,7 @@ class ReportTest(unittest.TestCase):
         self.assertIsNone(report["gates"]["flow_rules"])
         self.assertIsNone(report["gates"]["cloud_rules"])
         self.assertIsNone(report["gates"]["web_rules"])
+        self.assertIsNone(report["gates"]["host_rules"])
         self.assertNotIn("OT/医疗设备（被动快照）",
                          [d["domain"] for d in report["domains"]])
         self.assertNotIn("网络（流快照规则）",
@@ -160,6 +175,8 @@ class ReportTest(unittest.TestCase):
         self.assertNotIn("云/容器/K8s（配置快照规则）",
                          [d["domain"] for d in report["domains"]])
         self.assertNotIn("Web（访问日志快照规则）",
+                         [d["domain"] for d in report["domains"]])
+        self.assertNotIn("主机/端点（主机快照规则）",
                          [d["domain"] for d in report["domains"]])
         self.assertGreaterEqual(len(report["domains"]), 4)
 
@@ -191,6 +208,12 @@ class ReportTest(unittest.TestCase):
         self.assertIn("Web（访问日志快照规则）", domains)
         self.assertIn("Web 访问日志规则门禁", md)
         self.assertIn(web["fingerprint"], md)
+        host = report["gates"]["host_rules"]
+        self.assertTrue(host["ok"])
+        self.assertEqual(host["passed"], host["case_count"])
+        self.assertIn("主机/端点（主机快照规则）", domains)
+        self.assertIn("主机快照规则门禁", md)
+        self.assertIn(host["fingerprint"], md)
 
     def test_cli_writes_files_without_gates(self):
         with tempfile.TemporaryDirectory() as tmp:

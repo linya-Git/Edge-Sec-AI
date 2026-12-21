@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T19:52:16-07:00",
+  "generated_at": "2026-12-20T20:51:16-07:00",
   "note": "域覆盖状态与五件套判定见 docs/能力覆盖矩阵.md；本报告只汇总评测证据与门禁结果。",
   "gates": {
     "detect_rules": {
@@ -53,6 +53,15 @@
       "rule_count": 6,
       "case_count": 14,
       "passed": 14,
+      "failed": 0,
+      "ok": true,
+      "mismatches": []
+    },
+    "host_rules": {
+      "fingerprint": "587b752a7cb46de0",
+      "rule_count": 5,
+      "case_count": 12,
+      "passed": 12,
       "failed": 0,
       "ok": true,
       "mismatches": []
@@ -197,6 +206,22 @@
         "gate_passed": 14
       },
       "caveat": "固定集合成样例，无真实访问日志；只防回退，不抓包、不主动探测"
+    },
+    {
+      "domain": "主机/端点（主机快照规则）",
+      "dataset": "合成主机快照固定集",
+      "evidence_level": "E2（合成）",
+      "sources": [
+        "bench/host_gate.py"
+      ],
+      "rule_count": 5,
+      "rules_fingerprint": "587b752a7cb46de0",
+      "metrics": {
+        "gate_ok": true,
+        "gate_cases": 12,
+        "gate_passed": 12
+      },
+      "caveat": "固定集合成样例，无真实主机快照；只防回退，不连主机、不执行命令"
     }
   ]
 }
