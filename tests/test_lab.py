@@ -14,6 +14,7 @@ sys.path.insert(0, str(_LAB))
 import collect  # noqa: E402
 import labrun  # noqa: E402
 import panel  # noqa: E402
+import webui  # noqa: E402
 
 from engine.connectors.base import ConnectorError  # noqa: E402
 from engine.detect.host import HostDetector  # noqa: E402
@@ -192,6 +193,41 @@ class LabRunnerHelpersTests(unittest.TestCase):
         items = panel.scenario_items()
         self.assertEqual([name for name, _ in items], labrun.available_behaviors())
         self.assertTrue(all(label for _, label in items))
+
+
+class WebUiHelperTests(unittest.TestCase):
+    def test_behavior_payload_matches_behaviors(self) -> None:
+        payload = webui.behavior_payload()
+        names = [item["name"] for item in payload["behaviors"]]
+        self.assertEqual(names, labrun.available_behaviors())
+        self.assertTrue(all(item["label"] for item in payload["behaviors"]))
+
+    def test_index_html_exists(self) -> None:
+        self.assertTrue(webui.INDEX_HTML.exists())
+        text = webui.INDEX_HTML.read_text(encoding="utf-8")
+        self.assertIn("Sec-AI", text)
+        self.assertIn("/api/run", text)
+
+    def test_safe_script_name(self) -> None:
+        self.assertEqual(webui.safe_script_name("demo"), "demo.sh")
+        self.assertEqual(webui.safe_script_name("my_test.sh"), "my_test.sh")
+        for bad in ("", "a/b.sh", "../x.sh", "bad name.sh"):
+            with self.assertRaises(ValueError):
+                webui.safe_script_name(bad)
+
+    def test_save_behavior_writes_and_dedupes(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            dest = Path(td)
+            name = webui.save_behavior("demo", "#!/bin/sh\necho hi", dest)
+            self.assertEqual(name, "demo.sh")
+            self.assertTrue((dest / "demo.sh").read_text(encoding="utf-8").endswith("\n"))
+            again = webui.save_behavior("demo", "echo x", dest)
+            self.assertEqual(again, "demo_1.sh")
+
+    def test_save_behavior_rejects_empty(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(ValueError):
+                webui.save_behavior("x.sh", "   ", Path(td))
 
 
 if __name__ == "__main__":

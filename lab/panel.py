@@ -23,8 +23,8 @@ import labrun  # noqa: E402
 
 
 def scenario_items() -> list[tuple[str, str]]:
-    """返回（脚本文件名, 人类可读说明）列表，供勾选。"""
-    return [(name, labrun.behavior_label(name)) for name in labrun.available_behaviors()]
+    """返回（脚本文件名, 人类可读短标题）列表，供勾选。"""
+    return [(name, labrun.behavior_title(name)) for name in labrun.available_behaviors()]
 
 
 def launch() -> int:
@@ -68,13 +68,13 @@ def launch() -> int:
             widget.destroy()
         state["vars"].clear()
         items = scenario_items()
-        for i, (name, label) in enumerate(items):
+        for i, (name, _label) in enumerate(items):
             var = tk.BooleanVar(value=previous.get(name, True))
             state["vars"][name] = var
             tk.Checkbutton(
-                list_frame, text=label, variable=var, anchor="w",
-                font=("Sans", 10),
-            ).grid(row=i // 2, column=i % 2, sticky="w", padx=6, pady=2)
+                list_frame, text=labrun.behavior_title(name), variable=var, anchor="w",
+                font=("Sans", 10), justify="left",
+            ).grid(row=i, column=0, sticky="w", padx=6, pady=2)
         if not items:
             tk.Label(list_frame, text="（behaviors 目录下还没有脚本）", fg="#8c959f").grid(
                 row=0, column=0, sticky="w")
@@ -196,7 +196,7 @@ def launch() -> int:
             q.put(("error", str(exc)))
 
     def start() -> None:
-        if state["running"]:
+        if not ready["ok"] or state["running"]:
             return
         selected = [name for name, var in state["vars"].items() if var.get()]
         if not selected:
@@ -225,6 +225,9 @@ def launch() -> int:
 
     run_button.config(command=start)
     open_button.config(command=open_report)
+    # 窗口完全显示后再允许触发运行，避免某些窗口管理器在映射时投递按键事件。
+    ready = {"ok": False}
+    root.after(800, lambda: ready.__setitem__("ok", True))
     root.after(120, poll)
     root.mainloop()
     return 0

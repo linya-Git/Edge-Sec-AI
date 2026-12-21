@@ -73,6 +73,24 @@ def behavior_label(name: str) -> str:
     return name
 
 
+# 内置场景的短标题（面板/网页更好读）；其余脚本取注释并截断。
+SHORT_LABELS = {
+    "10_start_plaintext_admin.sh": "暴露明文管理端口（23/telnet）",
+    "20_web_sqli.sh": "Web SQL 注入尝试",
+    "30_web_traversal.sh": "敏感文件 / 路径穿越请求",
+    "40_web_sensitive.sh": "敏感路径探测 + sqlmap 扫描",
+    "50_web_scan_404.sh": "目录扫描（大量 404）",
+}
+
+
+def behavior_title(name: str) -> str:
+    """给界面用的短标题：内置场景用固定短名，其余取注释并截断。"""
+    if name in SHORT_LABELS:
+        return SHORT_LABELS[name]
+    label = behavior_label(name)
+    return label if len(label) <= 28 else label[:27] + "…"
+
+
 def _docker(args: list[str], *, env: dict, timeout: int, log=None) -> subprocess.CompletedProcess:
     cmd = ["docker", "compose", "-f", str(COMPOSE_FILE), *args]
     try:

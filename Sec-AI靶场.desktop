@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=Sec-AI 靶场操控面板
-Comment=勾选风险行为，在隔离容器里运行检测并打开报告
-Exec=bash -c 'cd "$(dirname "$1")" && exec python3 lab/panel.py' _ %k
+Name=Sec-AI 靶场操控台
+Comment=在浏览器里勾选风险行为，于隔离容器中运行检测并查看报告
+Exec=bash -c 'cd "$(dirname "$1")" && exec python3 lab/webui.py' _ %k
 Icon=security-high
 Terminal=false
 Categories=Security;Utility;

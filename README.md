@@ -58,7 +58,7 @@ python3 -m engine demo
 
 想自己放“高危行为”做检测？用最小检测靶场：它在隔离 Docker 容器里跑，按顺序执行 `lab/behaviors/*.sh`，采集容器监听端口与 Nginx 访问日志，再交给平台离线检测出报告。只影响一次性容器，用后自动销毁。
 
-不用写代码也可以：双击仓库根目录的 `Sec-AI靶场.desktop`（或运行 `python3 lab/panel.py`），在弹出的面板里勾选场景、点“运行检测”、再点“打开报告”。
+不用写代码也可以：双击仓库根目录的 `Sec-AI靶场.desktop`（或运行 `python3 lab/webui.py`），浏览器会打开本地操控台，勾选场景、点“运行检测”、再点“打开报告”。
 
 ```bash
 bash lab/run.sh

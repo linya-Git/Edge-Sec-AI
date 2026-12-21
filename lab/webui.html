@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sec-AI 靶场操控台</title>
+<style>
+  :root{
+    --bg:#070b14; --bg2:#0b1220; --panel:#101a2e; --card:#0e1728;
+    --line:#1f2c46; --line2:#2b3b5c; --text:#e8eefb; --muted:#8ea0bd;
+    --accent:#22d3ee; --accent2:#6366f1; --ok:#34d399; --warn:#fbbf24; --danger:#f87171;
+    --shadow:0 20px 60px rgba(0,0,0,.55);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Roboto,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(900px 500px at 12% -10%, rgba(99,102,241,.22), transparent 60%),
+      radial-gradient(800px 500px at 105% 10%, rgba(34,211,238,.16), transparent 55%),
+      linear-gradient(180deg, var(--bg), var(--bg2));
+    background-attachment:fixed;
+    min-height:100vh;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; opacity:.35;
+    background-image:linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+                     linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size:44px 44px; mask-image:radial-gradient(circle at 50% 30%, #000 0%, transparent 75%);
+  }
+  .wrap{max-width:1120px; margin:0 auto; padding:34px 22px 60px; position:relative}
+  header{display:flex; align-items:center; gap:16px; margin-bottom:26px}
+  .logo{
+    width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-weight:800;font-size:20px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#06101d;
+    box-shadow:0 0 0 1px rgba(255,255,255,.12) inset, 0 10px 30px rgba(34,211,238,.35);
+    letter-spacing:.5px;
+  }
+  h1{font-size:26px;margin:0;letter-spacing:.3px}
+  .sub{color:var(--muted);font-size:14px;margin-top:4px}
+  .badge{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.02)}
+  .grid{display:grid;grid-template-columns:1.05fr 1.25fr;gap:20px}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.01));
+    border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow);
+    backdrop-filter:blur(8px);
+  }
+  .card-head{display:flex;align-items:center;justify-content:space-between;padding:20px 22px 0}
+  .card-title{font-size:15px;font-weight:700;letter-spacing:.4px}
+  .card-title span{color:var(--accent)}
+  .hint{color:var(--muted);font-size:12.5px}
+  .scenarios{padding:10px 14px 16px}
+  .scenario{
+    display:flex;align-items:flex-start;gap:14px;padding:13px 12px;border-radius:14px;
+    border:1px solid transparent;cursor:pointer;transition:.18s;
+  }
+  .scenario:hover{background:rgba(99,102,241,.08);border-color:rgba(99,102,241,.25)}
+  .scenario.active{background:rgba(34,211,238,.06);border-color:rgba(34,211,238,.28)}
+  .switch{position:relative;flex:0 0 44px;width:44px;height:25px;margin-top:2px}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:#20304d;border-radius:999px;transition:.2s;border:1px solid var(--line2)}
+  .slider::before{content:"";position:absolute;height:17px;width:17px;left:3px;top:3px;border-radius:50%;background:#93a4c0;transition:.2s}
+  .switch input:checked + .slider{background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  .switch input:checked + .slider::before{transform:translateX(19px);background:#06101d}
+  .scenario .label{display:block;font-size:14px;line-height:1.35}
+  .scenario .desc{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+  .toolbar{display:flex;gap:10px;padding:0 22px 16px;flex-wrap:wrap}
+  .ghost{
+    border:1px solid var(--line2);background:rgba(255,255,255,.02);color:var(--text);
+    padding:9px 14px;border-radius:12px;font-size:13px;cursor:pointer;transition:.16s;
+  }
+  .ghost:hover{border-color:var(--accent);color:var(--accent)}
+  .runbar{display:flex;align-items:center;gap:14px;padding:6px 22px 20px;flex-wrap:wrap}
+  .primary{
+    border:0;cursor:pointer;color:#04121f;font-weight:800;font-size:16px;letter-spacing:.4px;
+    padding:15px 30px;border-radius:15px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 12px 30px rgba(34,211,238,.35);
+    transition:.18s;
+  }
+  .primary:hover{transform:translateY(-1px);box-shadow:0 16px 36px rgba(34,211,238,.45)}
+  .primary:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
+  .secondary{
+    border:1px solid var(--line2);background:transparent;color:var(--text);cursor:pointer;
+    padding:14px 20px;border-radius:15px;font-size:14px;transition:.16s;
+  }
+  .secondary:hover{border-color:var(--ok);color:var(--ok)}
+  .secondary:disabled{opacity:.4;cursor:not-allowed}
+  .statusline{display:flex;align-items:center;gap:10px;padding:0 24px 14px;color:var(--muted);font-size:13px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 4px rgba(255,255,255,.04)}
+  .dot.run{background:var(--accent);animation:pulse 1.2s infinite}
+  .dot.ok{background:var(--ok)} .dot.err{background:var(--danger)}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,211,238,.5)}70%{box-shadow:0 0 0 9px rgba(34,211,238,0)}100%{box-shadow:0 0 0 0 rgba(34,211,238,0)}}
+  .logwrap{padding:0 18px 20px}
+  .log{
+    height:300px;overflow:auto;background:#05080f;border:1px solid var(--line);border-radius:16px;
+    padding:16px 16px;font-family:"JetBrains Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+    font-size:12.5px;line-height:1.65;color:#b9c7dd;white-space:pre-wrap;
+  }
+  .log .ln{padding:1px 0}
+  .log .cmd{color:var(--accent)} .log .ok{color:var(--ok)} .log .err{color:var(--danger)}
+  .summary{display:flex;gap:12px;padding:0 18px 18px;flex-wrap:wrap}
+  .stat{flex:1;min-width:120px;border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:rgba(255,255,255,.02)}
+  .stat .num{font-size:26px;font-weight:800}
+  .stat .k{color:var(--muted);font-size:12px;margin-top:2px}
+  footer{margin-top:22px;color:var(--muted);font-size:12.5px;text-align:center;line-height:1.7}
+  .modal{position:fixed;inset:0;background:rgba(3,7,14,.7);display:none;place-items:center;padding:20px;z-index:9}
+  .modal.show{display:grid}
+  .modal .box{width:min(560px,100%);background:var(--panel);border:1px solid var(--line2);border-radius:20px;padding:22px;box-shadow:var(--shadow)}
+  .modal h3{margin:0 0 12px;font-size:16px}
+  .modal input,.modal textarea{
+    width:100%;background:#05080f;border:1px solid var(--line2);color:var(--text);
+    border-radius:12px;padding:11px 13px;font-size:13px;margin-bottom:10px;font-family:inherit;
+  }
+  .modal textarea{height:170px;font-family:monospace;resize:vertical}
+  .modal .row{display:flex;gap:10px;justify-content:flex-end}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;transition:.25s;
+    background:var(--panel);border:1px solid var(--line2);padding:12px 18px;border-radius:12px;font-size:13px;box-shadow:var(--shadow)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">SA</div>
+    <div>
+      <h1>Sec-AI 靶场操控台</h1>
+      <div class="sub">勾选风险行为 · 在一次性隔离容器里检测 · 打开报告</div>
+    </div>
+    <div class="badge">本地 · 离线 · 只读检测</div>
+  </header>
+
+  <div class="grid">
+    <!-- 左：场景 -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">检测<span>场景</span></div>
+        <div class="hint">可多选</div>
+      </div>
+      <div class="scenarios" id="scenarios">
+        <div class="hint" style="padding:14px 12px">加载中…</div>
+      </div>
+      <div class="toolbar">
+        <button class="ghost" onclick="setAll(true)">全选</button>
+        <button class="ghost" onclick="setAll(false)">全不选</button>
+        <button class="ghost" onclick="openAdd()">＋ 添加行为脚本</button>
+      </div>
+      <div class="runbar">
+        <button class="primary" id="runBtn" onclick="runLab()">运行检测</button>
+        <button class="secondary" id="reportBtn" onclick="openReport()" disabled>打开报告</button>
+      </div>
+      <div class="statusline"><span class="dot" id="dot"></span><span id="statusText">就绪。勾选场景后点“运行检测”。</span></div>
+    </section>
+
+    <!-- 右：日志 -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">运行<span>日志</span></div>
+        <div class="hint" id="runHint">等待运行</div>
+      </div>
+      <div class="summary" id="summary" style="display:none">
+        <div class="stat"><div class="num" id="statDomains">0</div><div class="k">检测域</div></div>
+        <div class="stat"><div class="num" id="statFindings">0</div><div class="k">候选发现</div></div>
+        <div class="stat"><div class="num" id="statHigh">0</div><div class="k">高风险</div></div>
+      </div>
+      <div class="logwrap"><div class="log" id="log"><div class="ln">// 控制台输出会显示在这里</div></div></div>
+    </section>
+  </div>
+
+  <footer>
+    所有行为只在一次性隔离 Docker 容器内执行，容器无外网出口、无特权，运行结束自动删除。<br/>
+    检测为只读离线规则，结果均为 <b>UNCONFIRMED</b> 候选，需人工复核；本控制台不执行任何真实处置。
+  </footer>
+</div>
+
+<div class="modal" id="addModal">
+  <div class="box">
+    <h3>添加行为脚本</h3>
+    <input id="addName" placeholder="文件名，例如 my_test.sh" />
+    <textarea id="addBody" placeholder="# 行为脚本内容（在隔离容器内以 sh 执行）&#10;socat TCP-LISTEN:3306,reuseaddr,fork EXEC:/bin/cat &"></textarea>
+    <div class="row">
+      <button class="ghost" onclick="closeAdd()">取消</button>
+      <button class="primary" style="padding:11px 20px;font-size:14px" onclick="saveScript()">保存</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let RUNNING = false;
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+async function loadBehaviors(){
+  const box = document.getElementById('scenarios');
+  try{
+    const r = await fetch('/api/behaviors'); const data = await r.json();
+    box.innerHTML = '';
+    if(!data.behaviors.length){
+      box.innerHTML = '<div class="hint" style="padding:14px 12px">还没有行为脚本</div>'; return;
+    }
+    for(const b of data.behaviors){
+      const el = document.createElement('label');
+      el.className = 'scenario active';
+      el.innerHTML = `
+        <span class="switch"><input type="checkbox" value="${b.name}" checked /><span class="slider"></span></span>
+        <span><span class="label">${b.label}</span><span class="desc">${b.name}</span></span>`;
+      const cb = el.querySelector('input');
+      cb.addEventListener('change', ()=> el.classList.toggle('active', cb.checked));
+      box.appendChild(el);
+    }
+  }catch(e){ box.innerHTML = '<div class="hint" style="padding:14px 12px">加载失败：'+e+'</div>'; }
+}
+function setAll(v){
+  document.querySelectorAll('#scenarios input[type=checkbox]').forEach(cb=>{
+    cb.checked = v; cb.closest('.scenario').classList.toggle('active', v);
+  });
+}
+function selected(){
+  return [...document.querySelectorAll('#scenarios input[type=checkbox]')].filter(c=>c.checked).map(c=>c.value);
+}
+function log(line, cls){
+  const box = document.getElementById('log');
+  if(box.dataset.clean !== '1'){ box.innerHTML=''; box.dataset.clean='1'; }
+  const d = document.createElement('div'); d.className='ln '+(cls||''); d.textContent=line;
+  box.appendChild(d); box.scrollTop = box.scrollHeight;
+}
+function setDot(kind){ document.getElementById('dot').className = 'dot ' + (kind||''); }
+function setRunning(on){
+  RUNNING = on;
+  document.getElementById('runBtn').disabled = on;
+  document.getElementById('runBtn').textContent = on ? '运行中…' : '运行检测';
+  document.getElementById('runHint').textContent = on ? '运行中' : '等待运行';
+  if(on) setDot('run');
+}
+
+async function runLab(){
+  if(RUNNING) return;
+  const chosen = selected();
+  if(!chosen.length){ toast('请至少勾选一个场景'); return; }
+  setRunning(true);
+  document.getElementById('statusText').textContent = '正在运行：构建容器 → 执行行为 → 采集 → 检测…';
+  document.getElementById('reportBtn').disabled = true;
+  document.getElementById('summary').style.display='none';
+  const box=document.getElementById('log'); box.innerHTML=''; box.dataset.clean='1';
+  try{
+    const r = await fetch('/api/run', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({behaviors:chosen})});
+    if(!r.ok){ const e = await r.json(); throw new Error(e.error||('HTTP '+r.status)); }
+    poll();
+  }catch(e){ setRunning(false); setDot('err'); document.getElementById('statusText').textContent='启动失败：'+e.message; toast('启动失败'); }
+}
+
+function renderLogs(lines){
+  const box=document.getElementById('log');
+  if(box.dataset.clean!=='1'){ box.innerHTML=''; box.dataset.clean='1'; }
+  while(box.children.length < lines.length){ log(lines[box.children.length] || '', ''); }
+}
+function applyState(s){
+  renderLogs(s.log || []);
+  if(s.running){ setRunning(true); return true; }
+  setRunning(false);
+  if(s.error){
+    setDot('err');
+    document.getElementById('runHint').textContent='失败';
+    document.getElementById('statusText').textContent='运行失败：'+s.error;
+    toast('运行失败');
+  }else if(s.summary){
+    setDot('ok');
+    document.getElementById('runHint').textContent='已完成';
+    const d=s.summary.domains||0, f=s.summary.findings||0;
+    document.getElementById('statusText').textContent = `完成：${d} 个域，${f} 条候选发现。可打开报告查看。`;
+    document.getElementById('statDomains').textContent=d;
+    document.getElementById('statFindings').textContent=f;
+    document.getElementById('statHigh').textContent=(s.high||0);
+    document.getElementById('summary').style.display='flex';
+    if(s.report_ready){ document.getElementById('reportBtn').disabled=false; }
+  }
+  return false;
+}
+async function poll(){
+  let running=true;
+  while(running){
+    await new Promise(r=>setTimeout(r, 700));
+    let s;
+    try{ s = await (await fetch('/api/status')).json(); }catch(e){ continue; }
+    running = applyState(s);
+  }
+}
+async function initStatus(){
+  try{ const s = await (await fetch('/api/status')).json(); if(applyState(s)) poll(); }catch(e){}
+}
+
+function openReport(){ window.open('/api/report', '_blank'); }
+
+function openAdd(){ document.getElementById('addModal').classList.add('show'); }
+function closeAdd(){ document.getElementById('addModal').classList.remove('show'); document.getElementById('addName').value=''; document.getElementById('addBody').value=''; }
+async function saveScript(){
+  const name = document.getElementById('addName').value.trim();
+  const body = document.getElementById('addBody').value;
+  if(!name || !body.trim()){ toast('请填写文件名和内容'); return; }
+  try{
+    const r = await fetch('/api/behaviors', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name, content:body})});
+    if(!r.ok){ const e=await r.json(); throw new Error(e.error||('HTTP '+r.status)); }
+    closeAdd(); await loadBehaviors(); toast('已添加');
+  }catch(e){ toast('保存失败：'+e.message); }
+}
+
+loadBehaviors();
+initStatus();
+</script>
+</body>
+</html>
