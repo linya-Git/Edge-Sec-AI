@@ -74,6 +74,14 @@ python3 -m engine.main deps examples/supply-chain --advisories examples/osv-advi
 python3 -m engine.main overview --deps examples/supply-chain --advisories examples/osv-advisories.json
 ```
 
+`sbom.cdx.json` 是合成 CycloneDX SBOM 示例（1.5，非真实项目产物），用来演示 SBOM 解析（purl 优先、嵌套组件、`metadata.component` 忽略、无 purl/版本非精确组件跳过；组件作为独立来源，与清单/锁文件并存时分别记来源）：
+
+```bash
+python3 -m engine.main deps --sbom examples/sbom.cdx.json
+python3 -m engine.main deps examples/supply-chain --sbom examples/sbom.cdx.json --advisories examples/osv-advisories.json
+python3 -m engine.main overview --deps examples/supply-chain --sbom examples/sbom.cdx.json
+```
+
 `reviews.jsonl` 是合成人工评审记录（映射评审 + 发现评审，schema 1.0，非真实评审），用来演示 `review` 子命令的校验、汇总与评审覆盖（只登记人工决定，不改写检测结论）：
 
 ```bash

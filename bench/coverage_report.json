@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T23:53:39-07:00",
+  "generated_at": "2026-12-20T23:57:46-07:00",
   "note": "域覆盖状态与五件套判定见 docs/能力覆盖矩阵.md；本报告只汇总评测证据与门禁结果。",
   "gates": {
     "detect_rules": {
@@ -78,8 +78,8 @@
     "deps_rules": {
       "fingerprint": "2a997e0f4845813a",
       "rule_count": 4,
-      "case_count": 31,
-      "passed": 31,
+      "case_count": 35,
+      "passed": 35,
       "failed": 0,
       "ok": true,
       "mismatches": []
@@ -276,8 +276,8 @@
       "rules_fingerprint": "2a997e0f4845813a",
       "metrics": {
         "gate_ok": true,
-        "gate_cases": 31,
-        "gate_passed": 31,
+        "gate_cases": 35,
+        "gate_passed": 35,
         "advisory_gate_ok": true,
         "advisory_gate_cases": 25,
         "advisory_gate_passed": 25

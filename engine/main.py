@@ -357,6 +357,8 @@ def build_overview_parser() -> argparse.ArgumentParser:
     parser.add_argument("--deps", metavar="PATH", help="代码/项目目录（离线依赖清单检测）")
     parser.add_argument("--advisories", metavar="PATH",
                         help="离线漏洞通告快照 JSONL 或 OSV JSON（配合 --deps；命中仍为 UNCONFIRMED 候选）")
+    parser.add_argument("--sbom", metavar="PATH",
+                        help="CycloneDX SBOM JSON（配合 --deps；作为独立来源合并进依赖检测）")
     parser.add_argument("--review", metavar="PATH",
                         help="离线人工评审记录 JSONL（只算评审覆盖，不改写检测结论）")
     parser.add_argument("--max-records", type=int, default=1000,
@@ -386,6 +388,8 @@ def build_runpack_parser() -> argparse.ArgumentParser:
     parser.add_argument("--deps", metavar="PATH", help="代码/项目目录（离线依赖清单检测）")
     parser.add_argument("--advisories", metavar="PATH",
                         help="离线漏洞通告快照 JSONL 或 OSV JSON（配合 --deps；命中仍为 UNCONFIRMED 候选）")
+    parser.add_argument("--sbom", metavar="PATH",
+                        help="CycloneDX SBOM JSON（配合 --deps；作为独立来源合并进依赖检测）")
     parser.add_argument("--review", metavar="PATH",
                         help="离线人工评审记录 JSONL（只算评审覆盖，不改写检测结论）")
     parser.add_argument("--max-records", type=int, default=1000,
@@ -400,7 +404,7 @@ def build_deps_parser() -> argparse.ArgumentParser:
     """离线依赖清单检测子命令：只读清单→确定性配置卫生规则→候选发现。"""
     parser = argparse.ArgumentParser(
         prog="edge-secai deps",
-        description="离线依赖清单检测：只读 requirements*.txt / package.json / pyproject.toml / go.mod / Cargo.toml 与锁定文件（package-lock.json / poetry.lock / Cargo.lock）→确定性规则→候选发现（不联网；可选离线通告快照只做版本区间匹配，不确认漏洞）。",
+        description="离线依赖清单检测：只读 requirements*.txt / package.json / pyproject.toml / go.mod / Cargo.toml 与锁定文件（package-lock.json / poetry.lock / Cargo.lock）及 CycloneDX SBOM（*.cdx.json / bom.json / --sbom）→确定性规则→候选发现（不联网；可选离线通告快照只做版本区间匹配，不确认漏洞）。",
     )
     parser.add_argument(DEPS_SUBCOMMAND, help="子命令字面量（deps）")
     parser.add_argument("input", nargs="?", help="代码/项目目录（扫描依赖清单）")
@@ -408,6 +412,8 @@ def build_deps_parser() -> argparse.ArgumentParser:
                         help="最多读取依赖清单文件数（默认 200）")
     parser.add_argument("--advisories", metavar="PATH",
                         help="离线漏洞通告快照 JSONL 或 OSV JSON（只读；命中仍为 UNCONFIRMED 候选）")
+    parser.add_argument("--sbom", metavar="PATH",
+                        help="CycloneDX SBOM JSON（任意文件名；作为独立来源合并进依赖检测）")
     parser.add_argument("--trace", metavar="PATH",
                         help="把每条规则命中写成 case JSONL trace（元数据）")
     parser.add_argument("--replay", metavar="TRACE",
@@ -1466,8 +1472,14 @@ def _overview_web_report(path: str, max_records: int) -> dict:
 
 
 def _overview_deps_report(path: str, max_records: int,
-                          advisories_path: str | None = None) -> dict:
-    from .detect.deps import DepsDetector, match_advisories, scan_manifests
+                          advisories_path: str | None = None,
+                          sbom_path: str | None = None) -> dict:
+    from .detect.deps import (
+        DepsDetector,
+        load_sbom,
+        match_advisories,
+        scan_manifests,
+    )
     from .reporting.compliance import build_deps_compliance
 
     advisories = ()
@@ -1476,11 +1488,17 @@ def _overview_deps_report(path: str, max_records: int,
 
         advisories = tuple(load_advisories(advisories_path))
     scan = scan_manifests(path, max_files=max_records)
+    entries = scan.entries
+    sbom_components = 0
+    if sbom_path:
+        sbom_entries = load_sbom(sbom_path)
+        sbom_components = len(sbom_entries)
+        entries = entries + sbom_entries
     detector = DepsDetector()
-    findings = detector.detect(scan.entries)
+    findings = detector.detect(entries)
     rows = [finding.to_dict() for finding in findings]
     advisory_rows = [
-        match.to_dict() for match in match_advisories(scan.entries, advisories)
+        match.to_dict() for match in match_advisories(entries, advisories)
     ]
     by_severity: dict[str, int] = {}
     for row in rows + advisory_rows:
@@ -1495,7 +1513,9 @@ def _overview_deps_report(path: str, max_records: int,
             "manifests": scan.manifest_count,
             "skipped_manifests": scan.skipped,
             "dependencies": sum(
-                1 for e in scan.entries if e.kind == "package"),
+                1 for e in entries if e.kind == "package"),
+            "sboms": 1 if sbom_path else 0,
+            "sbom_components": sbom_components,
             "findings": len(rows),
             "by_severity": dict(sorted(by_severity.items())),
             "advisories": len(advisories),
@@ -1838,6 +1858,8 @@ def _run_deps(argv: list[str]) -> int:
     from .detect.deps import (
         DepsDetector,
         ManifestError,
+        ManifestScan,
+        load_sbom,
         match_advisories,
         scan_manifests,
     )
@@ -1866,17 +1888,30 @@ def _run_deps(argv: list[str]) -> int:
             if result.ok and not result.skipped:
                 print("回放通过", flush=True)
         return EXIT_OK if result.ok else EXIT_FINDINGS
-    if not args.input:
-        print("错误：需要指定代码/项目目录", file=sys.stderr)
+    if not args.input and not args.sbom:
+        print("错误：需要指定代码/项目目录或 --sbom", file=sys.stderr)
         return EXIT_USAGE
     if args.max_files <= 0:
         print("错误：--max-files 必须为正", file=sys.stderr)
         return EXIT_USAGE
     try:
-        scan = scan_manifests(args.input, max_files=args.max_files)
+        if args.input:
+            scan = scan_manifests(args.input, max_files=args.max_files)
+        else:
+            scan = ManifestScan(entries=(), manifest_count=0)
     except ManifestError as exc:
         print(f"错误：清单不可用：{exc}", file=sys.stderr)
         return EXIT_USAGE
+    sbom_components = 0
+    entries = scan.entries
+    if args.sbom:
+        try:
+            sbom_entries = load_sbom(args.sbom)
+        except ManifestError as exc:
+            print(f"错误：{exc}", file=sys.stderr)
+            return EXIT_USAGE
+        sbom_components = len(sbom_entries)
+        entries = entries + sbom_entries
     advisories = ()
     if args.advisories:
         from .connectors import ConnectorError
@@ -1890,10 +1925,10 @@ def _run_deps(argv: list[str]) -> int:
     from .contracts.deps import advisory_deps_contracts, deps_contracts
 
     detector = DepsDetector()
-    findings = detector.detect(scan.entries)
-    advisory_findings = match_advisories(scan.entries, advisories)
+    findings = detector.detect(entries)
+    advisory_findings = match_advisories(entries, advisories)
     entries_by_source: dict[str, list] = {}
-    for entry in scan.entries:
+    for entry in entries:
         entries_by_source.setdefault(entry.source, []).append(entry)
     finding_rows = []
     advisory_rows = []
@@ -1927,7 +1962,9 @@ def _run_deps(argv: list[str]) -> int:
     summary = {
         "manifests": scan.manifest_count,
         "skipped_manifests": scan.skipped,
-        "dependencies": sum(1 for e in scan.entries if e.kind == "package"),
+        "dependencies": sum(1 for e in entries if e.kind == "package"),
+        "sboms": 1 if args.sbom else 0,
+        "sbom_components": sbom_components,
         "findings": len(findings),
         "by_severity": dict(sorted(by_severity.items())),
         "by_rule": dict(sorted(by_rule.items())),
@@ -2002,6 +2039,10 @@ def _run_deps(argv: list[str]) -> int:
             f"发现 {summary['findings']} 条 · 规则 {detector.count} 条 · "
             f"指纹 {detector.fingerprint}"
         )
+        if args.sbom:
+            summary_line += (
+                f" · SBOM 1 个（组件 {summary['sbom_components']} 条）"
+            )
         if args.advisories:
             summary_line += (
                 f" · 通告 {summary['advisories']} 条 · "
@@ -2046,16 +2087,18 @@ def _review_line(report: dict) -> str | None:
 
 
 def apply_advisories(requested, args):
-    """把 --advisories 绑定到 deps 域构建器；未给 --deps 时返回 None 表示用法错误。"""
-    if not getattr(args, "advisories", None):
+    """把 --advisories/--sbom 绑定到 deps 域构建器；未给 --deps 时返回 None 表示用法错误。"""
+    advisories = getattr(args, "advisories", None)
+    sbom = getattr(args, "sbom", None)
+    if not advisories and not sbom:
         return requested
     if not args.deps:
         return None
     updated = []
     for domain, path, builder in requested:
         if domain == "deps":
-            def bound(p, m, _adv=args.advisories):
-                return builder(p, m, advisories_path=_adv)
+            def bound(p, m, _adv=advisories, _sbom=sbom):
+                return builder(p, m, advisories_path=_adv, sbom_path=_sbom)
             updated.append((domain, path, bound))
         else:
             updated.append((domain, path, builder))
@@ -2221,6 +2264,9 @@ def _run_runpack(argv: list[str]) -> int:
     if args.advisories and not args.deps:
         print("错误：--advisories 需要同时指定 --deps", file=sys.stderr)
         return EXIT_USAGE
+    if args.sbom and not args.deps:
+        print("错误：--sbom 需要同时指定 --deps", file=sys.stderr)
+        return EXIT_USAGE
     parts: dict[str, dict] = {}
     for domain, path, builder in apply_advisories(requested, args):
         try:
@@ -2321,6 +2367,9 @@ def _run_overview(argv: list[str]) -> int:
         return EXIT_USAGE
     if args.advisories and not args.deps:
         print("错误：--advisories 需要同时指定 --deps", file=sys.stderr)
+        return EXIT_USAGE
+    if args.sbom and not args.deps:
+        print("错误：--sbom 需要同时指定 --deps", file=sys.stderr)
         return EXIT_USAGE
     parts: dict[str, dict] = {}
     for domain, path, builder in apply_advisories(requested, args):

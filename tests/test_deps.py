@@ -530,8 +530,8 @@ class DepsGateTest(unittest.TestCase):
         self.assertTrue(result["ok"], result["mismatches"])
         self.assertEqual(result["fingerprint"], "2a997e0f4845813a")
         self.assertEqual(result["rule_count"], 4)
-        self.assertEqual(result["case_count"], 31)
-        self.assertEqual(result["passed"], 31)
+        self.assertEqual(result["case_count"], 35)
+        self.assertEqual(result["passed"], 35)
 
 
 class DepsCliTest(unittest.TestCase):

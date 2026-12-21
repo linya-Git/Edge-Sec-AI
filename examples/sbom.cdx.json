@@ -1,0 +1,60 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "demo-app",
+      "version": "1.0.0",
+      "purl": "pkg:pypi/demo-app@1.0.0"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "requests",
+      "version": "2.31.0",
+      "purl": "pkg:pypi/requests@2.31.0"
+    },
+    {
+      "type": "library",
+      "name": "express",
+      "version": "4.18.2",
+      "purl": "pkg:npm/express@4.18.2",
+      "components": [
+        {
+          "type": "library",
+          "name": "lodash",
+          "version": "4.17.21",
+          "purl": "pkg:npm/lodash@4.17.21"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "serde",
+      "version": "1.0.210",
+      "purl": "pkg:cargo/serde"
+    },
+    {
+      "type": "library",
+      "name": "gin",
+      "version": "1.10.0",
+      "purl": "pkg:golang/github.com/gin-gonic/gin@v1.10.0"
+    },
+    {
+      "type": "library",
+      "name": "ignored-no-purl"
+    },
+    {
+      "type": "library",
+      "name": "badver",
+      "version": "latest",
+      "purl": "pkg:pypi/badver@latest"
+    }
+  ],
+  "dependencies": [
+    {"ref": "pkg:pypi/requests@2.31.0", "dependsOn": []}
+  ]
+}

@@ -5,9 +5,11 @@
   `project.dependencies`、`project.optional-dependencies`、PEP 735
   `dependency-groups` 与 `tool.poetry` 依赖表）、`package-lock.json` 与 `poetry.lock`（锁定文件按锁定版本
   转成精确版本声明，供离线通告快照匹配使用）、`go.mod`（require 块/单行）、
-  `Cargo.toml`（dependencies/dev-dependencies/build-dependencies 及 target 表）与
-  `Cargo.lock`（[[package]] 外部依赖锁定版本），只提取依赖名、版本声明、源文件
-  相对路径与行号（元数据；TOML/JSON 清单无稳定行号记为 0），不保存依赖清单原文；
+  `Cargo.toml`（dependencies/dev-dependencies/build-dependencies 及 target 表）、
+  `Cargo.lock`（[[package]] 外部依赖锁定版本）与 CycloneDX SBOM JSON（自动发现
+  `*.cdx.json` / `bom.json` / `sbom.json`，或 `--sbom PATH` 显式指定任意文件名），
+  只提取依赖名、版本声明、源文件相对路径与行号（元数据；TOML/JSON 清单无稳定行号
+  记为 0），不保存依赖清单原文；
 - 配置卫生规则（明文依赖源 / 版本通配 / 版本未锁定 / 同一依赖多版本声明）之外，
   可选接离线通告快照做版本区间匹配；命中只是候选，证据须带通告 ID/来源/区间，
   仍标 UNCONFIRMED——版本字符串不等于漏洞存在，且只匹配精确锁定的版本声明，
@@ -24,7 +26,7 @@ import re
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 from engine.connectors.advisories import Advisory, version_matches
 
@@ -602,10 +604,182 @@ def parse_cargo_lock(text: str, relative: str
     return tuple(entries)
 
 
+MAX_SBOM_COMPONENTS = 2000
+MAX_SBOM_DEPTH = 20
+_CYCLONEDX_SPEC_RE = re.compile(r"^1\.[456]$")
+_SBOM_PURL_TYPE_RE = re.compile(r"^[a-z][a-z0-9._-]{0,31}$")
+_MAX_SBOM_PURL_CHARS = 512
+_MAX_SBOM_NAME_CHARS = 214
+_MAX_SBOM_VERSION_CHARS = 128
+_CYCLONEDX_ECOSYSTEMS = {
+    "pypi": "pypi",
+    "npm": "npm",
+    "golang": "golang",
+    "go": "golang",
+    "cargo": "cargo",
+    "crates.io": "cargo",
+}
+
+
+def _parse_purl(purl: str) -> tuple[str, str, str] | None:
+    """解析 purl 的 type/name/version；格式不合法返回 None（不猜测）。"""
+    if not isinstance(purl, str):
+        return None
+    text = purl.strip()
+    if not text or len(text) > _MAX_SBOM_PURL_CHARS:
+        return None
+    if not text.startswith("pkg:"):
+        return None
+    body = text[4:].split("#", 1)[0].split("?", 1)[0]
+    if "/" not in body:
+        return None
+    raw_type, rest = body.split("/", 1)
+    ptype = unquote(raw_type).strip().lower()
+    if not _SBOM_PURL_TYPE_RE.match(ptype):
+        return None
+    slash = rest.rfind("/")
+    at = rest.rfind("@")
+    if at > slash:
+        path_part, version = rest[:at], rest[at + 1:]
+        has_version = True
+    else:
+        path_part, version = rest, ""
+        has_version = False
+    path_part = path_part.strip("/")
+    if not path_part:
+        return None
+    name = unquote(path_part).strip()
+    version = unquote(version).strip()
+    if has_version and not version:
+        return None
+    if not name or len(name) > _MAX_SBOM_NAME_CHARS:
+        return None
+    if len(version) > _MAX_SBOM_VERSION_CHARS:
+        return None
+    ecosystem = _CYCLONEDX_ECOSYSTEMS.get(ptype, ptype)
+    return ecosystem, name, version
+
+
+def _cyclonedx_entry(component: dict, relative: str
+                     ) -> DependencyEntry | None:
+    """单个 CycloneDX 组件 → DependencyEntry；无法可靠识别返回 None。"""
+    parsed = _parse_purl(component.get("purl"))
+    if parsed is None:
+        return None
+    ecosystem, raw_name, version = parsed
+    if not version:
+        fallback = component.get("version")
+        if isinstance(fallback, str):
+            version = fallback.strip()
+    if not version or len(version) > _MAX_SBOM_VERSION_CHARS:
+        return None
+    name = raw_name
+    if any(ch.isspace() or ord(ch) < 32 for ch in name):
+        return None
+    name = _normalize_name(name, ecosystem)
+    if not name or len(name) > _MAX_SBOM_NAME_CHARS:
+        return None
+    if ecosystem == "pypi":
+        if version.startswith(("==", ">", "<", "!", "~", "^", "*")) or \
+                any(ch.isspace() for ch in version):
+            return None
+        spec = f"=={version}"
+        if not _is_exact("pypi", spec):
+            return None
+    else:
+        spec = version
+        if not _is_exact(ecosystem, spec):
+            return None
+    return DependencyEntry(
+        ecosystem=ecosystem, name=name, spec=spec,
+        source=relative, line=0, kind="package",
+    )
+
+
+def parse_cyclonedx(text: str, relative: str) -> tuple[DependencyEntry, ...]:
+    """解析 CycloneDX JSON（1.4/1.5/1.6）组件为精确版本依赖声明。
+
+    口径：只读 `components`（含嵌套组件，深度/数量上限）；`purl` 优先，purl 缺
+    版本时回退组件 `version`；无 purl 或版本无法归一为精确声明时跳过，不猜测；
+    忽略 `metadata.component`（被描述对象自身）与依赖关系图；结构错误失败关闭，
+    错误只带文件名/字段名，不回显原文。同一 SBOM 与锁文件并存时各自作为独立
+    来源参与检测（finding_id 含 source）。
+    """
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ManifestError(
+            f"{relative}：JSON 无法解析（line {exc.lineno}）") from None
+    if not isinstance(data, dict):
+        raise ManifestError(f"{relative}：顶层必须是对象")
+    if data.get("bomFormat") != "CycloneDX":
+        raise ManifestError(f"{relative}：字段 bomFormat 不是 CycloneDX")
+    spec_version = data.get("specVersion")
+    if not isinstance(spec_version, str) or not _CYCLONEDX_SPEC_RE.match(
+            spec_version.strip()):
+        raise ManifestError(f"{relative}：字段 specVersion 缺失或不受支持")
+    components = data.get("components", [])
+    if components is None:
+        components = []
+    if not isinstance(components, list):
+        raise ManifestError(f"{relative}：字段 components 必须是数组")
+    entries: list[DependencyEntry] = []
+    count = 0
+    stack: list[tuple[object, int]] = [
+        (item, 1) for item in reversed(components)]
+    while stack:
+        component, depth = stack.pop()
+        if depth > MAX_SBOM_DEPTH:
+            raise ManifestError(
+                f"{relative}：components 嵌套超过上限 {MAX_SBOM_DEPTH}")
+        count += 1
+        if count > MAX_SBOM_COMPONENTS:
+            raise ManifestError(
+                f"{relative}：组件数量超过上限 {MAX_SBOM_COMPONENTS}")
+        if not isinstance(component, dict):
+            raise ManifestError(f"{relative}：字段 components 元素必须是对象")
+        nested = component.get("components")
+        if nested is not None:
+            if not isinstance(nested, list):
+                raise ManifestError(
+                    f"{relative}：字段 components.components 必须是数组")
+            stack.extend(
+                (child, depth + 1) for child in reversed(nested))
+        entry = _cyclonedx_entry(component, relative)
+        if entry is not None:
+            entries.append(entry)
+    entries.sort(key=lambda item: (item.ecosystem, item.name, item.spec))
+    return tuple(entries)
+
+
+def load_sbom(path: str | Path, relative: str | None = None
+              ) -> tuple[DependencyEntry, ...]:
+    """读取显式指定的 SBOM 文件（任意文件名，按 CycloneDX 解析）。"""
+    target = Path(path)
+    label = relative or target.name
+    try:
+        size = target.stat().st_size
+    except OSError:
+        raise ManifestError(f"SBOM 不可读：{label}") from None
+    if size > MAX_MANIFEST_BYTES:
+        raise ManifestError(
+            f"{label}：SBOM 超过大小上限 {MAX_MANIFEST_BYTES} 字节")
+    try:
+        text = target.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        raise ManifestError(f"{label}：SBOM 不是 UTF-8 文本") from None
+    except OSError:
+        raise ManifestError(f"SBOM 不可读：{label}") from None
+    return parse_cyclonedx(text, label)
+
+
 def _is_manifest_name(filename: str, relative: str) -> bool:
     if filename in ("package.json", "pyproject.toml",
                     "package-lock.json", "poetry.lock",
-                    "go.mod", "Cargo.toml", "Cargo.lock"):
+                    "go.mod", "Cargo.toml", "Cargo.lock",
+                    "bom.json", "sbom.json"):
+        return True
+    if filename.endswith(".cdx.json"):
         return True
     return filename.startswith("requirements") and filename.endswith(".txt")
 
@@ -654,6 +828,17 @@ def parse_manifest(relative: str, text: str) -> tuple[DependencyEntry, ...]:
         return parse_cargo_toml(text, relative)
     if filename == "Cargo.lock":
         return parse_cargo_lock(text, relative)
+    if filename.endswith(".cdx.json"):
+        return parse_cyclonedx(text, relative)
+    if filename in ("bom.json", "sbom.json"):
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError as exc:
+            raise ManifestError(
+                f"{relative}：JSON 无法解析（line {exc.lineno}）") from None
+        if isinstance(data, dict) and data.get("bomFormat") == "CycloneDX":
+            return parse_cyclonedx(text, relative)
+        return ()
     return parse_requirements(text, relative)
 
 
