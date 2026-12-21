@@ -1763,13 +1763,24 @@ def _run_deps(argv: list[str]) -> int:
     except ManifestError as exc:
         print(f"错误：清单不可用：{exc}", file=sys.stderr)
         return EXIT_USAGE
+    from .contracts.deps import deps_contracts
+
     detector = DepsDetector()
     findings = detector.detect(scan.entries)
+    entries_by_source: dict[str, list] = {}
+    for entry in scan.entries:
+        entries_by_source.setdefault(entry.source, []).append(entry)
+    finding_rows = []
     by_severity: dict[str, int] = {}
     by_rule: dict[str, int] = {}
     for finding in findings:
         by_severity[finding.severity] = by_severity.get(finding.severity, 0) + 1
         by_rule[finding.rule_id] = by_rule.get(finding.rule_id, 0) + 1
+        row = finding.to_dict()
+        row["contracts"] = deps_contracts(
+            finding, rule_version=detector.fingerprint,
+            source_entries=entries_by_source.get(finding.source, ()))
+        finding_rows.append(row)
     summary = {
         "manifests": scan.manifest_count,
         "skipped_manifests": scan.skipped,
@@ -1786,7 +1797,7 @@ def _run_deps(argv: list[str]) -> int:
             "rules_fingerprint": detector.fingerprint,
         },
         "summary": summary,
-        "findings": [finding.to_dict() for finding in findings],
+        "findings": finding_rows,
     }
     if args.json:
         print(json.dumps(report, ensure_ascii=False), flush=True)
