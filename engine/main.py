@@ -136,6 +136,8 @@ def _build_platform_parser(subcommand: str, description: str) -> argparse.Argume
     parser.add_argument(subcommand, help=f"子命令字面量（{subcommand}）")
     parser.add_argument("--log-file", help="日志/告警文件路径（用于检查 logfile provider）")
     parser.add_argument("--code-root", help="代码目录（用于检查 codetree provider）")
+    parser.add_argument("--authorizations", metavar="PATH",
+                        help="书面授权范围 JSON 文件（供策略门校验 active 能力）")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
     return parser
 
@@ -445,8 +447,18 @@ def _run_doctor(argv: list[str]) -> int:
     from engine.providers import ProviderError
 
     args = build_doctor_parser().parse_args(argv)
+    authorizations = None
+    if args.authorizations:
+        from engine.policy import AuthorizationLoadError, load_authorizations
+
+        try:
+            authorizations = load_authorizations(args.authorizations)
+        except AuthorizationLoadError as exc:
+            print(f"错误：授权范围加载失败：{exc}", file=sys.stderr)
+            return EXIT_USAGE
     try:
-        platform = build_platform(args.log_file, args.code_root)
+        platform = build_platform(args.log_file, args.code_root,
+                                  authorizations=authorizations)
     except (PackError, ProviderError, ValueError) as exc:
         print(f"错误：平台装配失败：{exc}", file=sys.stderr)
         return EXIT_USAGE
@@ -499,8 +511,18 @@ def _run_capabilities(argv: list[str]) -> int:
     from engine.providers import ProviderError
 
     args = build_capabilities_parser().parse_args(argv)
+    authorizations = None
+    if args.authorizations:
+        from engine.policy import AuthorizationLoadError, load_authorizations
+
+        try:
+            authorizations = load_authorizations(args.authorizations)
+        except AuthorizationLoadError as exc:
+            print(f"错误：授权范围加载失败：{exc}", file=sys.stderr)
+            return EXIT_USAGE
     try:
-        platform = build_platform(args.log_file, args.code_root)
+        platform = build_platform(args.log_file, args.code_root,
+                                  authorizations=authorizations)
     except (PackError, ProviderError, ValueError) as exc:
         print(f"错误：平台装配失败：{exc}", file=sys.stderr)
         return EXIT_USAGE

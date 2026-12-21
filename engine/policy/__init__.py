@@ -13,13 +13,20 @@
 - 授权范围不支持通配资产，必须逐条列出，防止"走了流程就默认全授权"。
 """
 from engine.policy.gate import PolicyDecision, PolicyGate, PolicyRequest, TIERS
+from engine.policy.loader import (
+    AUTH_SCHEMA_VERSION,
+    AuthorizationLoadError,
+    load_authorizations,
+)
 from engine.policy.registry import AuthorizationRegistry
 from engine.policy.scope import ALLOWED_SCOPE_EFFECTS, AuthorizationScope, ScopeError
 from engine.policy.whitelist import ToolWhitelist, WhitelistError
 
 __all__ = [
     "ALLOWED_SCOPE_EFFECTS",
+    "AUTH_SCHEMA_VERSION",
     "TIERS",
+    "AuthorizationLoadError",
     "AuthorizationRegistry",
     "AuthorizationScope",
     "PolicyDecision",
@@ -28,4 +35,5 @@ __all__ = [
     "ScopeError",
     "ToolWhitelist",
     "WhitelistError",
+    "load_authorizations",
 ]
