@@ -89,6 +89,26 @@ def save_behavior(raw_name: str, content: str, dest_dir: Path | None = None) -> 
     return target.name
 
 
+def request_allowed(headers) -> tuple[bool, int, str]:
+    """写请求的同源 / JSON 校验，返回 (是否允许, 拒绝状态码, 原因)。
+
+    - 只接受 `application/json`（挡住跨站 no-cors 表单类简单请求，因为 json 会触发预检）；
+    - 若带 `Origin`，必须与本机 Host 同源；
+    - 若带 `Sec-Fetch-Site`，只允许 same-origin / none。
+    """
+    ctype = (headers.get("Content-Type") or "").split(";")[0].strip().lower()
+    if ctype != "application/json":
+        return False, 415, "Content-Type 必须是 application/json"
+    origin = headers.get("Origin")
+    host = headers.get("Host")
+    if origin is not None and (not host or origin != f"http://{host}"):
+        return False, 403, "跨站请求被拒绝"
+    site = headers.get("Sec-Fetch-Site")
+    if site and site not in ("same-origin", "none"):
+        return False, 403, "跨站请求被拒绝"
+    return True, 200, ""
+
+
 def _high_count(report: dict) -> int:
     total = 0
     for domain in report.get("domains") or []:
@@ -166,7 +186,10 @@ class Handler(BaseHTTPRequestHandler):
                    "application/json; charset=utf-8")
 
     def _read_json(self) -> dict:
-        length = int(self.headers.get("Content-Length") or 0)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except (TypeError, ValueError):
+            return {}
         if length <= 0 or length > 1_000_000:
             return {}
         raw = self.rfile.read(length)
@@ -199,12 +222,19 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, b"not found", "text/plain; charset=utf-8")
 
     def do_POST(self) -> None:  # noqa: N802
+        allowed, code, reason = request_allowed(self.headers)
+        if not allowed:
+            self._json(code, {"error": reason})
+            return
         path = urlparse(self.path).path
         data = self._read_json()
         if path == "/api/run":
             behaviors = data.get("behaviors") or []
             if not isinstance(behaviors, list) or not all(isinstance(b, str) for b in behaviors):
                 self._json(400, {"error": "behaviors 必须是字符串数组"})
+                return
+            if not behaviors:
+                self._json(400, {"error": "请至少选择一个行为脚本"})
                 return
             if not start_job(behaviors):
                 self._json(409, {"error": "已有任务在运行"})

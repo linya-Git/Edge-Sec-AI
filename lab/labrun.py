@@ -110,7 +110,7 @@ def _tail(text: str, limit: int = 800) -> str:
 
 def _select_behaviors(requested: list[str] | None, log) -> list[str]:
     all_names = available_behaviors()
-    if not requested:
+    if requested is None:
         return all_names
     wanted = set(requested)
     chosen = [n for n in all_names if n in wanted]
@@ -118,6 +118,19 @@ def _select_behaviors(requested: list[str] | None, log) -> list[str]:
         if name not in all_names:
             log(f"跳过不存在的行为脚本：{name}")
     return chosen
+
+
+def _new_run_dir() -> Path:
+    """创建唯一的运行目录，避免同一秒内并发/连续运行互相覆盖。"""
+    stem = time.strftime("%Y%m%d-%H%M%S")
+    for index in range(1000):
+        candidate = RUNS_DIR / (stem if index == 0 else f"{stem}_{index}")
+        try:
+            candidate.mkdir(parents=True, exist_ok=False)
+        except FileExistsError:
+            continue
+        return candidate
+    raise LabError("无法创建唯一的运行目录：路径已被占用")
 
 
 def _summary_line(summary: dict) -> str:
@@ -142,8 +155,11 @@ def run_lab(
     if shutil.which("docker") is None:
         raise LabError("未找到 docker 命令，请先安装并启动 Docker。")
 
-    run_dir = run_dir or (RUNS_DIR / time.strftime("%Y%m%d-%H%M%S"))
-    run_dir.mkdir(parents=True, exist_ok=True)
+    if run_dir is None:
+        run_dir = _new_run_dir()
+    else:
+        run_dir = Path(run_dir)
+        run_dir.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     if base_image:
         env["BASE_IMAGE"] = base_image

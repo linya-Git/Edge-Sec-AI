@@ -207,14 +207,33 @@ async function loadBehaviors(){
     for(const b of data.behaviors){
       const el = document.createElement('label');
       el.className = 'scenario active';
-      el.innerHTML = `
-        <span class="switch"><input type="checkbox" value="${b.name}" checked /><span class="slider"></span></span>
-        <span><span class="label">${b.label}</span><span class="desc">${b.name}</span></span>`;
-      const cb = el.querySelector('input');
+
+      const sw = document.createElement('span');
+      sw.className = 'switch';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.value = b.name; cb.checked = true;
+      const slider = document.createElement('span');
+      slider.className = 'slider';
+      sw.appendChild(cb); sw.appendChild(slider);
+
+      const text = document.createElement('span');
+      const label = document.createElement('span');
+      label.className = 'label'; label.textContent = b.label;
+      const desc = document.createElement('span');
+      desc.className = 'desc'; desc.textContent = b.name;
+      text.appendChild(label); text.appendChild(desc);
+
+      el.appendChild(sw); el.appendChild(text);
       cb.addEventListener('change', ()=> el.classList.toggle('active', cb.checked));
       box.appendChild(el);
     }
-  }catch(e){ box.innerHTML = '<div class="hint" style="padding:14px 12px">加载失败：'+e+'</div>'; }
+  }catch(e){
+    box.innerHTML = '';
+    const d = document.createElement('div');
+    d.className = 'hint'; d.style.padding = '14px 12px';
+    d.textContent = '加载失败：' + e;
+    box.appendChild(d);
+  }
 }
 function setAll(v){
   document.querySelectorAll('#scenarios input[type=checkbox]').forEach(cb=>{

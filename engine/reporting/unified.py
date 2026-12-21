@@ -19,6 +19,7 @@ from engine.reporting.falco import _target as _falco_target
 from engine.reporting.flows import _target as _flow_target
 from engine.reporting.host import _target as _host_target
 from engine.reporting.identity import _target as _identity_target
+from engine.reporting.theme import PALETTE_CSS, PILL_CSS
 from engine.reporting.web import _target as _web_target
 
 UNIFIED_DOMAINS = ("logs", "host", "identity", "inventory", "flow", "cloud", "web", "code", "deps", "falco")
@@ -390,7 +391,7 @@ def render_unified_html(report: dict) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sec-AI 跨域统一检测报告</title>
 <style>
-:root {{ --bg:#070b14; --bg2:#0b1220; --panel:#101a2e; --line:#1f2c46; --text:#e8eefb; --muted:#8ea0bd; --accent:#22d3ee; --accent2:#6366f1; }}
+{PALETTE_CSS}
 * {{ box-sizing:border-box; }}
 body {{
   margin:0; color:var(--text); line-height:1.5; min-height:100vh;
@@ -426,12 +427,7 @@ th {{ color:var(--muted); font-size:11px; text-transform:uppercase; letter-spaci
 tbody tr:hover {{ background:rgba(99,102,241,.07); }}
 td.mono, .mono {{ font-family:"JetBrains Mono","SFMono-Regular",Consolas,monospace; font-size:11.5px; color:#aebdd6; }}
 .empty {{ color:var(--muted); text-align:center; }}
-.pill {{ display:inline-block; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:700; letter-spacing:.3px; border:1px solid transparent; }}
-.pill-high {{ background:rgba(248,113,113,.16); color:#fca5a5; border-color:rgba(248,113,113,.35); }}
-.pill-medium {{ background:rgba(251,191,36,.14); color:#fcd34d; border-color:rgba(251,191,36,.32); }}
-.pill-low {{ background:rgba(52,211,153,.14); color:#6ee7b7; border-color:rgba(52,211,153,.3); }}
-.pill-info {{ background:rgba(34,211,238,.13); color:#67e8f9; border-color:rgba(34,211,238,.3); }}
-.pill-unknown {{ background:rgba(148,163,184,.14); color:#cbd5e1; border-color:rgba(148,163,184,.3); }}
+{PILL_CSS}
 .status {{ font-family:monospace; font-size:11px; color:var(--muted); }}
 details {{ margin:10px 0; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.02); overflow:hidden; }}
 details.domain > summary, details.compliance > summary {{ cursor:pointer; padding:13px 16px; font-size:14px; list-style:none; transition:.15s; }}

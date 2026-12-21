@@ -189,6 +189,21 @@ class LabRunnerHelpersTests(unittest.TestCase):
             labrun.available_behaviors(),
         )
 
+    def test_select_behaviors_empty_list_selects_none(self) -> None:
+        self.assertEqual(labrun._select_behaviors([], lambda m: None), [])
+
+    def test_new_run_dir_is_unique(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            original = labrun.RUNS_DIR
+            labrun.RUNS_DIR = Path(td)
+            try:
+                first = labrun._new_run_dir()
+                second = labrun._new_run_dir()
+                self.assertNotEqual(first, second)
+                self.assertTrue(first.is_dir() and second.is_dir())
+            finally:
+                labrun.RUNS_DIR = original
+
     def test_panel_scenarios_match_behaviors(self) -> None:
         items = panel.scenario_items()
         self.assertEqual([name for name, _ in items], labrun.available_behaviors())
@@ -228,6 +243,31 @@ class WebUiHelperTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             with self.assertRaises(ValueError):
                 webui.save_behavior("x.sh", "   ", Path(td))
+
+    def test_request_allowed_accepts_same_origin_json(self) -> None:
+        ok, _, _ = webui.request_allowed({
+            "Content-Type": "application/json",
+            "Origin": "http://127.0.0.1:8765",
+            "Host": "127.0.0.1:8765",
+        })
+        self.assertTrue(ok)
+
+    def test_request_allowed_rejects_cross_site_and_non_json(self) -> None:
+        self.assertFalse(webui.request_allowed({
+            "Content-Type": "application/json",
+            "Origin": "http://evil.example",
+            "Host": "127.0.0.1:8765",
+        })[0])
+        self.assertFalse(webui.request_allowed({"Content-Type": "text/plain"})[0])
+        self.assertFalse(webui.request_allowed({
+            "Content-Type": "application/json",
+            "Sec-Fetch-Site": "cross-site",
+        })[0])
+
+    def test_index_html_does_not_inject_label_via_innerhtml(self) -> None:
+        text = webui.INDEX_HTML.read_text(encoding="utf-8")
+        self.assertNotIn("${b.label}", text)
+        self.assertIn("label.textContent = b.label", text)
 
 
 if __name__ == "__main__":
