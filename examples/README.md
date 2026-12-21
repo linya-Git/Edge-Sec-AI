@@ -59,6 +59,12 @@ python3 -m engine.main deps examples/supply-chain
 python3 -m engine.main overview --deps examples/supply-chain
 ```
 
+`advisories.jsonl` 是合成离线漏洞通告快照（schema 1.0，示例通告，非真实漏洞情报），给 `deps --advisories` 演示版本区间匹配（只匹配精确锁定版本，命中仍是 UNCONFIRMED 候选）：
+
+```bash
+python3 -m engine.main deps examples/supply-chain --advisories examples/advisories.jsonl
+```
+
 包级统一运行（按垂直包声明选择允许域并出统一报告，只读、离线）：
 
 ```bash

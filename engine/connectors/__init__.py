@@ -7,6 +7,11 @@ from engine.connectors.base import (
     RECORD_SCHEMA_VERSION,
     Record,
 )
+from engine.connectors.advisories import (
+    ADVISORY_SCHEMA_VERSION,
+    Advisory,
+    AdvisoryConnector,
+)
 from engine.connectors.cloud import (
     CLOUD_SCHEMA_VERSION,
     CloudConnector,
@@ -42,6 +47,9 @@ from engine.connectors.web import (
 )
 
 __all__ = [
+    "ADVISORY_SCHEMA_VERSION",
+    "Advisory",
+    "AdvisoryConnector",
     "CLOUD_SCHEMA_VERSION",
     "CloudConnector",
     "CloudResource",

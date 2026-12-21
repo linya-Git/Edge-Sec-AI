@@ -374,6 +374,8 @@ def build_deps_parser() -> argparse.ArgumentParser:
     parser.add_argument("input", nargs="?", help="代码/项目目录（扫描依赖清单）")
     parser.add_argument("--max-files", type=int, default=200,
                         help="最多读取依赖清单文件数（默认 200）")
+    parser.add_argument("--advisories", metavar="PATH",
+                        help="离线漏洞通告快照 JSONL（只读；命中仍为 UNCONFIRMED 候选）")
     parser.add_argument("--trace", metavar="PATH",
                         help="把每条规则命中写成 case JSONL trace（元数据）")
     parser.add_argument("--replay", metavar="TRACE",
@@ -1787,7 +1789,12 @@ def _run_identity(argv: list[str]) -> int:
 
 def _run_deps(argv: list[str]) -> int:
     """离线依赖清单检测：只读清单→确定性配置卫生规则→候选发现（不联网、不判定已知漏洞）。"""
-    from .detect.deps import DepsDetector, ManifestError, scan_manifests
+    from .detect.deps import (
+        DepsDetector,
+        ManifestError,
+        match_advisories,
+        scan_manifests,
+    )
 
     args = build_deps_parser().parse_args(argv)
     if args.replay:
@@ -1824,10 +1831,21 @@ def _run_deps(argv: list[str]) -> int:
     except ManifestError as exc:
         print(f"错误：清单不可用：{exc}", file=sys.stderr)
         return EXIT_USAGE
+    advisories = ()
+    if args.advisories:
+        from .connectors import ConnectorError
+        from .connectors.advisories import AdvisoryConnector
+
+        try:
+            advisories = tuple(AdvisoryConnector(args.advisories).records())
+        except ConnectorError as exc:
+            print(f"错误：通告快照不可用：{exc}", file=sys.stderr)
+            return EXIT_USAGE
     from .contracts.deps import deps_contracts
 
     detector = DepsDetector()
     findings = detector.detect(scan.entries)
+    advisory_findings = match_advisories(scan.entries, advisories)
     entries_by_source: dict[str, list] = {}
     for entry in scan.entries:
         entries_by_source.setdefault(entry.source, []).append(entry)
@@ -1860,6 +1878,8 @@ def _run_deps(argv: list[str]) -> int:
         "findings": len(findings),
         "by_severity": dict(sorted(by_severity.items())),
         "by_rule": dict(sorted(by_rule.items())),
+        "advisories": len(advisories),
+        "advisory_matches": len(advisory_findings),
     }
     from .reporting.compliance import build_deps_compliance
     from .reporting.deps import render_deps_html, render_deps_markdown
@@ -1874,6 +1894,7 @@ def _run_deps(argv: list[str]) -> int:
         "summary": summary,
         "compliance": build_deps_compliance(finding_rows),
         "findings": finding_rows,
+        "advisory_matches": [match.to_dict() for match in advisory_findings],
     }
     if args.trace:
         from .casework.trace import write_traces
@@ -1905,13 +1926,26 @@ def _run_deps(argv: list[str]) -> int:
                 f"{finding.finding_id} · {finding.verification_status}",
                 flush=True,
             )
-        print(
+        for match in advisory_findings:
+            target = f"{match.ecosystem}/{match.name} {match.version}"
+            print(
+                f"[{match.severity}] 已知漏洞通告命中：{match.reason}"
+                f"（{match.evidence}）· {target} · {match.finding_id} · "
+                f"{match.verification_status}",
+                flush=True,
+            )
+        summary_line = (
             f"清单 {summary['manifests']} 个 · 依赖 {summary['dependencies']} 条 · "
             f"发现 {summary['findings']} 条 · 规则 {detector.count} 条 · "
-            f"指纹 {detector.fingerprint}",
-            flush=True,
+            f"指纹 {detector.fingerprint}"
         )
-    return EXIT_FINDINGS if findings else EXIT_OK
+        if args.advisories:
+            summary_line += (
+                f" · 通告 {summary['advisories']} 条 · "
+                f"通告命中 {summary['advisory_matches']} 条"
+            )
+        print(summary_line, flush=True)
+    return EXIT_FINDINGS if findings or advisory_findings else EXIT_OK
 
 
 def _run_runpack(argv: list[str]) -> int:

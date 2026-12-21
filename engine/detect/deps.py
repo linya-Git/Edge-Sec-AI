@@ -3,8 +3,10 @@
 口径：
 - 只读扫描目录内的 `requirements*.txt` 与 `package.json`，只提取依赖名、版本声明、
   源文件相对路径与行号（元数据），不保存依赖清单原文；
-- 只给配置卫生类规则（明文依赖源 / 版本通配 / 版本未锁定 / 同一依赖多版本声明），
-  不判定已知漏洞：版本字符串不等于漏洞存在，漏洞匹配需另接离线通告快照；
+- 配置卫生规则（明文依赖源 / 版本通配 / 版本未锁定 / 同一依赖多版本声明）之外，
+  可选接离线通告快照做版本区间匹配；命中只是候选，证据须带通告 ID/来源/区间，
+  仍标 UNCONFIRMED——版本字符串不等于漏洞存在，且只匹配精确锁定的版本声明，
+  未锁定/通配声明一律不猜测、不匹配；
 - 依赖名统一小写（PyPI 把 `_`/`.` 归一为 `-`），同一清单内按名称排序；
 - 引用类选项（`-r`/`-c`）不展开，避免越界读取。
 """
@@ -17,6 +19,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
+
+from engine.connectors.advisories import Advisory, version_matches
 
 MAX_MANIFEST_FILES = 200
 MAX_MANIFEST_BYTES = 1_000_000
@@ -406,7 +410,126 @@ class DepsDetector:
         return tuple(findings)
 
 
+@dataclass(frozen=True)
+class AdvisoryFinding:
+    """离线通告快照命中候选：保留通告证据，不宣称漏洞已确认。"""
+    finding_id: str
+    ecosystem: str
+    name: str
+    version: str
+    advisory_id: str
+    severity: str
+    affected: str
+    fixed_version: str
+    advisory_source: str
+    observed_at: str
+    reason: str
+    evidence: str
+    source: str
+    recommendation: str
+    verification_status: str = "UNCONFIRMED"
+
+    def to_dict(self) -> dict:
+        return {
+            "finding_id": self.finding_id,
+            "ecosystem": self.ecosystem,
+            "name": self.name,
+            "version": self.version,
+            "advisory_id": self.advisory_id,
+            "severity": self.severity,
+            "affected": self.affected,
+            "fixed_version": self.fixed_version,
+            "advisory_source": self.advisory_source,
+            "observed_at": self.observed_at,
+            "reason": self.reason,
+            "evidence": self.evidence,
+            "source": self.source,
+            "recommendation": self.recommendation,
+            "verification_status": self.verification_status,
+        }
+
+
+def _pinned_version(ecosystem: str, spec: str) -> str:
+    """只从精确锁定的版本声明取出可比较版本；非精确声明返回空串。"""
+    if not _is_exact(ecosystem, spec):
+        return ""
+    if ecosystem == "pypi":
+        return spec.lstrip("=").strip()
+    return spec.strip().lstrip("vV")
+
+
+def _advisory_finding_id(advisory_id: str, ecosystem: str, name: str,
+                        version: str, source: str) -> str:
+    digest = hashlib.sha256(
+        f"{advisory_id}|{ecosystem}|{name}|{version}|{source}".encode("utf-8"))
+    return "af-" + digest.hexdigest()[:16]
+
+
+def match_advisories(entries, advisories) -> tuple[AdvisoryFinding, ...]:
+    """把已校验通告与精确锁定的依赖声明做确定性版本区间匹配。
+
+    只做版本区间比对：未锁定/通配声明跳过，不猜测安装版本；命中结果
+    仍为 UNCONFIRMED 候选，证据引用通告 ID、来源、观测时间与受影响区间。
+    """
+    entries = tuple(entries)
+    ordered_entries = sorted(
+        (e for e in entries if e.kind == "package"),
+        key=lambda e: (e.source, e.line, e.ecosystem, e.name),
+    )
+    ordered_advisories = sorted(
+        tuple(advisories),
+        key=lambda a: (a.advisory_id, a.ecosystem, a.package),
+    )
+    findings: list[AdvisoryFinding] = []
+    for advisory in ordered_advisories:
+        for entry in ordered_entries:
+            if entry.ecosystem != advisory.ecosystem:
+                continue
+            if entry.name != advisory.package:
+                continue
+            version = _pinned_version(entry.ecosystem, entry.spec)
+            if not version:
+                continue
+            if not version_matches(version, advisory.affected):
+                continue
+            target = f"{entry.ecosystem}/{entry.name} {version}"
+            evidence = (
+                f"{advisory.advisory_id} 命中 {target}"
+                f"（{_loc(entry.source, entry.line)}）；受影响区间 "
+                f"{advisory.affected}；通告来源 {advisory.source} "
+                f"@ {advisory.observed_at}"
+            )
+            if advisory.fixed_version:
+                recommendation = (
+                    f"人工核对通告与版本证据；确认是否升级至修复版本 "
+                    f"{advisory.fixed_version} 或替换依赖（离线版本匹配不等于漏洞已复现）。")
+            else:
+                recommendation = (
+                    "人工核对通告与版本证据；确认是否升级或替换依赖"
+                    "（离线版本匹配不等于漏洞已复现）。")
+            findings.append(AdvisoryFinding(
+                finding_id=_advisory_finding_id(
+                    advisory.advisory_id, entry.ecosystem, entry.name,
+                    version, entry.source),
+                ecosystem=entry.ecosystem,
+                name=entry.name,
+                version=version,
+                advisory_id=advisory.advisory_id,
+                severity=advisory.severity,
+                affected=advisory.affected,
+                fixed_version=advisory.fixed_version,
+                advisory_source=advisory.source,
+                observed_at=advisory.observed_at,
+                reason="离线通告快照的受影响区间包含当前精确锁定版本",
+                evidence=evidence,
+                source=entry.source,
+                recommendation=recommendation,
+            ))
+    return tuple(findings)
+
+
 __all__ = [
+    "AdvisoryFinding",
     "DEPENDENCY_RULES",
     "DependencyEntry",
     "DependencyFinding",
@@ -416,6 +539,7 @@ __all__ = [
     "ManifestScan",
     "dependency_rules_fingerprint",
     "discover_manifests",
+    "match_advisories",
     "parse_manifest",
     "parse_package_json",
     "parse_requirements",
