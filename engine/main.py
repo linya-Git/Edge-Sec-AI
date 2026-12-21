@@ -1368,13 +1368,22 @@ def _run_host(argv: list[str]) -> int:
     except (ConnectorError, ValueError) as exc:
         print(f"错误：快照不可用：{exc}", file=sys.stderr)
         return EXIT_USAGE
+    from .contracts.host import host_contracts
+
     detector = HostDetector()
     findings = detector.detect(snapshots)
+    snapshots_by_key = {snapshot.host_key: snapshot for snapshot in snapshots}
+    finding_rows = []
     by_severity: dict[str, int] = {}
     by_rule: dict[str, int] = {}
     for finding in findings:
         by_severity[finding.severity] = by_severity.get(finding.severity, 0) + 1
         by_rule[finding.rule_id] = by_rule.get(finding.rule_id, 0) + 1
+        snapshot = snapshots_by_key[finding.host_key]
+        row = finding.to_dict()
+        row["contracts"] = host_contracts(
+            finding, rule_version=detector.fingerprint, snapshot=snapshot)
+        finding_rows.append(row)
     summary = {
         "hosts": len(snapshots),
         "findings": len(findings),
@@ -1389,7 +1398,7 @@ def _run_host(argv: list[str]) -> int:
             "rules_fingerprint": detector.fingerprint,
         },
         "summary": summary,
-        "findings": [finding.to_dict() for finding in findings],
+        "findings": finding_rows,
     }
     if args.json:
         print(json.dumps(report, ensure_ascii=False), flush=True)
