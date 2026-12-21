@@ -398,6 +398,42 @@ class ParseCargoTomlTest(unittest.TestCase):
                          ["Cargo.toml", "go.mod"])
 
 
+class ParseCargoLockTest(unittest.TestCase):
+    def test_external_pinned_parsed_and_workspace_skipped(self):
+        from engine.detect.deps import parse_cargo_lock
+
+        entries = parse_cargo_lock(
+            'version = 3\n\n'
+            '[[package]]\nname = "demo"\nversion = "0.1.0"\n\n'
+            '[[package]]\nname = "serde"\nversion = "1.0.210"\n'
+            'source = "registry+https://github.com/rust-lang/crates.io-index"\n\n'
+            '[[package]]\nname = "MyCrate"\nversion = "2.0.0-rc.1"\n'
+            'source = "git+https://example.invalid/repo"\n',
+            "Cargo.lock")
+        self.assertEqual(
+            [(e.ecosystem, e.name, e.spec) for e in entries],
+            [("cargo", "serde", "1.0.210"),
+             ("cargo", "mycrate", "2.0.0-rc.1")])
+        self.assertEqual(DepsDetector().detect(entries), ())
+
+    def test_bad_inputs_rejected_without_raw(self):
+        from engine.detect.deps import parse_cargo_lock
+
+        for text in (
+            "[[[ secret-token",
+            'package = "x"\n',
+            '[package]\nname = "x"\nversion = "1.0.0"\n',
+            '[[package]]\nsource = "s"\nname = "x"\n'
+            'version = "latest-secret-token"\n',
+            '[[package]]\nsource = "s"\nversion = "1.0.0"\n',
+            '[[package]]\nsource = "s"\nname = "x"\nversion = 1\n',
+        ):
+            with self.subTest(text=text):
+                with self.assertRaises(ManifestError) as ctx:
+                    parse_cargo_lock(text, "Cargo.lock")
+                self.assertNotIn("secret-token", str(ctx.exception))
+
+
 class ScanManifestsTest(unittest.TestCase):
     def test_scan_skips_excluded_dirs_and_reports_counts(self):
         with tempfile.TemporaryDirectory() as td:

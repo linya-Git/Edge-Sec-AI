@@ -2,6 +2,8 @@
 
 口径：
 - 只读、离线；通告来自外部导出，不联网拉取、不调用漏洞库 API；
+- 生态支持 `pypi` / `npm` / `golang` / `cargo`；包名统一小写（PyPI 再把
+  `_`/`.` 归一为 `-`）；版本匹配只比较数字段，不猜测伪版本/范围语义；
 - 失败关闭：未知/缺字段、类型不对、取值越界、超长、重复通告一律拒绝，
   错误只带行号/字段名；
 - `affected` 只接受简单比较器组合（逗号分隔，AND 语义），解析失败即拒绝，
@@ -20,7 +22,7 @@ ADVISORY_SCHEMA_VERSION = "1.0"
 MAX_TEXT_CHARS = 128
 MAX_SUMMARY_CHARS = 512
 MAX_RECORDS = 1000
-ECOSYSTEMS = ("pypi", "npm")
+ECOSYSTEMS = ("pypi", "npm", "golang", "cargo")
 SEVERITIES = ("low", "medium", "high", "critical")
 _VERSION_RE = re.compile(
     r"^(\d+(?:\.\d+){0,5})(?:[-+]?[A-Za-z][A-Za-z0-9.-]*)?$")

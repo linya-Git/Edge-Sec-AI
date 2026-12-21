@@ -172,6 +172,45 @@ class AdvisoryMatchTest(unittest.TestCase):
         self.assertIn("升级或替换依赖", matches[0].recommendation)
         self.assertEqual(matches[0].to_dict()["advisory_source"], "test-export")
 
+    def test_golang_and_cargo_exact_entries_match(self):
+        entries = self._entries({
+            "go.mod": "module example.com/app\n\nrequire (\n"
+                      "\tgithub.com/gin-gonic/gin v1.10.0\n)\n",
+            "Cargo.lock": '[[package]]\nname = "serde"\nversion = "1.0.210"\n'
+                          'source = "registry+https://example.invalid"\n',
+        })
+        advisories = [
+            Advisory.from_dict(_adv(
+                advisory_id="ADV-GO", ecosystem="golang",
+                package="github.com/gin-gonic/gin",
+                affected=">=1.9.0,<1.10.1")),
+            Advisory.from_dict(_adv(
+                advisory_id="ADV-CARGO", ecosystem="cargo", package="serde",
+                affected=">=1.0.0,<1.0.211")),
+        ]
+        matches = match_advisories(entries, advisories)
+        self.assertEqual(
+            [(m.advisory_id, m.ecosystem, m.name, m.version, m.source)
+             for m in matches],
+            [("ADV-CARGO", "cargo", "serde", "1.0.210", "Cargo.lock"),
+             ("ADV-GO", "golang", "github.com/gin-gonic/gin", "1.10.0",
+              "go.mod")])
+
+    def test_cargo_toml_bare_range_and_go_pseudo_version_skipped(self):
+        entries = self._entries({
+            "Cargo.toml": '[dependencies]\nserde = "1.0.210"\n',
+            "go.mod": "require github.com/x/y v0.0.0-20240101000000-abcdef\n",
+        })
+        advisories = [
+            Advisory.from_dict(_adv(
+                advisory_id="ADV-CARGO", ecosystem="cargo", package="serde",
+                affected=">=1.0.0,<2.0.0")),
+            Advisory.from_dict(_adv(
+                advisory_id="ADV-GO", ecosystem="golang",
+                package="github.com/x/y", affected=">=0.0.0")),
+        ]
+        self.assertEqual(match_advisories(entries, advisories), ())
+
     def test_multiple_advisories_sorted_and_ids_stable(self):
         entries = self._entries({"requirements.txt": "requests==2.31.0\n"})
         advisories = [
@@ -479,7 +518,7 @@ class AdvisoryGateTest(unittest.TestCase):
 
         result = run_gate()
         self.assertTrue(result["ok"], result["mismatches"])
-        self.assertEqual(result["case_count"], 14)
+        self.assertEqual(result["case_count"], 18)
         self.assertEqual(result["failed"], 0)
 
 
