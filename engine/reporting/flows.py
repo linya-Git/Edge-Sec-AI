@@ -32,8 +32,14 @@ def _compliance(report: dict) -> dict:
 
 def _target(finding: dict) -> str:
     if finding.get("flow_id"):
-        return f"{finding.get('src_ip')} → {finding.get('dst_ip')}:{finding.get('dst_port')}"
-    return f"源 {finding.get('src_ip')}（聚合）"
+        target = f"{finding.get('src_ip')} → {finding.get('dst_ip')}:{finding.get('dst_port')}"
+    else:
+        target = f"源 {finding.get('src_ip')}（聚合）"
+    device = finding.get("device") or {}
+    label = device.get("device_class") or ""
+    if label:
+        target += f"（{label}）"
+    return target
 
 
 def _compliance_rows(compliance: dict) -> list[tuple[str, int, str]]:

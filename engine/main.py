@@ -200,6 +200,8 @@ def build_flow_parser() -> argparse.ArgumentParser:
     parser.add_argument("input", nargs="?", help="离线网络流快照 JSONL")
     parser.add_argument("--max-records", type=int, default=1000,
                         help="最多读取流记录数（默认 1000）")
+    parser.add_argument("--inventory", metavar="PATH",
+                        help="被动发现设备快照 JSONL（按 IP 关联设备元数据）")
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
     parser.add_argument("--out-md", metavar="PATH", help="Markdown 报告输出路径")
     parser.add_argument("--trace", metavar="PATH",
@@ -906,6 +908,19 @@ def _run_flow(argv: list[str]) -> int:
     except (ConnectorError, ValueError) as exc:
         print(f"错误：快照不可用：{exc}", file=sys.stderr)
         return EXIT_USAGE
+    devices_by_ip = {}
+    if args.inventory:
+        from .connectors import InventoryConnector
+
+        try:
+            observations = InventoryConnector(
+                args.inventory, max_records=args.max_records
+            ).records()
+        except (ConnectorError, ValueError) as exc:
+            print(f"错误：设备快照不可用：{exc}", file=sys.stderr)
+            return EXIT_USAGE
+        for observation in observations:
+            devices_by_ip[observation.ip] = observation
     from .contracts.flows import flow_contracts
 
     detector = FlowDetector()
@@ -928,6 +943,15 @@ def _run_flow(argv: list[str]) -> int:
             finding, rule_version=detector.fingerprint, flow=flow,
             src_ports=ports_by_src.get(finding.src_ip, ()),
         )
+        target_ip = flow.dst_ip if flow is not None else finding.src_ip
+        device = devices_by_ip.get(target_ip)
+        if device is not None:
+            row["device"] = {
+                "ip": device.ip,
+                "device_class": device.device_class,
+                "vendor": device.vendor,
+                "observation_id": device.observation_id,
+            }
         if args.trace:
             from .casework.flow_case import run_flow_case
 
@@ -943,6 +967,7 @@ def _run_flow(argv: list[str]) -> int:
         "findings": len(findings),
         "by_severity": dict(sorted(by_severity.items())),
         "by_rule": dict(sorted(by_rule.items())),
+        "with_device_context": sum(1 for row in finding_rows if "device" in row),
     }
     from .reporting.compliance import build_flow_compliance
     from .reporting.flows import render_flow_html, render_flow_markdown
@@ -979,15 +1004,20 @@ def _run_flow(argv: list[str]) -> int:
     if args.json:
         print(json.dumps(report, ensure_ascii=False), flush=True)
     else:
-        for finding in findings:
+        for row in finding_rows:
             target = (
-                f"{finding.src_ip} → {finding.dst_ip}:{finding.dst_port}"
-                if finding.flow_id else f"源 {finding.src_ip}（聚合）"
+                f"{row['src_ip']} → {row['dst_ip']}:{row['dst_port']}"
+                if row["flow_id"] else f"源 {row['src_ip']}（聚合）"
+            )
+            device = row.get("device") or {}
+            device_text = (
+                f" · 设备 {device.get('device_class') or device.get('ip')}"
+                if device else ""
             )
             print(
-                f"[{finding.severity}] {finding.category}：{finding.reason}"
-                f"（{finding.evidence}）· {target} · {finding.finding_id} · "
-                f"{finding.verification_status}",
+                f"[{row['severity']}] {row['category']}：{row['reason']}"
+                f"（{row['evidence']}）· {target}{device_text} · "
+                f"{row['finding_id']} · {row['verification_status']}",
                 flush=True,
             )
         print(
