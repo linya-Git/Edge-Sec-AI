@@ -60,6 +60,18 @@ FLOW_CATEGORY_CONTROLS: dict[str, tuple[str, ...]] = {
 }
 
 
+# 云配置规则类别 → 控制项编号（与日志/被动快照/网络流类别分开，避免混用）。
+CLOUD_CATEGORY_CONTROLS: dict[str, tuple[str, ...]] = {
+    "公共存储暴露": ("8.1.4.2", "8.1.4.8"),
+    "存储未加密": ("8.1.4.8",),
+    "数据库公网暴露": ("8.1.4.2", "8.1.4.4"),
+    "管理端口暴露": ("8.1.4.1", "8.1.4.4"),
+    "数据库端口暴露": ("8.1.4.2", "8.1.4.4"),
+    "容器/K8s 暴露": ("8.1.4.2", "8.1.4.4"),
+    "公网实例暴露": ("8.1.4.4",),
+}
+
+
 def control_title(control_id: str) -> str:
     name = CONTROL_TITLES.get(control_id)
     return f"{control_id} {name}" if name else control_id
@@ -78,6 +90,11 @@ def inventory_category_controls(category: str) -> tuple[str, ...]:
 def flow_category_controls(category: str) -> tuple[str, ...]:
     """网络流类别对应的控制项编号；未知类别返回空元组（不猜测）。"""
     return FLOW_CATEGORY_CONTROLS.get(category, ())
+
+
+def cloud_category_controls(category: str) -> tuple[str, ...]:
+    """云配置类别对应的控制项编号；未知类别返回空元组（不猜测）。"""
+    return CLOUD_CATEGORY_CONTROLS.get(category, ())
 
 
 def build_compliance(rows: list[dict]) -> dict:
@@ -171,17 +188,49 @@ def build_flow_compliance(findings: list[dict]) -> dict:
     }
 
 
+def build_cloud_compliance(findings: list[dict]) -> dict:
+    """按云配置规则命中统计控制项（只看 findings 的类别元数据）。"""
+    controls: dict[str, dict] = {}
+    unmapped: set[str] = set()
+    for finding in findings or []:
+        category = finding.get("category") or "unknown"
+        refs = cloud_category_controls(category)
+        if not refs:
+            unmapped.add(category)
+            continue
+        for ref in refs:
+            entry = controls.setdefault(ref, {"count": 0, "categories": set()})
+            entry["count"] += 1
+            entry["categories"].add(category)
+    ordered = {
+        control_title(ref): {
+            "count": entry["count"],
+            "categories": sorted(entry["categories"]),
+        }
+        for ref, entry in sorted(controls.items())
+    }
+    return {
+        "standard": STANDARD,
+        "note": "参考映射，不构成合规结论；仅统计云配置规则命中，结论仍需人工复核。",
+        "controls": ordered,
+        "unmapped_categories": sorted(unmapped),
+    }
+
+
 __all__ = [
     "CATEGORY_CONTROLS",
+    "CLOUD_CATEGORY_CONTROLS",
     "CONTROL_TITLES",
     "FLOW_CATEGORY_CONTROLS",
     "INVENTORY_CATEGORY_CONTROLS",
     "NOTE",
     "STANDARD",
+    "build_cloud_compliance",
     "build_compliance",
     "build_flow_compliance",
     "build_inventory_compliance",
     "category_controls",
+    "cloud_category_controls",
     "control_title",
     "flow_category_controls",
     "inventory_category_controls",
