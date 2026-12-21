@@ -34,6 +34,24 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(rows[0]["total"], 3)
         self.assertEqual(rows[0]["backend"], "ollama")
 
+    def test_records_policy_metadata_fields(self):
+        logger = self._logger(_Clock(self.start))
+        logger.record(
+            "policy_check",
+            mode="policy",
+            target="host-1",
+            tier="read-only",
+            side_effect="read-only",
+            outcome="allowed",
+            raw_alert="Failed password for root",
+        )
+        row = json.loads(logger._path_for(self.start).read_text().splitlines()[0])
+        self.assertEqual(row["tier"], "read-only")
+        self.assertEqual(row["side_effect"], "read-only")
+        self.assertEqual(row["outcome"], "allowed")
+        self.assertNotIn("raw_alert", row)
+        self.assertNotIn("Failed password", str(row))
+
     def test_drops_unknown_fields(self):
         logger = self._logger(_Clock(self.start))
         logger.record("triage", secret_token="hunter2", raw_alert="Failed password for root")

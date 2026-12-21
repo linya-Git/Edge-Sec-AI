@@ -8,7 +8,9 @@ provider），只认 `PolicyRequest` 这组结构化字段；调用方负责把�
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Optional
 
+from engine.audit import AuditLogger
 from engine.policy.registry import AuthorizationRegistry
 
 # 三级分级，字面对应 AGENTS.md「权限与策略」行的「只读/非破坏/利用分级」：
@@ -35,10 +37,15 @@ class PolicyDecision:
 class PolicyGate:
     """所有主动/利用类请求的唯一校验入口；read-only 请求也经过这里，便于统一审计。"""
 
-    def __init__(self, registry: AuthorizationRegistry) -> None:
+    def __init__(
+        self,
+        registry: AuthorizationRegistry,
+        audit: Optional[AuditLogger] = None,
+    ) -> None:
         self.registry = registry
+        self.audit = audit
 
-    def check(self, request: PolicyRequest) -> PolicyDecision:
+    def _decide(self, request: PolicyRequest) -> PolicyDecision:
         if request.side_effect == "write":
             return PolicyDecision(False, "平台禁止写入/执行能力")
         if request.tier not in TIERS:
@@ -60,6 +67,20 @@ class PolicyGate:
                 False, f"资产 {request.asset_id} 没有覆盖 active 的有效书面授权"
             )
         return PolicyDecision(True, "命中有效授权范围")
+
+    def check(self, request: PolicyRequest) -> PolicyDecision:
+        decision = self._decide(request)
+        if self.audit is not None:
+            # 审计只落元数据（资产标识、分级、结果），不落请求原文或自由文本理由。
+            self.audit.record(
+                "policy_check",
+                mode="policy",
+                target=request.asset_id,
+                tier=request.tier,
+                side_effect=request.side_effect,
+                outcome="allowed" if decision.allowed else "denied",
+            )
+        return decision
 
 
 __all__ = ["PolicyDecision", "PolicyGate", "PolicyRequest", "TIERS"]

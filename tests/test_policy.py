@@ -5,9 +5,13 @@
 """
 from __future__ import annotations
 
+import json
+import tempfile
 import unittest
 from datetime import datetime, timezone
+from pathlib import Path
 
+from engine.audit import AuditLogger
 from engine.policy import (
     AuthorizationRegistry,
     AuthorizationScope,
@@ -234,6 +238,34 @@ class PolicyGateTest(unittest.TestCase):
             )
         )
         self.assertFalse(decision.allowed)
+
+    def test_check_records_metadata_only_audit(self):
+        with tempfile.TemporaryDirectory() as td:
+            logger = AuditLogger(Path(td) / "audit")
+            gate = PolicyGate(AuthorizationRegistry(), audit=logger)
+            gate.check(PolicyRequest(
+                asset_id="host-1", side_effect="read-only", tier="read-only"
+            ))
+            gate.check(PolicyRequest(
+                asset_id="host-1",
+                side_effect="active",
+                tier="active-non-destructive",
+            ))
+            files = list((Path(td) / "audit").glob("audit-*.jsonl"))
+            self.assertEqual(len(files), 1)
+            rows = [
+                json.loads(line)
+                for line in files[0].read_text(encoding="utf-8").splitlines()
+            ]
+        self.assertEqual(len(rows), 2)
+        self.assertTrue(all(row["event"] == "policy_check" for row in rows))
+        self.assertEqual(rows[0]["outcome"], "allowed")
+        self.assertEqual(rows[0]["tier"], "read-only")
+        self.assertEqual(rows[0]["side_effect"], "read-only")
+        self.assertEqual(rows[0]["target"], "host-1")
+        self.assertEqual(rows[1]["outcome"], "denied")
+        self.assertEqual(rows[1]["tier"], "active-non-destructive")
+        self.assertEqual(rows[1]["side_effect"], "active")
 
 
 if __name__ == "__main__":

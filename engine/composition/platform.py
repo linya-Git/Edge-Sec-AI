@@ -194,6 +194,7 @@ def build_platform(
     log_file: str | Path | None = None,
     code_root: str | Path | None = None,
     authorizations: AuthorizationRegistry | None = None,
+    audit=None,
 ) -> Platform:
     """装配内置 provider/pack 与策略门；装配期失败直接抛出，不静默降级。"""
     registry = ProviderRegistry()
@@ -204,7 +205,7 @@ def build_platform(
     for pack in _packs():
         packs.register(pack)
     packs.validate_all(registry)
-    policy = PolicyGate(authorizations or AuthorizationRegistry())
+    policy = PolicyGate(authorizations or AuthorizationRegistry(), audit=audit)
     return Platform(providers=registry, packs=packs, policy=policy)
 
 

@@ -34,6 +34,8 @@ TEXT_FIELDS = {
     "decision",   # approve / reject / executed / rolled_back
     "risk",       # low / medium / high
     "level",      # L0 / L1 / L2
+    "tier",       # 策略分级：read-only / active-non-destructive / exploitation
+    "side_effect",  # 能力副作用：read-only / active
 }
 INT_FIELDS = {
     "total",
