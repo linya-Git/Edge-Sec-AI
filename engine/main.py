@@ -877,13 +877,27 @@ def _run_flow(argv: list[str]) -> int:
     except (ConnectorError, ValueError) as exc:
         print(f"错误：快照不可用：{exc}", file=sys.stderr)
         return EXIT_USAGE
+    from .contracts.flows import flow_contracts
+
     detector = FlowDetector()
     findings = detector.detect(flows)
+    flows_by_id = {flow.flow_id: flow for flow in flows}
+    ports_by_src: dict[str, set[int]] = {}
+    for flow in flows:
+        ports_by_src.setdefault(flow.src_ip, set()).add(flow.dst_port)
+    finding_rows = []
     by_severity: dict[str, int] = {}
     by_rule: dict[str, int] = {}
     for finding in findings:
         by_severity[finding.severity] = by_severity.get(finding.severity, 0) + 1
         by_rule[finding.rule_id] = by_rule.get(finding.rule_id, 0) + 1
+        row = finding.to_dict()
+        flow = flows_by_id.get(finding.flow_id) if finding.flow_id else None
+        row["contracts"] = flow_contracts(
+            finding, rule_version=detector.fingerprint, flow=flow,
+            src_ports=ports_by_src.get(finding.src_ip, ()),
+        )
+        finding_rows.append(row)
     summary = {
         "flows": len(flows),
         "findings": len(findings),
@@ -899,7 +913,7 @@ def _run_flow(argv: list[str]) -> int:
                 "rules_fingerprint": detector.fingerprint,
             },
             "summary": summary,
-            "findings": [finding.to_dict() for finding in findings],
+            "findings": finding_rows,
         }
         print(json.dumps(report, ensure_ascii=False), flush=True)
     else:
