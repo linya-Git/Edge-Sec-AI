@@ -145,6 +145,45 @@ class OverviewCliTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("域 依赖清单检测：条目 2 · 发现 6", out)
 
+    def test_overview_deps_with_advisories_includes_matches(self):
+        code, out, err = self._run([
+            "overview", "--deps", "examples/supply-chain",
+            "--advisories", "examples/advisories.jsonl", "--json"])
+        self.assertEqual(code, 1, err)
+        report = json.loads(out)
+        entry = report["domains"][0]
+        self.assertEqual(entry["findings"], 8)
+        self.assertEqual(entry["by_severity"], {"high": 4, "medium": 4})
+        targets = [row["target"] for row in entry["rows"]]
+        self.assertIn("pypi/requests 2.31.0", targets)
+        self.assertIn("npm/express 4.18.2", targets)
+        self.assertEqual(
+            report["compliance"]["controls"]["8.1.4.4 入侵防范"]["count"], 8)
+        self.assertEqual(
+            report["summary"]["by_severity"], {"high": 4, "medium": 4})
+        code, out, _ = self._run([
+            "overview", "--deps", "examples/supply-chain",
+            "--advisories", "examples/advisories.jsonl"])
+        self.assertEqual(code, 1)
+        self.assertIn("已知漏洞通告命中", out)
+        self.assertIn("域 依赖清单检测：条目 2 · 发现 8", out)
+
+    def test_overview_advisories_requires_deps_and_reports_bad_file(self):
+        code, _, err = self._run([
+            "overview", "--code", "examples/vulnerable",
+            "--advisories", "examples/advisories.jsonl"])
+        self.assertEqual(code, 2)
+        self.assertIn("--advisories 需要同时指定 --deps", err)
+        with tempfile.TemporaryDirectory() as td:
+            bad = Path(td) / "bad.jsonl"
+            bad.write_text('{"advisory_id": "secret-token"}\n', encoding="utf-8")
+            code, _, err = self._run([
+                "overview", "--deps", "examples/supply-chain",
+                "--advisories", str(bad)])
+        self.assertEqual(code, 2)
+        self.assertIn("deps 输入不可用", err)
+        self.assertNotIn("secret-token", err)
+
     def test_overview_deps_missing_dir_returns_usage(self):
         with tempfile.TemporaryDirectory() as td:
             missing = Path(td) / "nope"

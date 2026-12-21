@@ -82,6 +82,31 @@ class RunpackCliTest(unittest.TestCase):
         self.assertEqual(report["summary"]["findings"], 8)
         self.assertEqual(report["summary"]["by_domain"]["deps"], 6)
 
+    def test_code_security_deps_with_advisories(self):
+        code, out, err = self._run([
+            "runpack", "code-security",
+            "--code", "examples/vulnerable",
+            "--deps", "examples/supply-chain",
+            "--advisories", "examples/advisories.jsonl", "--json",
+        ])
+        self.assertEqual(code, 1, err)
+        report = json.loads(out)
+        self.assertEqual(report["summary"]["by_domain"],
+                         {"code": 2, "deps": 8})
+        self.assertEqual(report["summary"]["findings"], 10)
+        deps_rows = report["domains"][1]["rows"]
+        self.assertEqual(
+            sum(1 for row in deps_rows
+                if row["category"] == "已知漏洞通告命中"), 2)
+
+    def test_runpack_advisories_requires_deps(self):
+        code, _, err = self._run([
+            "runpack", "code-security", "--code", "examples/vulnerable",
+            "--advisories", "examples/advisories.jsonl",
+        ])
+        self.assertEqual(code, 2)
+        self.assertIn("--advisories 需要同时指定 --deps", err)
+
     def test_deps_not_allowed_in_enterprise_pack(self):
         code, _, err = self._run([
             "runpack", "enterprise", "--deps", "examples/supply-chain",

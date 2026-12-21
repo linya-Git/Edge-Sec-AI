@@ -373,6 +373,24 @@ class UnifiedBuildTest(unittest.TestCase):
         merged = report["compliance"]["controls"]["8.1.4.4 入侵防范"]
         self.assertEqual(merged["count"], 2)
 
+    def test_deps_domain_includes_advisory_matches(self):
+        deps = _deps_report()
+        deps["advisory_matches"] = [{
+            "finding_id": "af-1", "ecosystem": "pypi", "name": "requests",
+            "version": "2.31.0", "advisory_id": "ADV-1",
+            "rule_id": "advisory_match", "category": "已知漏洞通告命中",
+            "severity": "high", "reason": "离线通告快照的受影响区间包含当前精确锁定版本",
+            "evidence": "ADV-1 命中 pypi/requests 2.31.0（requirements.txt:1）",
+            "source": "requirements.txt",
+            "verification_status": "UNCONFIRMED",
+        }]
+        report = build_unified_report({"deps": deps})
+        entry = report["domains"][0]
+        self.assertEqual(entry["findings"], 2)
+        self.assertEqual(entry["by_severity"], {"high": 2})
+        self.assertEqual(entry["rows"][1]["target"], "pypi/requests 2.31.0")
+        self.assertEqual(entry["rows"][1]["category"], "已知漏洞通告命中")
+
     def test_unknown_domain_is_ignored(self):
         report = build_unified_report({"unknown": _web_report()})
         self.assertEqual(report["domains"], [])

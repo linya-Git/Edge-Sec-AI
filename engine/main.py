@@ -331,6 +331,8 @@ def build_overview_parser() -> argparse.ArgumentParser:
     parser.add_argument("--web", metavar="PATH", help="离线 Web 访问日志快照 JSONL")
     parser.add_argument("--code", metavar="PATH", help="代码目录（SAST 粗筛，不调用模型）")
     parser.add_argument("--deps", metavar="PATH", help="代码/项目目录（离线依赖清单检测）")
+    parser.add_argument("--advisories", metavar="PATH",
+                        help="离线漏洞通告快照 JSONL（配合 --deps；命中仍为 UNCONFIRMED 候选）")
     parser.add_argument("--max-records", type=int, default=1000,
                         help="每个域最多读取记录数/文件数（默认 1000）")
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
@@ -356,6 +358,8 @@ def build_runpack_parser() -> argparse.ArgumentParser:
     parser.add_argument("--web", metavar="PATH", help="离线 Web 访问日志快照 JSONL")
     parser.add_argument("--code", metavar="PATH", help="代码目录（SAST 粗筛，不调用模型）")
     parser.add_argument("--deps", metavar="PATH", help="代码/项目目录（离线依赖清单检测）")
+    parser.add_argument("--advisories", metavar="PATH",
+                        help="离线漏洞通告快照 JSONL（配合 --deps；命中仍为 UNCONFIRMED 候选）")
     parser.add_argument("--max-records", type=int, default=1000,
                         help="每个域最多读取记录数/文件数（默认 1000）")
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
@@ -368,7 +372,7 @@ def build_deps_parser() -> argparse.ArgumentParser:
     """离线依赖清单检测子命令：只读清单→确定性配置卫生规则→候选发现。"""
     parser = argparse.ArgumentParser(
         prog="edge-secai deps",
-        description="离线依赖清单检测：只读 requirements*.txt / package.json→确定性规则→候选发现（不联网、不判定已知漏洞）。",
+        description="离线依赖清单检测：只读 requirements*.txt / package.json→确定性规则→候选发现（不联网；可选离线通告快照只做版本区间匹配，不确认漏洞）。",
     )
     parser.add_argument(DEPS_SUBCOMMAND, help="子命令字面量（deps）")
     parser.add_argument("input", nargs="?", help="代码/项目目录（扫描依赖清单）")
@@ -1431,16 +1435,25 @@ def _overview_web_report(path: str, max_records: int) -> dict:
     }
 
 
-def _overview_deps_report(path: str, max_records: int) -> dict:
-    from .detect.deps import DepsDetector, scan_manifests
+def _overview_deps_report(path: str, max_records: int,
+                          advisories_path: str | None = None) -> dict:
+    from .detect.deps import DepsDetector, match_advisories, scan_manifests
     from .reporting.compliance import build_deps_compliance
 
+    advisories = ()
+    if advisories_path:
+        from .connectors.advisories import AdvisoryConnector
+
+        advisories = tuple(AdvisoryConnector(advisories_path).records())
     scan = scan_manifests(path, max_files=max_records)
     detector = DepsDetector()
     findings = detector.detect(scan.entries)
     rows = [finding.to_dict() for finding in findings]
+    advisory_rows = [
+        match.to_dict() for match in match_advisories(scan.entries, advisories)
+    ]
     by_severity: dict[str, int] = {}
-    for row in rows:
+    for row in rows + advisory_rows:
         by_severity[row["severity"]] = by_severity.get(row["severity"], 0) + 1
     return {
         "schema_version": "1.0",
@@ -1455,9 +1468,12 @@ def _overview_deps_report(path: str, max_records: int) -> dict:
                 1 for e in scan.entries if e.kind == "package"),
             "findings": len(rows),
             "by_severity": dict(sorted(by_severity.items())),
+            "advisories": len(advisories),
+            "advisory_matches": len(advisory_rows),
         },
-        "compliance": build_deps_compliance(rows),
+        "compliance": build_deps_compliance(rows + advisory_rows),
         "findings": rows,
+        "advisory_matches": advisory_rows,
     }
 
 
@@ -1965,6 +1981,23 @@ def _run_deps(argv: list[str]) -> int:
     return EXIT_FINDINGS if findings or advisory_findings else EXIT_OK
 
 
+def apply_advisories(requested, args):
+    """把 --advisories 绑定到 deps 域构建器；未给 --deps 时返回 None 表示用法错误。"""
+    if not getattr(args, "advisories", None):
+        return requested
+    if not args.deps:
+        return None
+    updated = []
+    for domain, path, builder in requested:
+        if domain == "deps":
+            def bound(p, m, _adv=args.advisories):
+                return builder(p, m, advisories_path=_adv)
+            updated.append((domain, path, bound))
+        else:
+            updated.append((domain, path, builder))
+    return updated
+
+
 def _run_runpack(argv: list[str]) -> int:
     """包级统一运行：按垂直包声明的 provider 选择允许的域输入并出统一报告。"""
     from .connectors import ConnectorError
@@ -2028,8 +2061,11 @@ def _run_runpack(argv: list[str]) -> int:
     if args.max_records <= 0:
         print("错误：--max-records 必须为正", file=sys.stderr)
         return EXIT_USAGE
+    if args.advisories and not args.deps:
+        print("错误：--advisories 需要同时指定 --deps", file=sys.stderr)
+        return EXIT_USAGE
     parts: dict[str, dict] = {}
-    for domain, path, builder in requested:
+    for domain, path, builder in apply_advisories(requested, args):
         try:
             parts[domain] = builder(path, args.max_records)
         except _InputError:
@@ -2118,8 +2154,11 @@ def _run_overview(argv: list[str]) -> int:
     if args.max_records <= 0:
         print("错误：--max-records 必须为正", file=sys.stderr)
         return EXIT_USAGE
+    if args.advisories and not args.deps:
+        print("错误：--advisories 需要同时指定 --deps", file=sys.stderr)
+        return EXIT_USAGE
     parts: dict[str, dict] = {}
-    for domain, path, builder in requested:
+    for domain, path, builder in apply_advisories(requested, args):
         if not path:
             continue
         try:

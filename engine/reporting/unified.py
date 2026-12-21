@@ -87,6 +87,12 @@ def _iter_findings(domain: str, report: dict):
             for finding in device.get("findings") or []:
                 yield observation, finding
         return
+    if domain == "deps":
+        for finding in report.get("findings") or []:
+            yield None, finding
+        for match in report.get("advisory_matches") or []:
+            yield None, match
+        return
     for finding in report.get("findings") or []:
         yield None, finding
 

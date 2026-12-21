@@ -63,6 +63,8 @@ python3 -m engine.main overview --deps examples/supply-chain
 
 ```bash
 python3 -m engine.main deps examples/supply-chain --advisories examples/advisories.jsonl
+python3 -m engine.main overview --deps examples/supply-chain --advisories examples/advisories.jsonl
+python3 -m engine.main runpack code-security --deps examples/supply-chain --advisories examples/advisories.jsonl
 ```
 
 包级统一运行（按垂直包声明选择允许域并出统一报告，只读、离线）：
