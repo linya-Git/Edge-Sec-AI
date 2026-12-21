@@ -87,6 +87,66 @@ class ParsePackageJsonTest(unittest.TestCase):
             parse_package_json('{"dependencies": {"a": 1}}', "package.json")
 
 
+class ParsePyprojectTomlTest(unittest.TestCase):
+    def test_parses_project_optional_and_groups(self):
+        from engine.detect.deps import parse_pyproject_toml
+
+        entries = parse_pyproject_toml(
+            '[project]\n'
+            'name = "demo"\n'
+            'dependencies = ["requests==2.31.0", "flask>=2.0 ; python_version >= \'3.8\'"]\n'
+            '[project.optional-dependencies]\n'
+            'dev = ["pytest>=7.0"]\n'
+            'docs = ["PyYAML"]\n'
+            '[dependency-groups]\n'
+            'test = ["ruff", {include-group = "dev"}]\n',
+            "pyproject.toml")
+        self.assertEqual(
+            [(e.ecosystem, e.name, e.spec, e.line, e.kind) for e in entries],
+            [("pypi", "requests", "==2.31.0", 0, "package"),
+             ("pypi", "flask", ">=2.0", 0, "package"),
+             ("pypi", "pytest", ">=7.0", 0, "package"),
+             ("pypi", "pyyaml", "", 0, "package"),
+             ("pypi", "ruff", "", 0, "package")],
+        )
+
+    def test_bad_toml_and_bad_fields_rejected_without_raw(self):
+        from engine.detect.deps import parse_pyproject_toml
+
+        for text in (
+            "[[[ secret-token",
+            '[project]\ndependencies = "requests==2.31.0"\n',
+            '[project]\ndependencies = [1]\n',
+            '[project]\noptional-dependencies = ["x"]\n',
+            '[dependency-groups]\ntest = "ruff"\n',
+            'project = "x"\n',
+        ):
+            with self.subTest(text=text):
+                with self.assertRaises(ManifestError) as ctx:
+                    parse_pyproject_toml(text, "pyproject.toml")
+                self.assertNotIn("secret-token", str(ctx.exception))
+
+    def test_pyproject_is_discovered_and_detected(self):
+        with tempfile.TemporaryDirectory() as td:
+            Path(td, "pyproject.toml").write_text(
+                '[project]\ndependencies = ["requests==2.31.0", "flask>=2.0"]\n',
+                encoding="utf-8")
+            scan = scan_manifests(td)
+            self.assertEqual(scan.manifest_count, 1)
+            findings = DepsDetector().detect(scan.entries)
+            self.assertEqual([f.rule_id for f in findings],
+                             ["unpinned_dependency"])
+            self.assertEqual(findings[0].source, "pyproject.toml")
+            self.assertEqual(findings[0].evidence,
+                             "flask 版本声明 >=2.0（pyproject.toml）")
+
+    def test_invalid_pyproject_raises_manifest_error(self):
+        with tempfile.TemporaryDirectory() as td:
+            Path(td, "pyproject.toml").write_text("[[[", encoding="utf-8")
+            with self.assertRaises(ManifestError):
+                scan_manifests(td)
+
+
 class ScanManifestsTest(unittest.TestCase):
     def test_scan_skips_excluded_dirs_and_reports_counts(self):
         with tempfile.TemporaryDirectory() as td:
@@ -183,8 +243,8 @@ class DepsGateTest(unittest.TestCase):
         self.assertTrue(result["ok"], result["mismatches"])
         self.assertEqual(result["fingerprint"], "2a997e0f4845813a")
         self.assertEqual(result["rule_count"], 4)
-        self.assertEqual(result["case_count"], 12)
-        self.assertEqual(result["passed"], 12)
+        self.assertEqual(result["case_count"], 17)
+        self.assertEqual(result["passed"], 17)
 
 
 class DepsCliTest(unittest.TestCase):

@@ -10,3 +10,8 @@
 {"name": "duplicate-dependency-same-file", "files": {"requirements.txt": "requests==2.31.0\nRequests==2.30.0\n"}, "expect_rules": ["duplicate_dependency"]}
 {"name": "include-option-not-expanded-clean", "files": {"requirements.txt": "-r base.txt\n--hash=sha256:deadbeef\nrequests==2.31.0\n"}, "expect_rules": []}
 {"name": "multi-rule-order", "files": {"requirements.txt": "--extra-index-url http://mirror.example/simple\nflask\nrequests==2.31.0\nrequests>=2.0\n"}, "expect_rules": ["plaintext_source", "wildcard_dependency", "unpinned_dependency", "duplicate_dependency"]}
+{"name": "clean-pyproject-pinned", "files": {"pyproject.toml": "[project]\nname = \"demo\"\ndependencies = [\"requests==2.31.0\"]\n"}, "expect_rules": []}
+{"name": "pyproject-unpinned", "files": {"pyproject.toml": "[project]\nname = \"demo\"\ndependencies = [\"flask>=2.0 ; python_version >= '3.8'\"]\n"}, "expect_rules": ["unpinned_dependency"]}
+{"name": "pyproject-wildcard", "files": {"pyproject.toml": "[project]\nname = \"demo\"\ndependencies = [\"requests\"]\n"}, "expect_rules": ["wildcard_dependency"]}
+{"name": "pyproject-optional-duplicate", "files": {"pyproject.toml": "[project]\nname = \"demo\"\ndependencies = [\"requests==2.31.0\"]\n[project.optional-dependencies]\ndev = [\"requests>=2.0\", \"pytest==7.0.0\"]\n"}, "expect_rules": ["unpinned_dependency", "duplicate_dependency"]}
+{"name": "pyproject-dependency-groups", "files": {"pyproject.toml": "[dependency-groups]\ntest = [\"ruff\", {include-group = \"dev\"}]\n"}, "expect_rules": ["wildcard_dependency"]}

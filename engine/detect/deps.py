@@ -1,8 +1,10 @@
 """离线依赖清单（SCA 首片）解析与确定性规则：纯 CPU，不联网、不执行。
 
 口径：
-- 只读扫描目录内的 `requirements*.txt` 与 `package.json`，只提取依赖名、版本声明、
-  源文件相对路径与行号（元数据），不保存依赖清单原文；
+- 只读扫描目录内的 `requirements*.txt`、`package.json` 与 `pyproject.toml`（PEP 621
+  `project.dependencies`、`project.optional-dependencies` 与 PEP 735
+  `dependency-groups`），只提取依赖名、版本声明、源文件相对路径与行号（元数据；
+  TOML 清单无稳定行号记为 0），不保存依赖清单原文；
 - 配置卫生规则（明文依赖源 / 版本通配 / 版本未锁定 / 同一依赖多版本声明）之外，
   可选接离线通告快照做版本区间匹配；命中只是候选，证据须带通告 ID/来源/区间，
   仍标 UNCONFIRMED——版本字符串不等于漏洞存在，且只匹配精确锁定的版本声明，
@@ -16,6 +18,7 @@ import hashlib
 import json
 import os
 import re
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
@@ -98,17 +101,9 @@ def parse_requirements(text: str, relative: str) -> tuple[DependencyEntry, ...]:
                             source=relative, line=lineno, kind="index",
                         ))
             continue
-        req = line.split(";", 1)[0].strip()
-        match = _REQ_RE.match(req)
-        if not match:
-            continue
-        name = _normalize_name(match.group(1), "pypi")
-        spec = re.sub(r"\s+", " ", match.group(3)).strip()
-        spec = re.sub(r"^(==|>=|<=|!=|~=|===|>|<)\s+", r"\1", spec)
-        entries.append(DependencyEntry(
-            ecosystem="pypi", name=name, spec=spec,
-            source=relative, line=lineno,
-        ))
+        entry = _requirement_entry(line, relative, line=lineno)
+        if entry is not None:
+            entries.append(entry)
     return tuple(entries)
 
 
@@ -143,8 +138,88 @@ def parse_package_json(text: str, relative: str) -> tuple[DependencyEntry, ...]:
     return tuple(entries)
 
 
+def _requirement_entry(text: str, relative: str, *, line: int = 0
+                       ) -> DependencyEntry | None:
+    """把单条 PEP 508 依赖声明归一成 DependencyEntry；无法解析返回 None。"""
+    req = text.strip().split(";", 1)[0].strip()
+    if not req or len(req) > _MAX_MANIFEST_LINE_CHARS:
+        return None
+    match = _REQ_RE.match(req)
+    if not match:
+        return None
+    name = _normalize_name(match.group(1), "pypi")
+    spec = re.sub(r"\s+", " ", match.group(3)).strip()
+    spec = re.sub(r"^(==|>=|<=|!=|~=|===|>|<)\s+", r"\1", spec)
+    return DependencyEntry(
+        ecosystem="pypi", name=name, spec=spec, source=relative, line=line,
+    )
+
+
+def _string_list(value, relative: str, field: str) -> list[str]:
+    if not isinstance(value, list):
+        raise ManifestError(f"{relative}：字段 {field} 必须是数组")
+    items: list[str] = []
+    for item in value:
+        if not isinstance(item, str):
+            raise ManifestError(f"{relative}：字段 {field} 元素必须是字符串")
+        if len(item) > 256:
+            raise ManifestError(f"{relative}：字段 {field} 版本声明过长")
+        items.append(item)
+    return items
+
+
+def parse_pyproject_toml(text: str, relative: str
+                         ) -> tuple[DependencyEntry, ...]:
+    """解析 pyproject.toml 的 PEP 621 依赖与 PEP 735 依赖组（只读、不执行）。"""
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        raise ManifestError(f"{relative}：TOML 无法解析") from None
+    if not isinstance(data, dict):
+        raise ManifestError(f"{relative}：顶层必须是表")
+    entries: list[DependencyEntry] = []
+    project = data.get("project")
+    if project is not None:
+        if not isinstance(project, dict):
+            raise ManifestError(f"{relative}：字段 project 必须是表")
+        if "dependencies" in project:
+            for item in _string_list(
+                    project["dependencies"], relative, "project.dependencies"):
+                entry = _requirement_entry(item, relative)
+                if entry is not None:
+                    entries.append(entry)
+        optional = project.get("optional-dependencies")
+        if optional is not None:
+            if not isinstance(optional, dict):
+                raise ManifestError(
+                    f"{relative}：字段 project.optional-dependencies 必须是表")
+            for group in sorted(optional):
+                field = f"project.optional-dependencies.{group}"
+                for item in _string_list(optional[group], relative, field):
+                    entry = _requirement_entry(item, relative)
+                    if entry is not None:
+                        entries.append(entry)
+    groups = data.get("dependency-groups")
+    if groups is not None:
+        if not isinstance(groups, dict):
+            raise ManifestError(
+                f"{relative}：字段 dependency-groups 必须是表")
+        for group in sorted(groups):
+            if not isinstance(groups[group], list):
+                raise ManifestError(
+                    f"{relative}：字段 dependency-groups.{group} 必须是数组")
+            for item in groups[group]:
+                # PEP 735 允许 {include-group = "..."} 引用项，不是具体依赖，跳过。
+                if not isinstance(item, str):
+                    continue
+                entry = _requirement_entry(item, relative)
+                if entry is not None:
+                    entries.append(entry)
+    return tuple(entries)
+
+
 def _is_manifest_name(filename: str, relative: str) -> bool:
-    if filename == "package.json":
+    if filename in ("package.json", "pyproject.toml"):
         return True
     return filename.startswith("requirements") and filename.endswith(".txt")
 
@@ -181,6 +256,8 @@ def parse_manifest(relative: str, text: str) -> tuple[DependencyEntry, ...]:
     filename = relative.rsplit("/", 1)[-1]
     if filename == "package.json":
         return parse_package_json(text, relative)
+    if filename == "pyproject.toml":
+        return parse_pyproject_toml(text, relative)
     return parse_requirements(text, relative)
 
 
@@ -548,6 +625,7 @@ __all__ = [
     "match_advisories",
     "parse_manifest",
     "parse_package_json",
+    "parse_pyproject_toml",
     "parse_requirements",
     "scan_manifests",
 ]
