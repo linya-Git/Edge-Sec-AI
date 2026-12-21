@@ -116,6 +116,8 @@ def _validate_record(record: object, lineno: int) -> dict:
             raise TraceError(f"{where} case.alert 缺字段：{key}")
     if not isinstance(case["evidence"], list):
         raise TraceError(f"{where} case.evidence 不是数组")
+    if "contracts" in case and not isinstance(case["contracts"], dict):
+        raise TraceError(f"{where} case.contracts 不是对象")
     for item in case["evidence"]:
         if not isinstance(item, dict) or not isinstance(item.get("evidence_id"), str):
             raise TraceError(f"{where} evidence 项缺 evidence_id")

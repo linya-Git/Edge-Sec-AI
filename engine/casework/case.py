@@ -83,6 +83,7 @@ class Case:
     tool_calls: tuple[ToolCall, ...]
     summary: Summary
     failures: tuple[str, ...] = ()
+    contracts: Optional[dict] = None
 
     def alert_meta(self) -> dict:
         return {
@@ -114,6 +115,7 @@ class Case:
             "tool_calls": [call.to_dict() for call in self.tool_calls],
             "evidence": [item.to_dict() for item in self.evidence],
             "failures": list(self.failures),
+            **({"contracts": self.contracts} if self.contracts is not None else {}),
         }
 
     def to_dict(self) -> dict:
@@ -186,6 +188,8 @@ def run_case(
         evidence.append(item)
 
     detection = event.detection if event.detection else None
+    get_contracts = getattr(event, "contracts", None)
+    contracts = get_contracts().to_dict() if callable(get_contracts) else None
     shell = Case(
         case_id=make_case_id(alert),
         alert=alert,
@@ -197,6 +201,7 @@ def run_case(
         tool_calls=tuple(calls),
         summary=Summary(text=""),
         failures=tuple(failures),
+        contracts=contracts,
     )
     note = ""
     if failures:

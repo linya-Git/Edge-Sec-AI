@@ -258,6 +258,18 @@ class CaseTest(unittest.TestCase):
         self.assertNotIn("hunter2", blob)
         self.assertIn("message_sha256", case.payload()["alert"])
 
+    def test_payload_includes_contract_bundle(self):
+        event = _event()
+        case = run_case(event)
+        contracts = case.payload()["contracts"]
+        self.assertEqual(contracts, event.contracts().to_dict())
+        self.assertEqual(contracts["finding"]["verification_status"], "UNCONFIRMED")
+        self.assertEqual(len(contracts["evidence"]), 3)
+        self.assertTrue(contracts["plan"]["dry_run"])
+        benign = run_case(_event(message=UNKNOWN, verdict="unknown"))
+        self.assertIsNone(benign.payload()["contracts"]["finding"])
+        self.assertIsNone(benign.payload()["contracts"]["plan"])
+
     def test_tool_failure_recorded_and_noted(self):
         with mock.patch.object(ToolBox, "_alert_context",
                                side_effect=RuntimeError("boom")):
@@ -321,6 +333,23 @@ class TraceTest(unittest.TestCase):
         self.assertTrue(report.ok)
         self.assertEqual((report.checked, report.matched), (2, 2))
         self.assertEqual(report.skipped, ())
+
+    def test_trace_includes_contracts_and_replays(self):
+        case = run_case(_event())
+        path = self._write(case)
+        record = read_trace(path)[0]
+        self.assertEqual(record["case"]["contracts"], case.payload()["contracts"])
+        self.assertTrue(replay(path).ok)
+
+    def test_replay_detects_contract_tamper(self):
+        path = self._write(run_case(_event()))
+        record = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
+        record["case"]["contracts"]["finding"]["severity"] = "high"
+        path.write_text(json.dumps(record, ensure_ascii=False) + "\n",
+                        encoding="utf-8")
+        report = replay(path)
+        self.assertFalse(report.ok)
+        self.assertIn("载荷摘要", report.mismatches[0])
 
     def test_replay_detects_summary_tamper(self):
         path = self._write(run_case(_event()))
