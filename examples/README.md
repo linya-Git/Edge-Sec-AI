@@ -36,3 +36,9 @@ python3 -m engine.main doctor --cloud-file examples/cloud-resources.jsonl
 ```bash
 python3 -m engine.main doctor --web-file examples/web-access.jsonl
 ```
+
+跨域统一报告（一次汇总四类离线快照，只读、离线）：
+
+```bash
+python3 -m engine.main overview --inventory examples/passive-devices.jsonl --flow examples/network-flows.jsonl --cloud examples/cloud-resources.jsonl --web examples/web-access.jsonl --out-md /tmp/overview.md
+```

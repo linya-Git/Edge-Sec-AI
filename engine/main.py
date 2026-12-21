@@ -53,6 +53,7 @@ INVENTORY_SUBCOMMAND = "inventory"
 FLOW_SUBCOMMAND = "flow"
 CLOUD_SUBCOMMAND = "cloud"
 WEB_SUBCOMMAND = "web"
+OVERVIEW_SUBCOMMAND = "overview"
 
 
 def _is_scan(argv: list[str]) -> bool:
@@ -93,6 +94,10 @@ def _is_cloud(argv: list[str]) -> bool:
 
 def _is_web(argv: list[str]) -> bool:
     return bool(argv) and argv[0] == WEB_SUBCOMMAND
+
+
+def _is_overview(argv: list[str]) -> bool:
+    return bool(argv) and argv[0] == OVERVIEW_SUBCOMMAND
 
 
 
@@ -240,6 +245,25 @@ def build_cloud_parser() -> argparse.ArgumentParser:
                         help="把每条规则命中写成 case JSONL trace（元数据）")
     parser.add_argument("--replay", metavar="TRACE",
                         help="回放 cloud trace 文件（不重新检测）")
+    parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
+    parser.add_argument("--out-md", metavar="PATH", help="Markdown 报告输出路径")
+    parser.add_argument("--json", action="store_true", help="输出 JSON")
+    return parser
+
+
+def build_overview_parser() -> argparse.ArgumentParser:
+    """跨域统一报告子命令：一次汇总多个域快照的确定性规则发现。"""
+    parser = argparse.ArgumentParser(
+        prog="edge-secai overview",
+        description="跨域统一报告：汇总被动设备/网络流/云配置/Web 访问日志快照的确定性规则发现（只读、离线、干跑）。",
+    )
+    parser.add_argument(OVERVIEW_SUBCOMMAND, help="子命令字面量（overview）")
+    parser.add_argument("--inventory", metavar="PATH", help="被动发现设备快照 JSONL")
+    parser.add_argument("--flow", metavar="PATH", help="离线网络流快照 JSONL")
+    parser.add_argument("--cloud", metavar="PATH", help="离线云资源配置快照 JSONL")
+    parser.add_argument("--web", metavar="PATH", help="离线 Web 访问日志快照 JSONL")
+    parser.add_argument("--max-records", type=int, default=1000,
+                        help="每个域最多读取记录数（默认 1000）")
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
     parser.add_argument("--out-md", metavar="PATH", help="Markdown 报告输出路径")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
@@ -540,6 +564,8 @@ def run(argv: list[str] | None = None) -> int:
         return _run_cloud(argv)
     if _is_web(argv):
         return _run_web(argv)
+    if _is_overview(argv):
+        return _run_overview(argv)
     return _run_alert(argv)
 
 
@@ -1088,6 +1114,194 @@ def _run_flow(argv: list[str]) -> int:
             flush=True,
         )
     return EXIT_FINDINGS if findings else EXIT_OK
+
+
+def _overview_inventory_report(path: str, max_records: int) -> dict:
+    from .connectors import ConnectorError, InventoryConnector
+    from .detect.inventory import InventoryDetector
+    from .reporting.compliance import build_inventory_compliance
+
+    observations = InventoryConnector(path, max_records=max_records).records()
+    detector = InventoryDetector()
+    devices = []
+    by_severity: dict[str, int] = {}
+    total = 0
+    for observation in observations:
+        findings = detector.detect(observation)
+        rows = []
+        for finding in findings:
+            by_severity[finding.severity] = by_severity.get(finding.severity, 0) + 1
+            rows.append(finding.to_dict())
+        total += len(rows)
+        devices.append({
+            "observation": observation.to_dict(), "findings": rows,
+        })
+    return {
+        "schema_version": "1.0",
+        "detector": {
+            "rule_count": detector.count,
+            "rules_fingerprint": detector.fingerprint,
+        },
+        "summary": {
+            "devices": len(observations), "findings": total,
+            "by_severity": dict(sorted(by_severity.items())),
+        },
+        "compliance": build_inventory_compliance(devices),
+        "devices": devices,
+    }
+
+
+def _overview_flow_report(path: str, max_records: int) -> dict:
+    from .connectors import FlowConnector
+    from .detect.flows import FlowDetector
+    from .reporting.compliance import build_flow_compliance
+
+    flows = FlowConnector(path, max_records=max_records).records()
+    detector = FlowDetector()
+    findings = detector.detect(flows)
+    rows = [finding.to_dict() for finding in findings]
+    by_severity: dict[str, int] = {}
+    for row in rows:
+        by_severity[row["severity"]] = by_severity.get(row["severity"], 0) + 1
+    return {
+        "schema_version": "1.0",
+        "detector": {
+            "rule_count": detector.count,
+            "rules_fingerprint": detector.fingerprint,
+        },
+        "summary": {
+            "flows": len(flows), "findings": len(rows),
+            "by_severity": dict(sorted(by_severity.items())),
+        },
+        "compliance": build_flow_compliance(rows),
+        "findings": rows,
+    }
+
+
+def _overview_cloud_report(path: str, max_records: int) -> dict:
+    from .connectors import CloudConnector
+    from .detect.cloud import CloudDetector
+    from .reporting.compliance import build_cloud_compliance
+
+    resources = CloudConnector(path, max_records=max_records).records()
+    detector = CloudDetector()
+    findings = detector.detect(resources)
+    rows = [finding.to_dict() for finding in findings]
+    by_severity: dict[str, int] = {}
+    for row in rows:
+        by_severity[row["severity"]] = by_severity.get(row["severity"], 0) + 1
+    return {
+        "schema_version": "1.0",
+        "detector": {
+            "rule_count": detector.count,
+            "rules_fingerprint": detector.fingerprint,
+        },
+        "summary": {
+            "resources": len(resources), "findings": len(rows),
+            "by_severity": dict(sorted(by_severity.items())),
+        },
+        "compliance": build_cloud_compliance(rows),
+        "findings": rows,
+    }
+
+
+def _overview_web_report(path: str, max_records: int) -> dict:
+    from .connectors import WebAccessConnector
+    from .detect.web import WebDetector
+    from .reporting.compliance import build_web_compliance
+
+    records = WebAccessConnector(path, max_records=max_records).records()
+    detector = WebDetector()
+    findings = detector.detect(records)
+    rows = [finding.to_dict() for finding in findings]
+    by_severity: dict[str, int] = {}
+    for row in rows:
+        by_severity[row["severity"]] = by_severity.get(row["severity"], 0) + 1
+    return {
+        "schema_version": "1.0",
+        "detector": {
+            "rule_count": detector.count,
+            "rules_fingerprint": detector.fingerprint,
+        },
+        "summary": {
+            "records": len(records), "findings": len(rows),
+            "by_severity": dict(sorted(by_severity.items())),
+        },
+        "compliance": build_web_compliance(rows),
+        "findings": rows,
+    }
+
+
+def _run_overview(argv: list[str]) -> int:
+    """跨域统一报告：一次汇总多个域快照的确定性规则发现（只读、离线、干跑）。"""
+    from .connectors import ConnectorError
+    from .reporting.unified import (
+        DOMAIN_LABELS,
+        build_unified_report,
+        render_unified_html,
+        render_unified_markdown,
+    )
+
+    args = build_overview_parser().parse_args(argv)
+    requested = [
+        ("inventory", args.inventory, _overview_inventory_report),
+        ("flow", args.flow, _overview_flow_report),
+        ("cloud", args.cloud, _overview_cloud_report),
+        ("web", args.web, _overview_web_report),
+    ]
+    if not any(path for _, path, _ in requested):
+        print("错误：至少需要一个域的输入（--inventory/--flow/--cloud/--web）",
+              file=sys.stderr)
+        return EXIT_USAGE
+    if args.max_records <= 0:
+        print("错误：--max-records 必须为正", file=sys.stderr)
+        return EXIT_USAGE
+    parts: dict[str, dict] = {}
+    for domain, path, builder in requested:
+        if not path:
+            continue
+        try:
+            parts[domain] = builder(path, args.max_records)
+        except (ConnectorError, ValueError) as exc:
+            print(f"错误：{domain} 快照不可用：{exc}", file=sys.stderr)
+            return EXIT_USAGE
+    report = build_unified_report(parts)
+    try:
+        if args.out_html:
+            Path(args.out_html).write_text(
+                render_unified_html(report), encoding="utf-8")
+        if args.out_md:
+            Path(args.out_md).write_text(
+                render_unified_markdown(report), encoding="utf-8")
+    except OSError as exc:
+        print(f"错误：报告写入失败：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False), flush=True)
+    else:
+        for entry in report["domains"]:
+            severity = "、".join(
+                f"{k}×{v}" for k, v in entry["by_severity"].items()
+            ) or "—"
+            print(
+                f"域 {DOMAIN_LABELS[entry['domain']]}：条目 {entry['items']} · "
+                f"发现 {entry['findings']} · 级别 {severity} · "
+                f"规则 {entry['rule_count']} 条 · 指纹 {entry['rules_fingerprint']}",
+                flush=True,
+            )
+            for row in entry["rows"]:
+                print(
+                    f"  [{row['severity']}] {row['category']}：{row['reason']}"
+                    f"（{row['evidence']}）· {row['target']} · "
+                    f"{row['finding_id']} · {row['verification_status']}",
+                    flush=True,
+                )
+        summary = report["summary"]
+        print(
+            f"域 {summary['domains']} 个 · 发现 {summary['findings']} 条",
+            flush=True,
+        )
+    return EXIT_FINDINGS if report["summary"]["findings"] else EXIT_OK
 
 
 def _run_web(argv: list[str]) -> int:

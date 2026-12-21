@@ -1,0 +1,121 @@
+"""跨域统一报告 CLI（overview）：多域快照汇总、退出码与错误处理单测。"""
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from engine import main as engine_main
+
+_ALL_ARGS = [
+    "--inventory", "examples/passive-devices.jsonl",
+    "--flow", "examples/network-flows.jsonl",
+    "--cloud", "examples/cloud-resources.jsonl",
+    "--web", "examples/web-access.jsonl",
+]
+
+
+class OverviewCliTest(unittest.TestCase):
+    def _run(self, argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = engine_main.run(argv)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_overview_all_examples_json_and_text(self):
+        code, out, err = self._run(["overview", *_ALL_ARGS, "--json"])
+        self.assertEqual(code, 1, err)
+        report = json.loads(out)
+        self.assertEqual([d["domain"] for d in report["domains"]],
+                         ["inventory", "flow", "cloud", "web"])
+        self.assertEqual(report["summary"]["domains"], 4)
+        self.assertEqual(report["summary"]["findings"], 11)
+        self.assertEqual(report["summary"]["by_domain"],
+                         {"inventory": 4, "flow": 2, "cloud": 3, "web": 2})
+        self.assertIn("8.1.4.4 入侵防范", report["compliance"]["controls"])
+        code, out, _ = self._run(["overview", *_ALL_ARGS])
+        self.assertEqual(code, 1)
+        self.assertIn("域 4 个 · 发现 11 条", out)
+        self.assertIn("Web 访问日志检测", out)
+        self.assertIn("UNCONFIRMED", out)
+
+    def test_overview_writes_html_and_markdown(self):
+        with tempfile.TemporaryDirectory() as td:
+            html_path = Path(td) / "overview.html"
+            md_path = Path(td) / "overview.md"
+            code, _, _ = self._run([
+                "overview", *_ALL_ARGS,
+                "--out-html", str(html_path), "--out-md", str(md_path),
+            ])
+            self.assertEqual(code, 1)
+            page = html_path.read_text(encoding="utf-8")
+            self.assertIn("Sec-AI 跨域统一检测报告", page)
+            self.assertIn("被动设备发现（OT/医疗设备）", page)
+            self.assertNotIn("http://", page)
+            md = md_path.read_text(encoding="utf-8")
+            self.assertIn("# Sec-AI 跨域统一检测报告", md)
+            self.assertIn("## 合规参考映射", md)
+            self.assertIn("非合规结论", md)
+
+    def test_overview_single_clean_domain_exits_ok(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "web.jsonl"
+            path.write_text(json.dumps({
+                "schema_version": "1.0", "source": "nginx-export",
+                "observed_at": "2026-12-20T08:00:00Z", "src_ip": "192.0.2.1",
+                "method": "GET", "host": "portal.example", "path": "/",
+                "status": 200, "user_agent": "Mozilla/5.0", "resp_bytes": 10,
+            }) + "\n", encoding="utf-8")
+            code, out, _ = self._run(["overview", "--web", str(path)])
+        self.assertEqual(code, 0)
+        self.assertIn("域 1 个 · 发现 0 条", out)
+
+    def test_overview_requires_input_and_positive_max_records(self):
+        code, _, err = self._run(["overview"])
+        self.assertEqual(code, 2)
+        self.assertIn("至少需要一个域的输入", err)
+        code, _, err = self._run([
+            "overview", "--web", "examples/web-access.jsonl",
+            "--max-records", "0",
+        ])
+        self.assertEqual(code, 2)
+        self.assertIn("必须为正", err)
+
+    def test_overview_bad_snapshot_names_domain_and_hides_raw(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "flow.jsonl"
+            path.write_text("{broken secret=abc\n", encoding="utf-8")
+            code, _, err = self._run([
+                "overview", "--web", "examples/web-access.jsonl",
+                "--flow", str(path),
+            ])
+        self.assertEqual(code, 2)
+        self.assertIn("flow 快照不可用", err)
+        self.assertIn("line 1", err)
+        self.assertNotIn("secret=abc", err)
+
+    def test_overview_bad_report_path_returns_usage(self):
+        with tempfile.TemporaryDirectory() as td:
+            bad = Path(td) / "missing-dir" / "overview.html"
+            code, _, err = self._run([
+                "overview", "--web", "examples/web-access.jsonl",
+                "--out-html", str(bad),
+            ])
+        self.assertEqual(code, 2)
+        self.assertIn("报告写入失败", err)
+
+    def test_overview_max_records_is_bounded(self):
+        code, out, _ = self._run([
+            "overview", "--flow", "examples/network-flows.jsonl",
+            "--max-records", "1", "--json",
+        ])
+        self.assertEqual(code, 1)
+        report = json.loads(out)
+        self.assertEqual(report["domains"][0]["items"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
