@@ -1103,13 +1103,28 @@ def _run_web(argv: list[str]) -> int:
     except (ConnectorError, ValueError) as exc:
         print(f"错误：快照不可用：{exc}", file=sys.stderr)
         return EXIT_USAGE
+    from .contracts.web import web_contracts
+
     detector = WebDetector()
     findings = detector.detect(records)
+    records_by_id = {record.access_id: record for record in records}
+    paths_404: dict[str, set[str]] = {}
+    for record in records:
+        if record.status == 404:
+            paths_404.setdefault(record.src_ip, set()).add(record.path)
+    finding_rows = []
     by_severity: dict[str, int] = {}
     by_rule: dict[str, int] = {}
     for finding in findings:
         by_severity[finding.severity] = by_severity.get(finding.severity, 0) + 1
         by_rule[finding.rule_id] = by_rule.get(finding.rule_id, 0) + 1
+        row = finding.to_dict()
+        row["contracts"] = web_contracts(
+            finding, rule_version=detector.fingerprint,
+            record=records_by_id.get(finding.access_id),
+            src_paths=paths_404.get(finding.src_ip, ()),
+        )
+        finding_rows.append(row)
     summary = {
         "records": len(records),
         "findings": len(findings),
@@ -1125,7 +1140,7 @@ def _run_web(argv: list[str]) -> int:
                 "rules_fingerprint": detector.fingerprint,
             },
             "summary": summary,
-            "findings": [finding.to_dict() for finding in findings],
+            "findings": finding_rows,
         }
         print(json.dumps(report, ensure_ascii=False), flush=True)
     else:
