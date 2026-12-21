@@ -54,6 +54,8 @@ pip install -r requirements.txt
 python3 -m engine demo
 ```
 
+如果使用桌面环境，也可以双击仓库根目录的 `启动Sec-AI演示.sh`（或运行 `python3 -m engine gui`），在弹出的窗口里点击“开始演示”按钮；完成后会自动打开 HTML 报告。
+
 先看全部命令（`python3 -m engine` 与 `python3 -m engine.main` 等价）：
 
 

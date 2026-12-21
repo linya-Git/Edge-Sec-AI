@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Sec-AI 一键体验
+Comment=用内置合成示例跑通全部离线域并打开 HTML 报告
+Exec=bash -c 'cd "$(dirname "$1")" && exec python3 -m engine gui' _ %k
+Icon=security-high
+Terminal=false
+Categories=Security;Utility;

@@ -56,6 +56,7 @@ WEB_SUBCOMMAND = "web"
 HOST_SUBCOMMAND = "host"
 FALCO_SUBCOMMAND = "falco"
 DEMO_SUBCOMMAND = "demo"
+GUI_SUBCOMMAND = "gui"
 IDENTITY_SUBCOMMAND = "identity"
 RUNPACK_SUBCOMMAND = "runpack"
 DEPS_SUBCOMMAND = "deps"
@@ -113,6 +114,10 @@ def _is_falco(argv: list[str]) -> bool:
 
 def _is_demo(argv: list[str]) -> bool:
     return bool(argv) and argv[0] == DEMO_SUBCOMMAND
+
+
+def _is_gui(argv: list[str]) -> bool:
+    return bool(argv) and argv[0] == GUI_SUBCOMMAND
 
 
 def _is_identity(argv: list[str]) -> bool:
@@ -325,6 +330,18 @@ def build_falco_parser() -> argparse.ArgumentParser:
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
     parser.add_argument("--out-md", metavar="PATH", help="Markdown 报告输出路径")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
+    return parser
+
+
+def build_gui_parser() -> argparse.ArgumentParser:
+    """桌面一键体验：打开带按钮的小窗口，点击后跑内置示例并打开报告。"""
+    parser = argparse.ArgumentParser(
+        prog="edge-secai gui",
+        description="桌面一键体验：打开窗口，按钮启动内置示例并生成 HTML 报告（只读、离线、不执行处置）。",
+    )
+    parser.add_argument(GUI_SUBCOMMAND, help="子命令字面量（gui）")
+    parser.add_argument("--no-browser", action="store_true",
+                        help="只生成报告，不自动打开浏览器")
     return parser
 
 
@@ -812,6 +829,8 @@ def run(argv: list[str] | None = None) -> int:
         return _run_falco(argv)
     if _is_demo(argv):
         return _run_demo(argv)
+    if _is_gui(argv):
+        return _run_gui(argv)
     if _is_identity(argv):
         return _run_identity(argv)
     if _is_deps(argv):
@@ -2001,6 +2020,14 @@ def _run_demo(argv: list[str]) -> int:
     print(f"报告：{out_html}", flush=True)
     print("说明：演示只读、离线、不执行处置；发现需人工复核。", flush=True)
     return EXIT_OK
+
+
+def _run_gui(argv: list[str]) -> int:
+    """启动桌面一键体验窗口。"""
+    args = build_gui_parser().parse_args(argv)
+    from .gui import launch
+
+    return launch(open_browser=not args.no_browser)
 
 
 def _run_identity(argv: list[str]) -> int:

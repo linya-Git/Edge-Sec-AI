@@ -35,6 +35,12 @@ COMMANDS: tuple[Command, ...] = (
         "日常入口", "python3 -m engine demo",
     ),
     Command(
+        "gui", "桌面一键体验（按钮启动）",
+        "python3 -m engine gui [--no-browser]",
+        "打开一个小窗口，点击“开始演示”后用内置示例跑通全部域，并自动打开 HTML 报告。",
+        "日常入口", "python3 -m engine gui",
+    ),
+    Command(
         "alert", "告警研判（默认模式）",
         "python3 -m engine.main <告警文件> [--backend cpu|ollama|rknn|gbdt] [--follow] [--json]",
         "规则检测 → 小模型研判 → 干跑处置建议；只出命令文本，不执行、不做全自动。",
