@@ -47,6 +47,9 @@ class DepsComplianceTest(unittest.TestCase):
             for ref in refs:
                 self.assertIn(ref, CONTROL_TITLES)
 
+    def test_advisory_category_is_mapped(self):
+        self.assertEqual(deps_category_controls("已知漏洞通告命中"), ("8.1.4.4",))
+
     def test_compliance_counts_findings_and_marks_unmapped(self):
         result = build_deps_compliance([
             {"category": "明文依赖源"},

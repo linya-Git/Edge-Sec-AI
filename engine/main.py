@@ -1841,7 +1841,7 @@ def _run_deps(argv: list[str]) -> int:
         except ConnectorError as exc:
             print(f"错误：通告快照不可用：{exc}", file=sys.stderr)
             return EXIT_USAGE
-    from .contracts.deps import deps_contracts
+    from .contracts.deps import advisory_deps_contracts, deps_contracts
 
     detector = DepsDetector()
     findings = detector.detect(scan.entries)
@@ -1850,10 +1850,17 @@ def _run_deps(argv: list[str]) -> int:
     for entry in scan.entries:
         entries_by_source.setdefault(entry.source, []).append(entry)
     finding_rows = []
+    advisory_rows = []
     cases = []
     case_index = 0
     by_severity: dict[str, int] = {}
     by_rule: dict[str, int] = {}
+    for match in advisory_findings:
+        by_severity[match.severity] = by_severity.get(match.severity, 0) + 1
+        match_row = match.to_dict()
+        match_row["contracts"] = advisory_deps_contracts(
+            match, source_entries=entries_by_source.get(match.source, ()))
+        advisory_rows.append(match_row)
     for finding in findings:
         by_severity[finding.severity] = by_severity.get(finding.severity, 0) + 1
         by_rule[finding.rule_id] = by_rule.get(finding.rule_id, 0) + 1
@@ -1892,9 +1899,10 @@ def _run_deps(argv: list[str]) -> int:
             "rules_fingerprint": detector.fingerprint,
         },
         "summary": summary,
-        "compliance": build_deps_compliance(finding_rows),
+        "compliance": build_deps_compliance(
+            finding_rows + advisory_rows),
         "findings": finding_rows,
-        "advisory_matches": [match.to_dict() for match in advisory_findings],
+        "advisory_matches": advisory_rows,
     }
     if args.trace:
         from .casework.trace import write_traces

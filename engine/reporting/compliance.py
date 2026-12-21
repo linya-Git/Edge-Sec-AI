@@ -110,6 +110,7 @@ DEPS_CATEGORY_CONTROLS: dict[str, tuple[str, ...]] = {
     "依赖版本通配": ("8.1.4.4",),
     "依赖版本未锁定": ("8.1.4.4",),
     "同一依赖多版本声明": ("8.1.4.4",),
+    "已知漏洞通告命中": ("8.1.4.4",),
 }
 
 
@@ -403,7 +404,7 @@ def build_deps_compliance(findings: list[dict]) -> dict:
     }
     return {
         "standard": STANDARD,
-        "note": "参考映射，不构成合规结论；仅统计依赖清单规则命中，结论仍需人工复核。",
+        "note": "参考映射，不构成合规结论；统计依赖清单规则命中与离线通告版本区间匹配，结论仍需人工复核。",
         "controls": ordered,
         "unmapped_categories": sorted(unmapped),
     }

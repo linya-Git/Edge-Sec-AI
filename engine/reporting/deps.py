@@ -12,7 +12,7 @@ import html
 
 from engine.reporting.compliance import build_deps_compliance
 
-DISCLAIMER = "依赖清单检测结果仅供参考，需人工复核；只读离线清单，不联网、不执行、不判定已知漏洞。报告只含元数据。"
+DISCLAIMER = "依赖清单检测结果仅供参考，需人工复核；只读离线清单与可选离线通告快照，不联网、不执行；离线通告命中只是版本区间匹配候选，不等于漏洞确认。报告只含元数据。"
 
 
 def _esc(value) -> str:
@@ -33,8 +33,10 @@ def _compliance(report: dict) -> dict:
 def _target(finding: dict) -> str:
     ecosystem = finding.get("ecosystem") or ""
     name = finding.get("name") or "-"
+    version = finding.get("version") or ""
     if ecosystem:
-        return f"{ecosystem}/{name}"
+        suffix = f" {version}" if version else ""
+        return f"{ecosystem}/{name}{suffix}"
     return finding.get("source") or name
 
 
@@ -67,6 +69,30 @@ def render_deps_html(report: dict) -> str:
             f"<td>{_esc(finding.get('finding_id'))}</td>"
             f"<td>{_esc(finding.get('verification_status'))}</td>"
             "</tr>"
+        )
+    advisory_rows = []
+    for match in report.get("advisory_matches") or []:
+        advisory_rows.append(
+            "<tr>"
+            f"<td>{_esc(match.get('severity'))}</td>"
+            f"<td>{_esc(match.get('advisory_id'))}</td>"
+            f"<td>{_esc(match.get('category'))}</td>"
+            f"<td>{_esc(match.get('reason'))}</td>"
+            f"<td>{_esc(match.get('evidence'))}</td>"
+            f"<td>{_esc(_target(match))}</td>"
+            f"<td>{_esc(match.get('finding_id'))}</td>"
+            f"<td>{_esc(match.get('verification_status'))}</td>"
+            "</tr>"
+        )
+    advisory_section = ""
+    if report.get("advisory_matches"):
+        advisory_section = (
+            "<h2>离线通告命中（候选，UNCONFIRMED）</h2>\n"
+            "<table>\n<thead><tr>\n"
+            "<th>级别</th><th>通告 ID</th><th>类别</th><th>理由</th>"
+            "<th>依据</th><th>目标</th><th>发现 ID</th><th>验证状态</th>\n"
+            "</tr></thead>\n<tbody>\n"
+            f"{''.join(advisory_rows)}\n</tbody>\n</table>\n"
         )
     compliance = _compliance(report)
     compliance_items = [
@@ -107,6 +133,7 @@ h2 {{ font-size: 16px; margin-top: 20px; }}
 <div class="card">清单<b>{_esc(summary.get('manifests', 0))}</b></div>
 <div class="card">依赖<b>{_esc(summary.get('dependencies', 0))}</b></div>
 <div class="card">发现<b>{_esc(summary.get('findings', 0))}</b></div>
+<div class="card">通告命中<b>{_esc(summary.get('advisory_matches', 0))}</b></div>
 <div class="card">级别分布<b>{_esc(severity_text)}</b></div>
 </div>
 <table>
@@ -117,6 +144,7 @@ h2 {{ font-size: 16px; margin-top: 20px; }}
 {''.join(rows) or '<tr><td colspan="7">无发现</td></tr>'}
 </tbody>
 </table>
+{advisory_section}
 <h2>合规参考映射</h2>
 <p class="meta">{_esc(compliance.get('standard'))} · {_esc(compliance.get('note'))}</p>
 <ul class="evidence">{''.join(compliance_items)}</ul>
@@ -149,6 +177,7 @@ def render_deps_markdown(report: dict) -> str:
         f"- 清单：{_md(summary.get('manifests', 0))} 个",
         f"- 依赖：{_md(summary.get('dependencies', 0))} 条",
         f"- 发现：{_md(summary.get('findings', 0))} 条",
+        f"- 通告命中：{_md(summary.get('advisory_matches', 0))} 条",
         f"- 级别分布：{_md(severity_text)}",
         "",
         "## 发现",
@@ -169,6 +198,27 @@ def render_deps_markdown(report: dict) -> str:
         lines.append("| " + " | ".join(_md(cell) for cell in cells) + " |")
     if not findings:
         lines.append("| 无发现 |  |  |  |  |  |  |")
+    advisory_matches = report.get("advisory_matches") or []
+    if advisory_matches:
+        lines.extend([
+            "",
+            "## 离线通告命中（候选，UNCONFIRMED）",
+            "",
+            "| 级别 | 通告 ID | 类别 | 理由 | 依据 | 目标 | 发现 ID | 验证状态 |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        ])
+        for match in advisory_matches:
+            cells = [
+                match.get("severity"),
+                match.get("advisory_id"),
+                match.get("category"),
+                match.get("reason"),
+                match.get("evidence"),
+                _target(match),
+                match.get("finding_id"),
+                match.get("verification_status"),
+            ]
+            lines.append("| " + " | ".join(_md(cell) for cell in cells) + " |")
     compliance = _compliance(report)
     lines.extend([
         "",

@@ -418,6 +418,8 @@ class AdvisoryFinding:
     name: str
     version: str
     advisory_id: str
+    rule_id: str
+    category: str
     severity: str
     affected: str
     fixed_version: str
@@ -436,6 +438,8 @@ class AdvisoryFinding:
             "name": self.name,
             "version": self.version,
             "advisory_id": self.advisory_id,
+            "rule_id": self.rule_id,
+            "category": self.category,
             "severity": self.severity,
             "affected": self.affected,
             "fixed_version": self.fixed_version,
@@ -515,6 +519,8 @@ def match_advisories(entries, advisories) -> tuple[AdvisoryFinding, ...]:
                 name=entry.name,
                 version=version,
                 advisory_id=advisory.advisory_id,
+                rule_id="advisory_match",
+                category="已知漏洞通告命中",
                 severity=advisory.severity,
                 affected=advisory.affected,
                 fixed_version=advisory.fixed_version,

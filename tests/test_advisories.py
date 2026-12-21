@@ -204,6 +204,19 @@ class AdvisoryCliTest(unittest.TestCase):
         self.assertEqual(
             [m["advisory_id"] for m in report["advisory_matches"]],
             ["ADV-DEMO-0001", "ADV-DEMO-0002"])
+        for row in report["advisory_matches"]:
+            self.assertEqual(row["rule_id"], "advisory_match")
+            self.assertEqual(row["category"], "已知漏洞通告命中")
+            bundle = row["contracts"]
+            self.assertEqual(bundle["finding"]["verification_status"], "UNCONFIRMED")
+            self.assertEqual(bundle["finding"]["cve"], "")
+            self.assertEqual(
+                [ev["kind"] for ev in bundle["evidence"]],
+                ["dependency_manifest", "dependency_advisory_match"])
+        self.assertEqual(
+            report["compliance"]["controls"]["8.1.4.4 入侵防范"]["count"], 8)
+        self.assertEqual(report["summary"]["by_severity"],
+                         {"high": 4, "medium": 4})
         code, out, _ = self._run([
             "deps", "examples/supply-chain",
             "--advisories", "examples/advisories.jsonl"])
@@ -234,6 +247,112 @@ class AdvisoryCliTest(unittest.TestCase):
             "deps", "examples/supply-chain", "--advisories", "/tmp/nope-adv.jsonl"])
         self.assertEqual(code, 2)
         self.assertIn("通告快照不可用", err)
+
+
+class AdvisoryContractsTest(unittest.TestCase):
+    def _match(self):
+        entries = parse_manifest("requirements.txt", "requests==2.31.0\n")
+        adv = Advisory.from_dict(_adv(fixed_version="2.32.0"))
+        return entries, match_advisories(entries, [adv])[0]
+
+    def test_contracts_bundle_shape_and_evidence(self):
+        from engine.contracts.deps import advisory_deps_contracts
+
+        entries, match = self._match()
+        bundle = advisory_deps_contracts(match, source_entries=entries)
+        self.assertEqual(bundle["asset"]["name"], "requirements.txt")
+        self.assertEqual(bundle["asset"]["kind"], "manifest")
+        kinds = [ev["kind"] for ev in bundle["evidence"]]
+        self.assertEqual(kinds, ["dependency_manifest", "dependency_advisory_match"])
+        advisory_ev = bundle["evidence"][1]
+        self.assertEqual(advisory_ev["tool"], "advisories")
+        self.assertIn("ADV-1", advisory_ev["summary"])
+        self.assertIn("2.31.0", advisory_ev["summary"])
+        self.assertIn("test-export", advisory_ev["summary"])
+        self.assertEqual(advisory_ev["verification_status"], "UNKNOWN")
+        finding = bundle["finding"]
+        self.assertEqual(finding["verification_status"], "UNCONFIRMED")
+        self.assertEqual(finding["category"], "已知漏洞通告命中")
+        self.assertEqual(finding["cve"], "")
+        self.assertEqual(finding["confidence"], "low")
+        self.assertEqual(finding["evidence"], [ev["evidence_id"] for ev in bundle["evidence"]])
+        plan = bundle["plan"]
+        self.assertEqual(plan["approval_level"], "L1")
+        self.assertTrue(all(a["requires_approval"] for a in plan["actions"]))
+        self.assertTrue(all(a["command_text"] == "" for a in plan["actions"]))
+        self.assertIn("非漏洞确认", bundle["verdict"]["reason"])
+        text = json.dumps(bundle, ensure_ascii=False)
+        self.assertNotIn("requests==2.31.0", text)
+
+    def test_contracts_ids_are_deterministic(self):
+        from engine.contracts.deps import advisory_deps_contracts
+
+        entries, match = self._match()
+        first = advisory_deps_contracts(match, source_entries=entries)
+        second = advisory_deps_contracts(match, source_entries=entries)
+        self.assertEqual(first, second)
+
+
+class AdvisoryReportTest(unittest.TestCase):
+    def _report(self):
+        from engine.reporting.compliance import build_deps_compliance
+
+        match = {
+            "finding_id": "af-1", "ecosystem": "pypi", "name": "requests",
+            "version": "2.31.0", "advisory_id": "ADV-1",
+            "rule_id": "advisory_match", "category": "已知漏洞通告命中",
+            "severity": "high",
+            "reason": "离线通告快照的受影响区间包含当前精确锁定版本",
+            "evidence": "ADV-1 命中 pypi/requests 2.31.0（requirements.txt:1）",
+            "source": "requirements.txt",
+            "recommendation": "人工核对",
+            "verification_status": "UNCONFIRMED",
+        }
+        return {
+            "schema_version": "1.0",
+            "generated_at": "2026-12-20T08:00:00+0000",
+            "detector": {"rule_count": 4, "rules_fingerprint": "fp"},
+            "summary": {
+                "manifests": 1, "dependencies": 1, "findings": 0,
+                "advisories": 1, "advisory_matches": 1,
+                "by_severity": {"high": 1},
+            },
+            "compliance": build_deps_compliance([match]),
+            "findings": [],
+            "advisory_matches": [match],
+        }
+
+    def test_html_and_markdown_render_advisory_section(self):
+        from engine.reporting.deps import render_deps_html, render_deps_markdown
+
+        html_page = render_deps_html(self._report())
+        self.assertIn("离线通告命中（候选，UNCONFIRMED）", html_page)
+        self.assertIn("ADV-1", html_page)
+        self.assertIn("pypi/requests 2.31.0", html_page)
+        self.assertIn("af-1", html_page)
+        self.assertIn("已知漏洞通告命中", html_page)
+        self.assertNotIn("http://", html_page)
+        self.assertNotIn("https://", html_page)
+        md_page = render_deps_markdown(self._report())
+        self.assertIn("## 离线通告命中（候选，UNCONFIRMED）", md_page)
+        self.assertIn("| 级别 | 通告 ID | 类别 | 理由 | 依据 | 目标 | 发现 ID | 验证状态 |", md_page)
+        self.assertIn("ADV-1", md_page)
+        self.assertIn("- 通告命中：1 条", md_page)
+        self.assertIn("已知漏洞通告命中", md_page)
+
+    def test_advisory_report_escapes_and_marks_unconfirmed(self):
+        from engine.reporting.deps import render_deps_html, render_deps_markdown
+
+        report = self._report()
+        report["advisory_matches"][0]["evidence"] = "<script>x</script>|y"
+        report["advisory_matches"][0]["advisory_id"] = "ADV-<1>"
+        html_page = render_deps_html(report)
+        self.assertNotIn("<script>x</script>", html_page)
+        self.assertIn("&lt;script&gt;x&lt;/script&gt;", html_page)
+        self.assertIn("ADV-&lt;1&gt;", html_page)
+        md_page = render_deps_markdown(report)
+        self.assertIn("&lt;script&gt;x&lt;/script&gt;\\|y", md_page)
+        self.assertIn("UNCONFIRMED", md_page)
 
 
 class AdvisoryGateTest(unittest.TestCase):
