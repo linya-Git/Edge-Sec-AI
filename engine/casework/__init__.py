@@ -20,6 +20,7 @@ from engine.casework.flow_case import FLOW_BACKEND, run_flow_case
 from engine.casework.host_case import HOST_BACKEND, run_host_case
 from engine.casework.identity_case import IDENTITY_BACKEND, run_identity_case
 from engine.casework.inventory_case import INVENTORY_BACKEND, run_inventory_case
+from engine.casework.review_case import REVIEW_BACKEND, run_review_case
 from engine.casework.web_case import WEB_BACKEND, run_web_case
 from engine.casework.summary import Summary, SummaryBackend, summarize_case
 from engine.casework.tools import (
@@ -55,6 +56,7 @@ __all__ = [
     "HOST_BACKEND",
     "IDENTITY_BACKEND",
     "INVENTORY_BACKEND",
+    "REVIEW_BACKEND",
     "OllamaChat",
     "ReplayReport",
     "run_advisory_case",
@@ -80,6 +82,7 @@ __all__ = [
     "run_host_case",
     "run_identity_case",
     "run_inventory_case",
+    "run_review_case",
     "run_web_case",
     "summarize_case",
     "validate_tool_call",

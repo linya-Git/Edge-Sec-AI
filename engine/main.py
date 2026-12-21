@@ -331,6 +331,10 @@ def build_review_parser() -> argparse.ArgumentParser:
     parser.add_argument("--report", metavar="PATH",
                         help="可选 JSON 报告（deps/overview/runpack --json 输出）")
     parser.add_argument("--out-md", metavar="PATH", help="Markdown 汇总输出路径")
+    parser.add_argument("--trace", metavar="PATH",
+                        help="把每条评审记录写入 casework trace（只含元数据）")
+    parser.add_argument("--replay", metavar="TRACE",
+                        help="回放 trace 文件（不重新校验/研判）")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
     return parser
 
@@ -2065,6 +2069,29 @@ def _run_review(argv: list[str]) -> int:
     from .reporting.review import build_review_summary, render_review_markdown
 
     args = build_review_parser().parse_args(argv)
+    if args.replay:
+        if args.input:
+            print("错误：--replay 不接受 input 参数", file=sys.stderr)
+            return EXIT_USAGE
+        from .casework.trace import TraceError, replay
+
+        try:
+            result = replay(args.replay)
+        except (TraceError, OSError) as exc:
+            print(f"错误：trace 不可回放：{exc}", file=sys.stderr)
+            return EXIT_USAGE
+        if args.json:
+            print(json.dumps(result.to_dict(), ensure_ascii=False), flush=True)
+        else:
+            print(f"回放：检查 {result.checked} 条，匹配 {result.matched} 条，"
+                  f"跳过 {len(result.skipped)} 条", flush=True)
+            for item in result.mismatches:
+                print(f"  不一致：{item}", flush=True)
+            for item in result.skipped:
+                print(f"  跳过：{item}", flush=True)
+            if result.ok and not result.skipped:
+                print("回放通过", flush=True)
+        return EXIT_OK if result.ok else EXIT_FINDINGS
     if not args.input:
         print("错误：需要指定人工评审记录文件", file=sys.stderr)
         return EXIT_USAGE
@@ -2073,6 +2100,17 @@ def _run_review(argv: list[str]) -> int:
     except ConnectorError as exc:
         print(f"错误：评审记录不可用：{exc}", file=sys.stderr)
         return EXIT_USAGE
+    if args.trace:
+        from .casework.review_case import run_review_case
+        from .casework.trace import write_traces
+
+        cases = [run_review_case(record, index=index)
+                 for index, record in enumerate(records)]
+        try:
+            write_traces(args.trace, cases)
+        except OSError as exc:
+            print(f"错误：trace 写入失败：{exc}", file=sys.stderr)
+            return EXIT_USAGE
     report = None
     if args.report:
         try:

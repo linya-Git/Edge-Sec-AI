@@ -165,6 +165,76 @@ class ReviewSummaryTest(unittest.TestCase):
         self.assertIn("&lt;b&gt;x&lt;/b&gt;\\|y", page)
 
 
+class _DenyGate:
+    def __init__(self):
+        self.requests = []
+
+    def check(self, request):
+        from engine.policy import PolicyDecision
+
+        self.requests.append(request)
+        return PolicyDecision(False, "测试拒绝")
+
+
+class ReviewCaseTest(unittest.TestCase):
+    def test_case_is_metadata_only_and_replayable(self):
+        from engine.casework.review_case import REVIEW_BACKEND, run_review_case
+        from engine.casework.trace import build_trace, replay_record
+
+        record = ReviewRecord.from_dict(_finding(note="secret-note-token"))
+        case = run_review_case(record)
+        payload = case.payload()
+        text = json.dumps(payload, ensure_ascii=False)
+        self.assertEqual(payload["alert"]["source"], "review")
+        self.assertEqual(payload["alert"]["timestamp"], record.reviewed_at)
+        self.assertEqual(payload["detection"]["rule"], "finding_review")
+        self.assertEqual(payload["adjudication"]["verdict"], "unknown")
+        self.assertEqual(payload["adjudication"]["backend"], REVIEW_BACKEND)
+        self.assertEqual(payload["plan"]["action"], "none")
+        self.assertEqual(payload["plan"]["level"], "L0")
+        self.assertTrue(payload["plan"]["dry_run"])
+        self.assertFalse(payload["plan"]["requires_approval"])
+        self.assertEqual(payload["plan"]["target"], "df-1")
+        self.assertEqual(len(payload["evidence"]), 1)
+        ev = payload["evidence"][0]
+        self.assertTrue(ev["evidence_id"].startswith("ev-"))
+        self.assertEqual(ev["data"]["decision"], "confirmed")
+        self.assertEqual(ev["data"]["finding_id"], "df-1")
+        self.assertNotIn("note", ev["data"])
+        self.assertNotIn("secret-note-token", text)
+        self.assertEqual(case.failures, ())
+        status, _ = replay_record(build_trace(case))
+        self.assertEqual(status, "match")
+
+    def test_mapping_review_target_and_stable_id(self):
+        from engine.casework.review_case import run_review_case
+
+        record = ReviewRecord.from_dict(_mapping())
+        first = run_review_case(record, index=0)
+        again = run_review_case(record, index=0)
+        other = run_review_case(record, index=1)
+        self.assertEqual(first.case_id, again.case_id)
+        self.assertNotEqual(first.case_id, other.case_id)
+        self.assertEqual(first.plan["target"], "8.1.4.4")
+        self.assertIn("控制项 8.1.4.4", first.alert_preview)
+
+    def test_policy_denied_drops_evidence(self):
+        from engine.casework.review_case import run_review_case
+        from engine.casework.trace import build_trace, replay_record
+
+        record = ReviewRecord.from_dict(_finding())
+        gate = _DenyGate()
+        case = run_review_case(record, policy=gate)
+        self.assertEqual(len(gate.requests), 1)
+        self.assertEqual(gate.requests[0].asset_id, "df-1")
+        self.assertEqual(gate.requests[0].side_effect, "read-only")
+        self.assertEqual(case.evidence, ())
+        self.assertEqual(case.failures, ("review_record:policy_denied",))
+        self.assertIn("工具失败", case.summary.text)
+        status, _ = replay_record(build_trace(case))
+        self.assertEqual(status, "match")
+
+
 class ReviewCliTest(unittest.TestCase):
     def _run(self, argv):
         out, err = io.StringIO(), io.StringIO()
@@ -195,6 +265,38 @@ class ReviewCliTest(unittest.TestCase):
             data = json.loads(out)
             self.assertEqual(data["review_coverage"]["unknown_finding_ids"], [])
             self.assertEqual(data["review_coverage"]["reviewed"], 1)
+
+    def test_trace_and_replay_roundtrip(self):
+        with tempfile.TemporaryDirectory() as td:
+            trace = Path(td) / "trace.jsonl"
+            code, _, err = self._run([
+                "review", "examples/reviews.jsonl", "--trace", str(trace)])
+            self.assertEqual(code, 0, err)
+            lines = trace.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(lines), 2)
+            record = json.loads(lines[0])
+            self.assertEqual(record["trace_version"], "case-trace/1")
+            self.assertEqual(record["case"]["alert"]["source"], "review")
+            code, out, _ = self._run(["case", "--replay", str(trace)])
+            self.assertEqual(code, 0)
+            self.assertIn("回放通过", out)
+            code, out, _ = self._run([
+                "review", "--replay", str(trace), "--json"])
+            self.assertEqual(code, 0)
+            report = json.loads(out)
+            self.assertEqual((report["checked"], report["matched"]), (2, 2))
+            tampered = Path(td) / "tampered.jsonl"
+            bad = json.loads(lines[0])
+            bad["summary"]["text"] = "tampered"
+            tampered.write_text(
+                json.dumps(bad, ensure_ascii=False) + "\n", encoding="utf-8")
+            code, out, _ = self._run(["review", "--replay", str(tampered)])
+            self.assertEqual(code, 1)
+            self.assertIn("不一致", out)
+            code, _, err = self._run([
+                "review", "examples/reviews.jsonl", "--replay", str(trace)])
+            self.assertEqual(code, 2)
+            self.assertIn("--replay 不接受 input 参数", err)
 
     def test_review_usage_errors_and_bad_inputs(self):
         code, _, err = self._run(["review"])

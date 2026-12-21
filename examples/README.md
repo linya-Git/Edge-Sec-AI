@@ -73,6 +73,8 @@ python3 -m engine.main runpack code-security --deps examples/supply-chain --advi
 python3 -m engine.main review examples/reviews.jsonl
 python3 -m engine.main review examples/reviews.jsonl --report /tmp/deps.json --out-md /tmp/review.md
 python3 -m engine.main overview --deps examples/supply-chain --review examples/reviews.jsonl --out-md /tmp/overview-review.md
+python3 -m engine.main review examples/reviews.jsonl --trace /tmp/review-trace.jsonl
+python3 -m engine.main review --replay /tmp/review-trace.jsonl
 ```
 
 包级统一运行（按垂直包声明选择允许域并出统一报告，只读、离线）：
