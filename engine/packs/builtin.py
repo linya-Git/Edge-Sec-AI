@@ -13,7 +13,7 @@ BUILTIN_PACKS = (
         required_capabilities=("logs.file", "code.tree", "inventory.passive"),
         status="partial",
         evidence_level="E1/E2",
-        note="日志、代码与医疗设备被动快照读取已接；被动发现检测规则、Web 采集与报告模板未接",
+        note="日志、代码、医疗设备被动发现（含基线漂移与报告）已接；Web 采集与统一报告模板未接",
     ),
     DomainPack(
         id="code-security",

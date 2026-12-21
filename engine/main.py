@@ -50,6 +50,7 @@ DOCTOR_SUBCOMMAND = "doctor"
 CAPABILITIES_SUBCOMMAND = "capabilities"
 REPORT_SUBCOMMAND = "report"
 INVENTORY_SUBCOMMAND = "inventory"
+FLOW_SUBCOMMAND = "flow"
 
 
 def _is_scan(argv: list[str]) -> bool:
@@ -78,6 +79,10 @@ def _is_report(argv: list[str]) -> bool:
 
 def _is_inventory(argv: list[str]) -> bool:
     return bool(argv) and argv[0] == INVENTORY_SUBCOMMAND
+
+
+def _is_flow(argv: list[str]) -> bool:
+    return bool(argv) and argv[0] == FLOW_SUBCOMMAND
 
 
 
@@ -181,6 +186,20 @@ def build_inventory_parser() -> argparse.ArgumentParser:
                         help="把每条规则命中写成 case JSONL trace（元数据）")
     parser.add_argument("--replay", metavar="TRACE",
                         help="回放 inventory trace 文件（不重新检测）")
+    parser.add_argument("--json", action="store_true", help="输出 JSON")
+    return parser
+
+
+def build_flow_parser() -> argparse.ArgumentParser:
+    """网络流快照检测子命令：只读离线快照→确定性规则→候选发现。"""
+    parser = argparse.ArgumentParser(
+        prog="edge-secai flow",
+        description="网络流快照检测：只读离线快照→确定性规则→候选发现（不抓包、不主动探测，不执行）。",
+    )
+    parser.add_argument(FLOW_SUBCOMMAND, help="子命令字面量（flow）")
+    parser.add_argument("input", nargs="?", help="离线网络流快照 JSONL")
+    parser.add_argument("--max-records", type=int, default=1000,
+                        help="最多读取流记录数（默认 1000）")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
     return parser
 
@@ -453,6 +472,8 @@ def run(argv: list[str] | None = None) -> int:
         return _run_report(argv)
     if _is_inventory(argv):
         return _run_inventory(argv)
+    if _is_flow(argv):
+        return _run_flow(argv)
     return _run_alert(argv)
 
 
@@ -835,6 +856,70 @@ def _run_inventory(argv: list[str]) -> int:
             flush=True,
         )
     return EXIT_FINDINGS if total else EXIT_OK
+
+
+def _run_flow(argv: list[str]) -> int:
+    """网络流快照检测：只读快照→确定性规则→候选发现（不抓包、不执行）。"""
+    from .connectors import ConnectorError, FlowConnector
+    from .detect.flows import FlowDetector
+
+    args = build_flow_parser().parse_args(argv)
+    if not args.input:
+        print("错误：需要指定网络流快照文件", file=sys.stderr)
+        return EXIT_USAGE
+    if args.max_records <= 0:
+        print("错误：--max-records 必须为正", file=sys.stderr)
+        return EXIT_USAGE
+    try:
+        flows = FlowConnector(
+            args.input, max_records=args.max_records
+        ).records()
+    except (ConnectorError, ValueError) as exc:
+        print(f"错误：快照不可用：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+    detector = FlowDetector()
+    findings = detector.detect(flows)
+    by_severity: dict[str, int] = {}
+    by_rule: dict[str, int] = {}
+    for finding in findings:
+        by_severity[finding.severity] = by_severity.get(finding.severity, 0) + 1
+        by_rule[finding.rule_id] = by_rule.get(finding.rule_id, 0) + 1
+    summary = {
+        "flows": len(flows),
+        "findings": len(findings),
+        "by_severity": dict(sorted(by_severity.items())),
+        "by_rule": dict(sorted(by_rule.items())),
+    }
+    if args.json:
+        report = {
+            "schema_version": "1.0",
+            "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "detector": {
+                "rule_count": detector.count,
+                "rules_fingerprint": detector.fingerprint,
+            },
+            "summary": summary,
+            "findings": [finding.to_dict() for finding in findings],
+        }
+        print(json.dumps(report, ensure_ascii=False), flush=True)
+    else:
+        for finding in findings:
+            target = (
+                f"{finding.src_ip} → {finding.dst_ip}:{finding.dst_port}"
+                if finding.flow_id else f"源 {finding.src_ip}（聚合）"
+            )
+            print(
+                f"[{finding.severity}] {finding.category}：{finding.reason}"
+                f"（{finding.evidence}）· {target} · {finding.finding_id} · "
+                f"{finding.verification_status}",
+                flush=True,
+            )
+        print(
+            f"流 {summary['flows']} 条 · 发现 {summary['findings']} 条 · "
+            f"规则 {detector.count} 条 · 指纹 {detector.fingerprint}",
+            flush=True,
+        )
+    return EXIT_FINDINGS if findings else EXIT_OK
 
 
 def _run_alert(argv: list[str]) -> int:
