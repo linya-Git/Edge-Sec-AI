@@ -431,6 +431,13 @@ class UnifiedRenderTest(unittest.TestCase):
         self.assertNotIn("<b>类别</b>", page)
         self.assertNotIn("<i>e</i>", page)
 
+    def test_html_is_summary_first_and_collapses_details(self):
+        page = render_unified_html(self._report())
+        self.assertIn("先看这里", page)
+        self.assertIn('<details class="domain">', page)
+        self.assertIn('<details class="compliance">', page)
+        self.assertIn("点击展开", page)
+
     def test_empty_html_renders(self):
         page = render_unified_html(build_unified_report({}))
         self.assertIn("未提供任何域", page)

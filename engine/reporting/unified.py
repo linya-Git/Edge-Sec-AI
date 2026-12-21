@@ -254,15 +254,20 @@ def _domain_table_html(entry: dict) -> str:
             "</tr>"
         )
     body = "".join(rows) or '<tr><td colspan="7">无发现</td></tr>'
+    severity = _severity_text(entry.get("by_severity") or {})
     return (
-        "<h3>" + _esc(entry.get("label")) + "</h3>"
+        '<details class="domain">'
+        f'<summary><b>{_esc(entry.get("label"))}</b>：'
+        f'{_esc(entry.get("findings"))} 条发现'
+        f'（{_esc(severity)}）</summary>'
         f'<p class="meta">条目 {_esc(entry.get("items"))} · '
-        f'发现 {_esc(entry.get("findings"))} · 规则 {_esc(entry.get("rule_count"))} 条 · '
+        f'规则 {_esc(entry.get("rule_count"))} 条 · '
         f'指纹 {_esc(entry.get("rules_fingerprint"))}</p>'
         '<table><thead><tr>'
         "<th>级别</th><th>类别</th><th>理由</th><th>依据</th><th>目标</th>"
         "<th>发现 ID</th><th>验证状态</th>"
         f"</tr></thead><tbody>{body}</tbody></table>"
+        "</details>"
     )
 
 
@@ -395,6 +400,11 @@ th {{ background: #f6f8fa; }}
 .card b {{ display: block; font-size: 20px; }}
 .note {{ color: #57606a; font-size: 12px; margin-top: 16px; }}
 .evidence {{ font-size: 13px; line-height: 1.6; }}
+.priority {{ font-size: 14px; margin: 10px 0 4px; }}
+details {{ margin: 8px 0; }}
+details.domain > summary, details.compliance > summary {{ cursor: pointer; padding: 8px 10px; background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; font-size: 14px; }}
+details[open].domain > summary, details[open].compliance > summary {{ border-bottom-left-radius: 0; border-bottom-right-radius: 0; }}
+details.domain table {{ margin-top: 0; }}
 </style>
 </head>
 <body>
@@ -406,6 +416,9 @@ th {{ background: #f6f8fa; }}
 <div class="card">发现<b>{_esc(summary.get('findings', 0))}</b></div>
 <div class="card">级别分布<b>{_esc(_severity_text(summary.get('by_severity') or {}))}</b></div>
 </div>
+<p class="priority">先看这里：高风险 {_esc((summary.get('by_severity') or {}).get('high', 0))} 条 ·
+中风险 {_esc((summary.get('by_severity') or {}).get('medium', 0))} 条 ·
+低风险 {_esc((summary.get('by_severity') or {}).get('low', 0))} 条。详情在下方按域展开。</p>
 <h2>域汇总</h2>
 <table>
 <thead><tr>
@@ -415,11 +428,13 @@ th {{ background: #f6f8fa; }}
 {''.join(summary_rows) or '<tr><td colspan="6">无</td></tr>'}
 </tbody>
 </table>
-<h2>各域发现</h2>
+<h2>按域查看 <span class="meta">（点击展开）</span></h2>
 {sections}
-{_review_html(report)}<h2>合规参考映射</h2>
+{_review_html(report)}<details class="compliance">
+<summary>合规参考映射（参考映射，非合规结论）</summary>
 <p class="meta">{_esc(compliance.get('standard'))} · {_esc(compliance.get('note'))}</p>
 <ul class="evidence">{''.join(compliance_items)}</ul>
+</details>
 <p class="note">{_esc(DISCLAIMER)}</p>
 </body>
 </html>
