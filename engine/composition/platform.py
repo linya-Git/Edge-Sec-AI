@@ -18,6 +18,7 @@ from engine.policy import (
 )
 from engine.providers.base import Capability
 from engine.providers.codetree import CodeTreeProvider
+from engine.providers.inventory import InventoryFileProvider
 from engine.providers.logfile import LogFileProvider
 from engine.providers.registry import ProviderRegistry
 
@@ -59,6 +60,13 @@ class Platform:
             }
             if isinstance(provider, LogFileProvider) and health.status == "ready":
                 probe = _probe_log_connector(provider)
+                entry["connector"] = probe
+                if not probe["ok"]:
+                    issues.append(
+                        f"provider {provider.name}：连接器校验失败（{probe['error']}）"
+                    )
+            elif isinstance(provider, InventoryFileProvider) and health.status == "ready":
+                probe = _probe_inventory_connector(provider)
                 entry["connector"] = probe
                 if not probe["ok"]:
                     issues.append(
@@ -186,6 +194,30 @@ def _probe_log_connector(provider: LogFileProvider) -> dict:
     }
 
 
+def _probe_inventory_connector(provider: InventoryFileProvider) -> dict:
+    """用 InventoryConnector 试读少量行，确认被动观测快照符合 schema。"""
+    from engine.connectors import ConnectorError
+    from engine.connectors.inventory import (
+        InventoryConnector,
+        OBSERVATION_SCHEMA_VERSION,
+    )
+
+    try:
+        records = InventoryConnector(provider.path, max_records=5).records()
+    except (ConnectorError, ValueError) as exc:
+        return {
+            "schema_version": OBSERVATION_SCHEMA_VERSION,
+            "ok": False,
+            "checked": 0,
+            "error": str(exc),
+        }
+    return {
+        "schema_version": OBSERVATION_SCHEMA_VERSION,
+        "ok": True,
+        "checked": len(records),
+    }
+
+
 def _packs() -> tuple[DomainPack, ...]:
     return BUILTIN_PACKS
 
@@ -195,11 +227,13 @@ def build_platform(
     code_root: str | Path | None = None,
     authorizations: AuthorizationRegistry | None = None,
     audit=None,
+    inventory_file: str | Path | None = None,
 ) -> Platform:
     """装配内置 provider/pack 与策略门；装配期失败直接抛出，不静默降级。"""
     registry = ProviderRegistry()
     registry.register(LogFileProvider(log_file))
     registry.register(CodeTreeProvider(code_root))
+    registry.register(InventoryFileProvider(inventory_file))
 
     packs = PackRegistry()
     for pack in _packs():

@@ -271,7 +271,11 @@ class PlatformTest(unittest.TestCase):
         self.assertTrue(report["ready"])
         self.assertEqual(report["issues"], [])
         statuses = {p["name"]: p["status"] for p in report["providers"]}
-        self.assertEqual(statuses, {"logfile": "unconfigured", "codetree": "unconfigured"})
+        self.assertEqual(statuses, {
+            "logfile": "unconfigured",
+            "codetree": "unconfigured",
+            "inventory": "unconfigured",
+        })
 
     def test_doctor_reports_unavailable_as_issue(self):
         with tempfile.TemporaryDirectory() as td:
@@ -290,7 +294,7 @@ class PlatformTest(unittest.TestCase):
         finally:
             platform.close()
         ids = {cap["id"] for caps in report["providers"].values() for cap in caps}
-        self.assertEqual(ids, {"logs.file", "code.tree"})
+        self.assertEqual(ids, {"logs.file", "code.tree", "inventory.passive"})
         self.assertTrue(all(cap["side_effect"] == "read-only" for caps in report["providers"].values() for cap in caps))
 
     def test_capabilities_reports_connector_schema(self):

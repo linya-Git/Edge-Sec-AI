@@ -1,0 +1,4 @@
+{"schema_version": "1.0", "source": "passive-tap", "observed_at": "2026-12-20T08:00:00Z", "ip": "192.0.2.10", "mac": "02:00:00:00:00:10", "vendor": "示例医疗", "device_class": "监护仪", "protocols": ["dicom", "http"], "open_ports": [80, 104]}
+{"schema_version": "1.0", "source": "passive-tap", "observed_at": "2026-12-20T08:00:00Z", "ip": "192.0.2.11", "mac": "02:00:00:00:00:11", "vendor": "示例医疗", "device_class": "输液泵", "protocols": ["http"], "open_ports": [23, 80]}
+{"schema_version": "1.0", "source": "passive-tap", "observed_at": "2026-12-20T08:00:00Z", "ip": "192.0.2.12", "mac": "02:00:00:00:00:12", "vendor": "示例影像", "device_class": "PACS", "protocols": ["dicom", "https"], "open_ports": [104, 443]}
+{"schema_version": "1.0", "source": "passive-tap", "observed_at": "2026-12-20T08:00:00Z", "ip": "192.0.2.13", "mac": "02:00:00:00:00:13", "vendor": "示例办公", "device_class": "工作站", "protocols": ["smb"], "open_ports": [445]}

@@ -136,6 +136,8 @@ def _build_platform_parser(subcommand: str, description: str) -> argparse.Argume
     parser.add_argument(subcommand, help=f"子命令字面量（{subcommand}）")
     parser.add_argument("--log-file", help="日志/告警文件路径（用于检查 logfile provider）")
     parser.add_argument("--code-root", help="代码目录（用于检查 codetree provider）")
+    parser.add_argument("--inventory-file", metavar="PATH",
+                        help="被动发现设备快照 JSONL（用于检查 inventory provider）")
     parser.add_argument("--authorizations", metavar="PATH",
                         help="书面授权范围 JSON 文件（供策略门校验 active 能力）")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
@@ -458,7 +460,8 @@ def _run_doctor(argv: list[str]) -> int:
             return EXIT_USAGE
     try:
         platform = build_platform(args.log_file, args.code_root,
-                                  authorizations=authorizations)
+                                  authorizations=authorizations,
+                                  inventory_file=args.inventory_file)
     except (PackError, ProviderError, ValueError) as exc:
         print(f"错误：平台装配失败：{exc}", file=sys.stderr)
         return EXIT_USAGE
@@ -522,7 +525,8 @@ def _run_capabilities(argv: list[str]) -> int:
             return EXIT_USAGE
     try:
         platform = build_platform(args.log_file, args.code_root,
-                                  authorizations=authorizations)
+                                  authorizations=authorizations,
+                                  inventory_file=args.inventory_file)
     except (PackError, ProviderError, ValueError) as exc:
         print(f"错误：平台装配失败：{exc}", file=sys.stderr)
         return EXIT_USAGE

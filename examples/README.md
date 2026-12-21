@@ -11,3 +11,10 @@ python3 -m engine.main scan examples/vulnerable --no-llm
 ```
 
 这些样本是教学用的最小写法，不是真实 CVE；真实修复对见 `bench/real/`。
+
+`passive-devices.jsonl` 是合成的被动发现设备快照（文档地址段 192.0.2.x，非真实设备），
+用来检查 inventory provider 与连接器 schema：
+
+```bash
+python3 -m engine.main doctor --inventory-file examples/passive-devices.jsonl
+```

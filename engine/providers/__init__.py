@@ -8,6 +8,7 @@ from engine.providers.base import (
     ProviderHealth,
 )
 from engine.providers.codetree import CodeFile, CodeTreeProvider, CodeTreeScan
+from engine.providers.inventory import InventoryFileProvider
 from engine.providers.logfile import LogFileProvider
 from engine.providers.registry import ProviderRegistry
 
@@ -18,6 +19,7 @@ __all__ = [
     "CodeFile",
     "CodeTreeProvider",
     "CodeTreeScan",
+    "InventoryFileProvider",
     "LogFileProvider",
     "Provider",
     "ProviderError",
