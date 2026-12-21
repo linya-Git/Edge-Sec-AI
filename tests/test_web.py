@@ -173,6 +173,9 @@ class WebPlatformTest(unittest.TestCase):
         self.assertTrue(entry["connector"]["ok"])
         self.assertEqual(entry["connector"]["checked"], 3)
         self.assertEqual(entry["connector"]["schema_version"], "1.0")
+        pack = next(p for p in report["packs"] if p["id"] == "hospital-edge")
+        self.assertIn("web", pack["providers"])
+        self.assertIn("Web", pack["domains"])
 
     def test_doctor_reports_invalid_web_as_issue(self):
         with tempfile.TemporaryDirectory() as td:
