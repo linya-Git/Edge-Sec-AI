@@ -396,7 +396,7 @@ def build_deps_parser() -> argparse.ArgumentParser:
     """离线依赖清单检测子命令：只读清单→确定性配置卫生规则→候选发现。"""
     parser = argparse.ArgumentParser(
         prog="edge-secai deps",
-        description="离线依赖清单检测：只读 requirements*.txt / package.json / pyproject.toml 与锁定文件→确定性规则→候选发现（不联网；可选离线通告快照只做版本区间匹配，不确认漏洞）。",
+        description="离线依赖清单检测：只读 requirements*.txt / package.json / pyproject.toml / go.mod / Cargo.toml 与锁定文件→确定性规则→候选发现（不联网；可选离线通告快照只做版本区间匹配，不确认漏洞）。",
     )
     parser.add_argument(DEPS_SUBCOMMAND, help="子命令字面量（deps）")
     parser.add_argument("input", nargs="?", help="代码/项目目录（扫描依赖清单）")

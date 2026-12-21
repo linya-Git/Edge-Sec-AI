@@ -4,7 +4,8 @@
 - 只读扫描目录内的 `requirements*.txt`、`package.json`、`pyproject.toml`（PEP 621
   `project.dependencies`、`project.optional-dependencies`、PEP 735
   `dependency-groups` 与 `tool.poetry` 依赖表）、`package-lock.json` 与 `poetry.lock`（锁定文件按锁定版本
-  转成精确版本声明，供离线通告快照匹配使用），只提取依赖名、版本声明、源文件
+  转成精确版本声明，供离线通告快照匹配使用）、`go.mod`（require 块/单行）与
+  `Cargo.toml`（dependencies/dev-dependencies/build-dependencies 及 target 表），只提取依赖名、版本声明、源文件
   相对路径与行号（元数据；TOML/JSON 清单无稳定行号记为 0），不保存依赖清单原文；
 - 配置卫生规则（明文依赖源 / 版本通配 / 版本未锁定 / 同一依赖多版本声明）之外，
   可选接离线通告快照做版本区间匹配；命中只是候选，证据须带通告 ID/来源/区间，
@@ -413,9 +414,147 @@ def parse_poetry_lock(text: str, relative: str
     return tuple(entries)
 
 
+_CARGO_SECTIONS = ("dependencies", "dev-dependencies", "build-dependencies")
+_CARGO_BARE_SPEC_RE = re.compile(r"^\d+(?:\.\d+){0,2}(?:[-+][A-Za-z0-9.-]+)?$")
+_CARGO_EXACT_EQ_RE = re.compile(
+    r"^=(?!=)\s*(\d+(?:\.\d+){0,2}(?:[-+][A-Za-z0-9.-]+)?)$")
+_GO_VERSION_RE = re.compile(r"^v\d+(?:\.\d+){1,2}(?:[-+][0-9A-Za-z.-]+)?$")
+_GO_BLOCK_RE = re.compile(r"^(require|replace|exclude|retract)\s*\(\s*$")
+
+
+def _cargo_spec(spec: str) -> str:
+    """Cargo 版本声明归一：裸版本按 Cargo 语义是 caret 范围；`=x.y.z` 才是精确。"""
+    text = re.sub(r"\s+", " ", spec).strip()
+    text = re.sub(r"(>=|<=|!=|===|==|~=|\^|~|>|<|=)\s+", r"\1", text)
+    match = _CARGO_EXACT_EQ_RE.match(text)
+    if match:
+        return match.group(1)
+    if _CARGO_BARE_SPEC_RE.match(text):
+        return "^" + text
+    return text
+
+
+def _cargo_table(block, relative: str, field: str,
+                 entries: list[DependencyEntry]) -> None:
+    """解析 Cargo.toml 依赖表：字符串或带 version 的表；无 version 记空声明。"""
+    if not isinstance(block, dict):
+        raise ManifestError(f"{relative}：字段 {field} 必须是表")
+    for raw_name in sorted(block):
+        value = block[raw_name]
+        if isinstance(value, str):
+            spec_text = value
+        elif isinstance(value, dict):
+            version = value.get("version", "")
+            if not isinstance(version, str):
+                raise ManifestError(
+                    f"{relative}：字段 {field}.{raw_name}.version 必须是字符串")
+            spec_text = version
+        else:
+            raise ManifestError(
+                f"{relative}：字段 {field}.{raw_name} 必须是字符串或表")
+        if len(spec_text) > 256:
+            raise ManifestError(
+                f"{relative}：字段 {field}.{raw_name} 版本声明过长")
+        name = _normalize_name(raw_name, "cargo")
+        if not name or len(name) > 214:
+            raise ManifestError(f"{relative}：字段 {field} 依赖名非法")
+        entries.append(DependencyEntry(
+            ecosystem="cargo", name=name, spec=_cargo_spec(spec_text),
+            source=relative, line=0,
+        ))
+
+
+def parse_cargo_toml(text: str, relative: str
+                     ) -> tuple[DependencyEntry, ...]:
+    """解析 Cargo.toml 的 dependencies / dev-dependencies / build-dependencies。
+
+    target.<cfg> 下的同名依赖表一并读取；`{path=...}` / `{git=...}` 无 version
+    时记空声明（走通配/未锁定规则口径），不展开 workspace 继承。
+    """
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        raise ManifestError(f"{relative}：TOML 无法解析") from None
+    if not isinstance(data, dict):
+        raise ManifestError(f"{relative}：顶层必须是表")
+    entries: list[DependencyEntry] = []
+    for section in _CARGO_SECTIONS:
+        if section in data:
+            _cargo_table(data[section], relative, section, entries)
+    target = data.get("target")
+    if target is not None:
+        if not isinstance(target, dict):
+            raise ManifestError(f"{relative}：字段 target 必须是表")
+        for cfg in sorted(target):
+            block = target[cfg]
+            if not isinstance(block, dict):
+                raise ManifestError(
+                    f"{relative}：字段 target.{cfg} 必须是表")
+            for section in _CARGO_SECTIONS:
+                if section in block:
+                    _cargo_table(block[section], relative,
+                                 f"target.{cfg}.{section}", entries)
+    return tuple(entries)
+
+
+def _go_require_entry(fields: list[str], relative: str, line: int
+                      ) -> DependencyEntry:
+    if len(fields) != 2:
+        raise ManifestError(
+            f"{relative}：第 {line} 行 require 条目格式不支持")
+    raw_name, version = fields
+    if len(version) > 256 or not _GO_VERSION_RE.match(version):
+        raise ManifestError(
+            f"{relative}：第 {line} 行 require 版本格式不支持")
+    name = _normalize_name(raw_name, "golang")
+    if not name or len(name) > 214:
+        raise ManifestError(
+            f"{relative}：第 {line} 行 require 依赖名非法")
+    return DependencyEntry(
+        ecosystem="golang", name=name, spec=version,
+        source=relative, line=line,
+    )
+
+
+def parse_go_mod(text: str, relative: str
+                 ) -> tuple[DependencyEntry, ...]:
+    """解析 go.mod 的 require 块与单行 require（只读、不执行）。
+
+    `replace`/`exclude`/`retract` 块与 `module`/`go`/`toolchain` 指令跳过；
+    行内 `//` 注释剥离；模块路径统一小写（与通告口径一致）。
+    """
+    entries: list[DependencyEntry] = []
+    block = ""
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        line = raw.split("//", 1)[0].strip()
+        if not line:
+            continue
+        if len(line) > _MAX_MANIFEST_LINE_CHARS:
+            if block:
+                raise ManifestError(f"{relative}：第 {lineno} 行过长")
+            continue
+        if block:
+            if line == ")":
+                block = ""
+                continue
+            if block == "require":
+                entries.append(_go_require_entry(
+                    line.split(), relative, lineno))
+            continue
+        match = _GO_BLOCK_RE.match(line)
+        if match:
+            block = match.group(1)
+            continue
+        if line.startswith("require "):
+            entries.append(_go_require_entry(
+                line.split()[1:], relative, lineno))
+    return tuple(entries)
+
+
 def _is_manifest_name(filename: str, relative: str) -> bool:
     if filename in ("package.json", "pyproject.toml",
-                    "package-lock.json", "poetry.lock"):
+                    "package-lock.json", "poetry.lock",
+                    "go.mod", "Cargo.toml"):
         return True
     return filename.startswith("requirements") and filename.endswith(".txt")
 
@@ -458,6 +597,10 @@ def parse_manifest(relative: str, text: str) -> tuple[DependencyEntry, ...]:
         return parse_package_lock(text, relative)
     if filename == "poetry.lock":
         return parse_poetry_lock(text, relative)
+    if filename == "go.mod":
+        return parse_go_mod(text, relative)
+    if filename == "Cargo.toml":
+        return parse_cargo_toml(text, relative)
     return parse_requirements(text, relative)
 
 
@@ -823,6 +966,8 @@ __all__ = [
     "dependency_rules_fingerprint",
     "discover_manifests",
     "match_advisories",
+    "parse_cargo_toml",
+    "parse_go_mod",
     "parse_manifest",
     "parse_package_json",
     "parse_package_lock",

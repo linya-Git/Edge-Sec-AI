@@ -300,6 +300,104 @@ class ParseLockfilesTest(unittest.TestCase):
                 [("duplicate_dependency", "package-lock.json")])
 
 
+class ParseGoModTest(unittest.TestCase):
+    def test_requires_in_block_and_single_line(self):
+        entries = parse_manifest("go.mod", (
+            "module example.com/app\n\ngo 1.23\n\n"
+            "require (\n"
+            "\tgithub.com/gin-gonic/gin v1.10.0 // indirect\n"
+            "\tgolang.org/x/net v0.33.0\n"
+            ")\n\n"
+            "require example.com/single v1.0.0\n\n"
+            "replace example.com/old => ../local\n"
+            "exclude example.com/bad v1.0.0\n"
+            "retract v1.0.0\n"
+        ))
+        self.assertEqual(
+            [(e.ecosystem, e.name, e.spec, e.line) for e in entries],
+            [("golang", "github.com/gin-gonic/gin", "v1.10.0", 6),
+             ("golang", "golang.org/x/net", "v0.33.0", 7),
+             ("golang", "example.com/single", "v1.0.0", 10)])
+        self.assertEqual(DepsDetector().detect(entries), ())
+
+    def test_pseudo_version_accepted_and_bad_inputs_rejected(self):
+        entries = parse_manifest(
+            "go.mod",
+            "require (\n\tgithub.com/x/y v0.0.0-20240101000000-abcdef123456\n)\n")
+        self.assertEqual(entries[0].spec,
+                         "v0.0.0-20240101000000-abcdef123456")
+        entries = parse_manifest("go.mod", "require github.com/x/y v1.2.3\n")
+        self.assertEqual(entries[0].name, "github.com/x/y")
+        for text in (
+            "require (\n\tgithub.com/x/y latest-secret-token\n)\n",
+            "require (\n\tgithub.com/x/y\n)\n",
+            "require github.com/x/y v1.2.3 v1.2.4\n",
+        ):
+            with self.subTest(text=text):
+                with self.assertRaises(ManifestError) as ctx:
+                    parse_manifest("go.mod", text)
+                self.assertNotIn("secret-token", str(ctx.exception))
+
+
+class ParseCargoTomlTest(unittest.TestCase):
+    def test_sections_and_target_tables_normalized(self):
+        entries = parse_manifest("Cargo.toml", (
+            "[dependencies]\n"
+            'serde = "1.0.210"\n'
+            'tokio = "=1.2.3"\n'
+            'anyhow = "*"\n'
+            'localpkg = { path = "../local" }\n\n'
+            "[target.'cfg(unix)'.dependencies]\n"
+            'libc = "~0.2"\n\n'
+            "[dev-dependencies]\n"
+            'tempfile = "3.10.0"\n'
+        ))
+        self.assertEqual(
+            [(e.ecosystem, e.name, e.spec) for e in entries],
+            [("cargo", "anyhow", "*"),
+             ("cargo", "localpkg", ""),
+             ("cargo", "serde", "^1.0.210"),
+             ("cargo", "tokio", "1.2.3"),
+             ("cargo", "tempfile", "^3.10.0"),
+             ("cargo", "libc", "~0.2")],
+        )
+        findings = DepsDetector().detect(entries)
+        self.assertEqual(
+            [(f.rule_id, f.name) for f in findings],
+            [("wildcard_dependency", "anyhow"),
+             ("wildcard_dependency", "localpkg"),
+             ("unpinned_dependency", "serde"),
+             ("unpinned_dependency", "tempfile"),
+             ("unpinned_dependency", "libc")],
+        )
+
+    def test_bad_inputs_rejected_without_raw(self):
+        for text in (
+            "[dependencies secret-token",
+            'dependencies = "secret-token"\n',
+            '[dependencies]\nserde = { version = 1 }\n',
+            '[dependencies]\nserde = true\n',
+            '[target]\nunix = "secret-token"\n',
+        ):
+            with self.subTest(text=text):
+                with self.assertRaises(ManifestError) as ctx:
+                    parse_manifest("Cargo.toml", text)
+                self.assertNotIn("secret-token", str(ctx.exception))
+
+    def test_go_mod_and_cargo_toml_discovered(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "go.mod").write_text(
+                "module example.com/app\nrequire example.com/x v1.0.0\n",
+                encoding="utf-8")
+            (root / "Cargo.toml").write_text(
+                '[dependencies]\nserde = "=1.0.210"\n', encoding="utf-8")
+            scan = scan_manifests(root)
+        self.assertEqual(scan.manifest_count, 2)
+        self.assertEqual(sorted(e.source for e in scan.entries),
+                         ["Cargo.toml", "go.mod"])
+
+
 class ScanManifestsTest(unittest.TestCase):
     def test_scan_skips_excluded_dirs_and_reports_counts(self):
         with tempfile.TemporaryDirectory() as td:
@@ -396,8 +494,8 @@ class DepsGateTest(unittest.TestCase):
         self.assertTrue(result["ok"], result["mismatches"])
         self.assertEqual(result["fingerprint"], "2a997e0f4845813a")
         self.assertEqual(result["rule_count"], 4)
-        self.assertEqual(result["case_count"], 27)
-        self.assertEqual(result["passed"], 27)
+        self.assertEqual(result["case_count"], 31)
+        self.assertEqual(result["passed"], 31)
 
 
 class DepsCliTest(unittest.TestCase):
