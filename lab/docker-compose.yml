@@ -1,0 +1,30 @@
+services:
+  target:
+    build:
+      context: ./target
+      args:
+        # 可指向本地镜像或镜像站，例如 BASE_IMAGE=docker.m.daocloud.io/library/debian:bookworm-slim
+        BASE_IMAGE: ${BASE_IMAGE:-debian:bookworm-slim}
+    container_name: sec-ai-lab-target
+    hostname: lab-target
+    networks:
+      - labnet
+    volumes:
+      - ./behaviors:/lab/behaviors:ro
+    # 无 privileged、无 host network、无宿主机目录挂载。
+    security_opt:
+      - no-new-privileges:true
+    # 只保留 nginx/socat 运行所需的最小能力（监听低位端口、降权到 www-data），其余丢弃。
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETGID
+      - SETUID
+
+networks:
+  labnet:
+    driver: bridge
+    internal: true

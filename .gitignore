@@ -38,3 +38,6 @@ bench/real/review/merged.json
 
 # 一键演示生成的报告
 sec-ai-demo.html
+
+# 检测靶场运行产物：报告、采集快照、容器日志都不入库
+/lab/runs/

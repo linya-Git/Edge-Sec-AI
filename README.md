@@ -56,6 +56,14 @@ python3 -m engine demo
 
 如果使用桌面环境，也可以双击仓库根目录的 `启动Sec-AI演示.sh`（或运行 `python3 -m engine gui`），在弹出的窗口里点击“开始演示”按钮；完成后会自动打开 HTML 报告。`--no-browser` 只是不自动打开浏览器，仍需点击按钮生成报告。
 
+想自己放“高危行为”做检测？用最小检测靶场：它在隔离 Docker 容器里跑，按顺序执行 `lab/behaviors/*.sh`，采集容器监听端口与 Nginx 访问日志，再交给平台离线检测出报告。只影响一次性容器，用后自动销毁。
+
+```bash
+bash lab/run.sh
+```
+
+行为脚本怎么写、覆盖哪些检测、安全边界见 [lab/README.md](lab/README.md) 与 [lab/behaviors/README.md](lab/behaviors/README.md)。首次构建需要能访问 Docker 镜像源（可用 `BASE_IMAGE=...` 指定本地镜像或镜像站）。
+
 先看全部命令（`python3 -m engine` 与 `python3 -m engine.main` 等价）：
 
 
@@ -202,6 +210,7 @@ bench/      评测台：合成题与探针、真实 CVE 集（real/）、GBDT（
 examples/   可扫示例：漏洞版与修复版成对
 scripts/    离线包（bundle.py）与旧路径兼容层；扫描/研判走 engine.main scan|triage
 tests/      单测（默认 discover 全跑，数量以实际输出为准）
+lab/        最小检测靶场：隔离容器 + 可放行为脚本 + 采集转换 + 一键跑 overview
 docs/       技术报告、蓝图、里程碑、复盘、数据源调研、能力覆盖矩阵
 ```
 
