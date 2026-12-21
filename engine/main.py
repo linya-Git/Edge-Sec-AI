@@ -202,6 +202,10 @@ def build_flow_parser() -> argparse.ArgumentParser:
                         help="最多读取流记录数（默认 1000）")
     parser.add_argument("--out-html", metavar="PATH", help="HTML 报告输出路径")
     parser.add_argument("--out-md", metavar="PATH", help="Markdown 报告输出路径")
+    parser.add_argument("--trace", metavar="PATH",
+                        help="把每条规则命中写成 case JSONL trace（元数据）")
+    parser.add_argument("--replay", metavar="TRACE",
+                        help="回放 flow trace 文件（不重新检测）")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
     return parser
 
@@ -866,6 +870,29 @@ def _run_flow(argv: list[str]) -> int:
     from .detect.flows import FlowDetector
 
     args = build_flow_parser().parse_args(argv)
+    if args.replay:
+        if args.input:
+            print("错误：--replay 不接受 input 参数", file=sys.stderr)
+            return EXIT_USAGE
+        from .casework.trace import TraceError, replay
+
+        try:
+            result = replay(args.replay)
+        except (TraceError, OSError) as exc:
+            print(f"错误：trace 不可回放：{exc}", file=sys.stderr)
+            return EXIT_USAGE
+        if args.json:
+            print(json.dumps(result.to_dict(), ensure_ascii=False), flush=True)
+        else:
+            print(f"回放：检查 {result.checked} 条，匹配 {result.matched} 条，"
+                  f"跳过 {len(result.skipped)} 条", flush=True)
+            for item in result.mismatches:
+                print(f"  不一致：{item}", flush=True)
+            for item in result.skipped:
+                print(f"  跳过：{item}", flush=True)
+            if result.ok and not result.skipped:
+                print("回放通过", flush=True)
+        return EXIT_OK if result.ok else EXIT_FINDINGS
     if not args.input:
         print("错误：需要指定网络流快照文件", file=sys.stderr)
         return EXIT_USAGE
@@ -888,6 +915,8 @@ def _run_flow(argv: list[str]) -> int:
     for flow in flows:
         ports_by_src.setdefault(flow.src_ip, set()).add(flow.dst_port)
     finding_rows = []
+    cases = []
+    case_index = 0
     by_severity: dict[str, int] = {}
     by_rule: dict[str, int] = {}
     for finding in findings:
@@ -899,6 +928,15 @@ def _run_flow(argv: list[str]) -> int:
             finding, rule_version=detector.fingerprint, flow=flow,
             src_ports=ports_by_src.get(finding.src_ip, ()),
         )
+        if args.trace:
+            from .casework.flow_case import run_flow_case
+
+            cases.append(run_flow_case(
+                finding, rule_version=detector.fingerprint, flow=flow,
+                src_ports=ports_by_src.get(finding.src_ip, ()),
+                index=case_index,
+            ))
+            case_index += 1
         finding_rows.append(row)
     summary = {
         "flows": len(flows),
@@ -920,6 +958,14 @@ def _run_flow(argv: list[str]) -> int:
         "compliance": build_flow_compliance(finding_rows),
         "findings": finding_rows,
     }
+    if args.trace:
+        from .casework.trace import write_traces
+
+        try:
+            write_traces(args.trace, cases)
+        except OSError as exc:
+            print(f"错误：trace 写入失败：{exc}", file=sys.stderr)
+            return EXIT_USAGE
     try:
         if args.out_html:
             Path(args.out_html).write_text(
