@@ -121,6 +121,24 @@ def code_domain(gate: dict | None, report_present: bool) -> dict:
     }
 
 
+def inventory_domain(gate: dict | None) -> dict:
+    gate = gate or {}
+    return {
+        "domain": "OT/医疗设备（被动快照）",
+        "dataset": "合成被动快照固定集",
+        "evidence_level": "E2（合成）",
+        "sources": ["bench/inventory_gate.py"],
+        "rule_count": gate.get("rule_count"),
+        "rules_fingerprint": gate.get("fingerprint"),
+        "metrics": {
+            "gate_ok": gate.get("ok"),
+            "gate_cases": gate.get("case_count"),
+            "gate_passed": gate.get("passed"),
+        },
+        "caveat": "固定集合成样例，无真实医院设备快照；只防回退，不主动探测",
+    }
+
+
 def _load_json(path: Path) -> dict | None:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -130,13 +148,15 @@ def _load_json(path: Path) -> dict | None:
 
 def evaluate(*, with_gates: bool = True, root: Path = ROOT) -> dict:
     real = root / "bench" / "real"
-    rules_gate = codescan_gate = None
+    rules_gate = codescan_gate = inventory_gate = None
     if with_gates:
         from bench.codescan_gate import run_gate as run_codescan_gate
+        from bench.inventory_gate import run_gate as run_inventory_gate
         from bench.rule_gate import run_gate as run_rule_gate
 
         rules_gate = run_rule_gate()
         codescan_gate = run_codescan_gate()
+        inventory_gate = run_inventory_gate()
 
     csic_rules = _load_json(real / "csic_rules_report.json")
     csic_gbdt = _load_json(real / "csic_gbdt_report.json")
@@ -152,6 +172,8 @@ def evaluate(*, with_gates: bool = True, root: Path = ROOT) -> dict:
         domains.append(cic_domain(ids))
     domains.append(code_domain(
         codescan_gate, (real / "report.md").is_file()))
+    if inventory_gate is not None:
+        domains.append(inventory_domain(inventory_gate))
 
     return {
         "generated_at": dt.datetime.now().astimezone().isoformat(
@@ -160,6 +182,7 @@ def evaluate(*, with_gates: bool = True, root: Path = ROOT) -> dict:
         "gates": {
             "detect_rules": rules_gate,
             "codescan_rules": codescan_gate,
+            "inventory_rules": inventory_gate,
         },
         "domains": domains,
     }
@@ -194,7 +217,8 @@ def render_md(report: dict) -> str:
             f"{d.get('caveat') or '—'} |"
         )
     gates = report.get("gates") or {}
-    if gates.get("detect_rules") or gates.get("codescan_rules"):
+    if (gates.get("detect_rules") or gates.get("codescan_rules")
+            or gates.get("inventory_rules")):
         lines += ["", "## 规则门禁", ""]
         rg = gates.get("detect_rules")
         if rg:
@@ -209,6 +233,13 @@ def render_md(report: dict) -> str:
                 f"- Semgrep 规则门禁：{cg['passed']}/{cg['case_count']} 通过，"
                 f"{cg['rule_count']} 条规则，指纹 `{cg['fingerprint']}`"
                 + ("" if cg.get("ok") else "（有失败）")
+            )
+        ig = gates.get("inventory_rules")
+        if ig:
+            lines.append(
+                f"- 被动快照规则门禁：{ig['passed']}/{ig['case_count']} 通过，"
+                f"{ig['rule_count']} 条规则，指纹 `{ig['fingerprint']}`"
+                + ("" if ig.get("ok") else "（有失败）")
             )
     lines += [
         "",

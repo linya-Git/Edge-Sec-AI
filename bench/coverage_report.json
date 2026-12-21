@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T13:36:08-07:00",
+  "generated_at": "2026-12-20T17:47:40-07:00",
   "note": "域覆盖状态与五件套判定见 docs/能力覆盖矩阵.md；本报告只汇总评测证据与门禁结果。",
   "gates": {
     "detect_rules": {
@@ -18,6 +18,15 @@
       "passed": 27,
       "failed": 0,
       "uncovered": [],
+      "ok": true,
+      "mismatches": []
+    },
+    "inventory_rules": {
+      "fingerprint": "4a32751ab776f096",
+      "rule_count": 9,
+      "case_count": 15,
+      "passed": 15,
+      "failed": 0,
       "ok": true,
       "mismatches": []
     }
@@ -97,6 +106,22 @@
         "cve_report_present": true
       },
       "caveat": "真实 CVE 集为候选级弱标签，未逐条人工复核；模型降噪未验证"
+    },
+    {
+      "domain": "OT/医疗设备（被动快照）",
+      "dataset": "合成被动快照固定集",
+      "evidence_level": "E2（合成）",
+      "sources": [
+        "bench/inventory_gate.py"
+      ],
+      "rule_count": 9,
+      "rules_fingerprint": "4a32751ab776f096",
+      "metrics": {
+        "gate_ok": true,
+        "gate_cases": 15,
+        "gate_passed": 15
+      },
+      "caveat": "固定集合成样例，无真实医院设备快照；只防回退，不主动探测"
     }
   ]
 }

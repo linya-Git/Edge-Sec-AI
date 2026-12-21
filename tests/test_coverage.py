@@ -12,6 +12,7 @@ from bench.coverage import (
     csic_domain,
     evaluate,
     gym_domain,
+    inventory_domain,
     main,
     render_md,
 )
@@ -81,6 +82,18 @@ class DomainTest(unittest.TestCase):
         self.assertTrue(d["metrics"]["gate_ok"])
         self.assertEqual(d["rule_count"], 19)
 
+    def test_inventory_domain_with_and_without_gate(self):
+        d = inventory_domain(None)
+        self.assertIsNone(d["rule_count"])
+        self.assertIsNone(d["metrics"]["gate_ok"])
+        gate = {"ok": True, "case_count": 15, "passed": 15,
+                "rule_count": 9, "fingerprint": "fp"}
+        d = inventory_domain(gate)
+        self.assertTrue(d["metrics"]["gate_ok"])
+        self.assertEqual(d["rule_count"], 9)
+        self.assertEqual(d["metrics"]["gate_cases"], 15)
+        self.assertEqual(d["evidence_level"], "E2（合成）")
+
 
 class ReportTest(unittest.TestCase):
     def test_render_md_escapes_nothing_and_lists_domains(self):
@@ -94,7 +107,21 @@ class ReportTest(unittest.TestCase):
         report = evaluate(with_gates=False)
         self.assertIsNone(report["gates"]["detect_rules"])
         self.assertIsNone(report["gates"]["codescan_rules"])
+        self.assertIsNone(report["gates"]["inventory_rules"])
+        self.assertNotIn("OT/医疗设备（被动快照）",
+                         [d["domain"] for d in report["domains"]])
         self.assertGreaterEqual(len(report["domains"]), 4)
+
+    def test_evaluate_with_gates_includes_inventory(self):
+        report = evaluate(with_gates=True)
+        gate = report["gates"]["inventory_rules"]
+        self.assertTrue(gate["ok"])
+        self.assertEqual(gate["passed"], gate["case_count"])
+        domains = [d["domain"] for d in report["domains"]]
+        self.assertIn("OT/医疗设备（被动快照）", domains)
+        md = render_md(report)
+        self.assertIn("被动快照规则门禁", md)
+        self.assertIn(gate["fingerprint"], md)
 
     def test_cli_writes_files_without_gates(self):
         with tempfile.TemporaryDirectory() as tmp:
