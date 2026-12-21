@@ -160,6 +160,19 @@ class CloudPlatformTest(unittest.TestCase):
         self.assertEqual(entry["connector"]["checked"], 3)
         self.assertEqual(entry["connector"]["schema_version"], "1.0")
 
+    def test_enterprise_pack_includes_cloud_and_flow(self):
+        platform = build_platform(cloud_file="examples/cloud-resources.jsonl")
+        try:
+            report = platform.doctor()
+        finally:
+            platform.close()
+        pack = next(p for p in report["packs"] if p["id"] == "enterprise")
+        self.assertEqual(pack["status"], "partial")
+        self.assertIn("cloud", pack["providers"])
+        self.assertIn("flow", pack["providers"])
+        self.assertEqual(pack["evidence_level"], "E1/E2")
+        self.assertIn("云/容器/K8s", pack["domains"])
+
     def test_doctor_reports_invalid_cloud_as_issue(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "cloud.jsonl"

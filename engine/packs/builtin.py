@@ -33,11 +33,11 @@ BUILTIN_PACKS = (
         title="通用企业包",
         scenario="身份、云/容器与网络域，按客户场景逐步接入",
         domains=("身份/账号", "云/容器/K8s", "网络"),
-        providers=(),
-        required_capabilities=(),
-        status="planned",
-        evidence_level="E0",
-        note="尚未开工；每个域先补数据源/检测/证据/处置/评测集",
+        providers=("cloud", "flow"),
+        required_capabilities=("cloud.config", "network.flow"),
+        status="partial",
+        evidence_level="E1/E2",
+        note="云配置快照（规则/门禁/契约/报告/casework）与网络流快照（含设备上下文）已接；身份/账号域数据源未接",
     ),
 )
 
