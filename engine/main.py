@@ -1072,13 +1072,23 @@ def _run_cloud(argv: list[str]) -> int:
     except (ConnectorError, ValueError) as exc:
         print(f"错误：快照不可用：{exc}", file=sys.stderr)
         return EXIT_USAGE
+    from .contracts.cloud import cloud_contracts
+
     detector = CloudDetector()
     findings = detector.detect(resources)
+    resources_by_key = {resource.resource_key: resource for resource in resources}
+    finding_rows = []
     by_severity: dict[str, int] = {}
     by_rule: dict[str, int] = {}
     for finding in findings:
         by_severity[finding.severity] = by_severity.get(finding.severity, 0) + 1
         by_rule[finding.rule_id] = by_rule.get(finding.rule_id, 0) + 1
+        row = finding.to_dict()
+        row["contracts"] = cloud_contracts(
+            finding, rule_version=detector.fingerprint,
+            resource=resources_by_key[finding.resource_key],
+        )
+        finding_rows.append(row)
     summary = {
         "resources": len(resources),
         "findings": len(findings),
@@ -1094,7 +1104,7 @@ def _run_cloud(argv: list[str]) -> int:
                 "rules_fingerprint": detector.fingerprint,
             },
             "summary": summary,
-            "findings": [finding.to_dict() for finding in findings],
+            "findings": finding_rows,
         }
         print(json.dumps(report, ensure_ascii=False), flush=True)
     else:
